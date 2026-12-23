@@ -819,20 +819,32 @@
       font-family: 'Inter', system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
+    /* Café surfaces: painted wood and paper cards. Flat colours, one hard bottom edge, no glow and no gradients. */
     .glass-panel {
-      background: rgba(30, 21, 18, 0.93); /* solid on purpose: blurring a moving room makes tablets flicker */
-      border: 1px solid rgba(241, 228, 203, 0.14);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+      background: #2a1b14;
+      border: 1px solid #523625;
+      box-shadow: 0 2px 0 #130a06;
     }
-    .bg-lamp-gradient {
-      background: linear-gradient(135deg, #f7cf8a 0%, #e59c45 100%);
+    .bg-lamp-gradient { background: #ecb45f; }
+    .shadow-lamp { box-shadow: 0 2px 0 #9a6428; }
+    .shadow-soft { box-shadow: 0 2px 0 #130a06; }
+    body button, body a[role="button"] { -webkit-tap-highlight-color: transparent; }
+    body button.rounded-full[class*="px-"], body button.rounded-full.glass-panel, body button.rounded-full.bg-lamp-gradient, body button.rounded-2xl, body button.rounded-xl { border-radius: 9px; }
+    body .rounded-3xl { border-radius: 14px; }
+    body button.rounded-3xl { border-radius: 14px; }
+    body div.glass-panel.rounded-2xl { border-radius: 9px; }
+    body button.bg-lamp-gradient { color: #2e180d; transform: none; transition: background-color 120ms, box-shadow 120ms, translate 120ms; }
+    body button.shadow-lamp:active, body button.glass-panel:active { translate: 0 2px; box-shadow: none; }
+    @media (hover: hover) {
+      body button.bg-lamp-gradient:not(:disabled):hover { background: #f5c67c; }
+      body button.glass-panel:not(:disabled):hover { background: #3a271c; }
     }
-    .shadow-lamp {
-      box-shadow: 0 8px 26px rgba(242, 180, 92, 0.28);
-    }
-    .shadow-soft {
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
-    }
+    body button:focus-visible { outline: 2px solid #f1e4cb; outline-offset: 2px; }
+    /* Bottom bar: a wooden rail; the open area is a paper card slotted into it */
+    .cafe-rail { background: #2a1b14; border: 1px solid #523625; border-radius: 14px; box-shadow: 0 2px 0 #130a06; }
+    .cafe-tab { color: #cbb394; border-radius: 9px; }
+    .cafe-tab[aria-current="page"] { background: #f1e4cb; color: #3a2114; box-shadow: 0 2px 0 #b59d78; }
+    @media (hover: hover) { .cafe-tab:not([aria-current]):hover { background: #3a271c; color: #f5ead6; } }
     /* Phone: readable labels and no zoom when tapping a field */
     @media (max-width: 767px) {
       .text-\[9px\], .text-\[9\.5px\], .text-\[10px\], .text-\[10\.5px\] { font-size: 11.5px; }
@@ -1556,7 +1568,7 @@
     .lw-paused .life-actor *, .lw-paused .lj { animation-play-state: paused !important; }
 
     /* New-achievement card */
-    .life-card { position: fixed; left: 50%; top: calc(72px + env(safe-area-inset-top)); z-index: 70; width: min(370px, calc(100vw - 24px)); display: flex; gap: 12px; align-items: center; padding: 12px 14px 12px 12px; border-radius: 20px; background: rgba(30, 21, 17, 0.96); border: 1.5px solid #f2b45c; color: #f6e7cf; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 34px rgba(242, 180, 92, 0.22); transform: translate(-50%, -24px) scale(0.94); opacity: 0; transition: transform 0.42s cubic-bezier(0.2, 1.3, 0.4, 1), opacity 0.3s ease; }
+    .life-card { position: fixed; left: 50%; top: calc(72px + env(safe-area-inset-top)); z-index: 70; width: min(370px, calc(100vw - 24px)); display: flex; gap: 12px; align-items: center; padding: 12px 14px 12px 12px; border-radius: 12px; background: rgba(30, 21, 17, 0.96); border: 1.5px solid #f2b45c; color: #f6e7cf; box-shadow: 0 3px 0 #130a06; transform: translate(-50%, -24px) scale(0.94); opacity: 0; transition: transform 0.42s cubic-bezier(0.2, 1.3, 0.4, 1), opacity 0.3s ease; }
     .life-card.show { transform: translate(-50%, 0) scale(1); opacity: 1; }
     .life-card-art { flex: none; width: 74px; height: 74px; border-radius: 15px; background: radial-gradient(circle at 50% 35%, #6a4631, #2b1c14); overflow: hidden; }
     .life-card-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #f2b45c; }
@@ -1679,7 +1691,7 @@
 
   </style>
   <!-- Tailwind 3.4.17, already built for the classes used in this file. A brand new Tailwind class needs a rebuild. -->
-  <style id="tailwind-built">*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x:;--tw-pan-y:;--tw-pinch-zoom:;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position:;--tw-gradient-via-position:;--tw-gradient-to-position:;--tw-ordinal:;--tw-slashed-zero:;--tw-numeric-figure:;--tw-numeric-spacing:;--tw-numeric-fraction:;--tw-ring-inset:;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur:;--tw-brightness:;--tw-contrast:;--tw-grayscale:;--tw-hue-rotate:;--tw-invert:;--tw-saturate:;--tw-sepia:;--tw-drop-shadow:;--tw-backdrop-blur:;--tw-backdrop-brightness:;--tw-backdrop-contrast:;--tw-backdrop-grayscale:;--tw-backdrop-hue-rotate:;--tw-backdrop-invert:;--tw-backdrop-opacity:;--tw-backdrop-saturate:;--tw-backdrop-sepia:;--tw-contain-size:;--tw-contain-layout:;--tw-contain-paint:;--tw-contain-style:}::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x:;--tw-pan-y:;--tw-pinch-zoom:;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position:;--tw-gradient-via-position:;--tw-gradient-to-position:;--tw-ordinal:;--tw-slashed-zero:;--tw-numeric-figure:;--tw-numeric-spacing:;--tw-numeric-fraction:;--tw-ring-inset:;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur:;--tw-brightness:;--tw-contrast:;--tw-grayscale:;--tw-hue-rotate:;--tw-invert:;--tw-saturate:;--tw-sepia:;--tw-drop-shadow:;--tw-backdrop-blur:;--tw-backdrop-brightness:;--tw-backdrop-contrast:;--tw-backdrop-grayscale:;--tw-backdrop-hue-rotate:;--tw-backdrop-invert:;--tw-backdrop-opacity:;--tw-backdrop-saturate:;--tw-backdrop-sepia:;--tw-contain-size:;--tw-contain-layout:;--tw-contain-paint:;--tw-contain-style:}*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:Inter, system-ui, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.container{width:100%}@media (min-width: 640px){.container{max-width:640px}}@media (min-width: 768px){.container{max-width:768px}}@media (min-width: 1024px){.container{max-width:1024px}}@media (min-width: 1280px){.container{max-width:1280px}}@media (min-width: 1536px){.container{max-width:1536px}}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0, 0, 0, 0);white-space:nowrap;border-width:0}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.visible{visibility:visible}.static{position:static}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.inset-x-0{left:0px;right:0px}.bottom-0{bottom:0px}.bottom-24{bottom:6rem}.left-1\/2{left:50%}.right-3{right:0.75rem}.right-4{right:1rem}.top-0{top:0px}.top-16{top:4rem}.top-20{top:5rem}.top-28{top:7rem}.top-3{top:0.75rem}.top-32{top:8rem}.z-10{z-index:10}.z-20{z-index:20}.z-30{z-index:30}.z-40{z-index:40}.z-50{z-index:50}.z-\[120\]{z-index:120}.z-\[90\]{z-index:90}.z-\[95\]{z-index:95}.float-right{float:right}.clear-both{clear:both}.m-2{margin:0.5rem}.-mx-1\.5{margin-left:-0.375rem;margin-right:-0.375rem}.mx-auto{margin-left:auto;margin-right:auto}.my-4{margin-top:1rem;margin-bottom:1rem}.my-6{margin-top:1.5rem;margin-bottom:1.5rem}.-mr-1{margin-right:-0.25rem}.mb-0\.5{margin-bottom:0.125rem}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-2{margin-bottom:0.5rem}.mb-4{margin-bottom:1rem}.mb-7{margin-bottom:1.75rem}.mr-3{margin-right:0.75rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-1\.5{margin-top:0.375rem}.mt-10{margin-top:2.5rem}.mt-2{margin-top:0.5rem}.mt-2\.5{margin-top:0.625rem}.mt-3{margin-top:0.75rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-6{margin-top:1.5rem}.mt-8{margin-top:2rem}.line-clamp-2{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.block{display:block}.inline-block{display:inline-block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.grid{display:grid}.contents{display:contents}.hidden{display:none}.aspect-square{aspect-ratio:1 / 1}.size-11{width:2.75rem;height:2.75rem}.size-12{width:3rem;height:3rem}.size-2{width:0.5rem;height:0.5rem}.size-2\.5{width:0.625rem;height:0.625rem}.size-24{width:6rem;height:6rem}.size-3{width:0.75rem;height:0.75rem}.size-3\.5{width:0.875rem;height:0.875rem}.size-4{width:1rem;height:1rem}.size-5{width:1.25rem;height:1.25rem}.size-6{width:1.5rem;height:1.5rem}.size-60{width:15rem;height:15rem}.size-7{width:1.75rem;height:1.75rem}.size-8{width:2rem;height:2rem}.size-9{width:2.25rem;height:2.25rem}.size-full{width:100%;height:100%}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-12{height:3rem}.h-14{height:3.5rem}.h-16{height:4rem}.h-2\.5{height:0.625rem}.h-2\/5{height:40%}.h-24{height:6rem}.h-28{height:7rem}.h-40{height:10rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-7{height:1.75rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-\[70svh\]{height:70svh}.h-full{height:100%}.h-svh{height:100svh}.max-h-36{max-height:9rem}.max-h-48{max-height:12rem}.max-h-72{max-height:18rem}.max-h-\[76px\]{max-height:76px}.max-h-\[90vh\]{max-height:90vh}.min-h-svh{min-height:100svh}.w-16{width:4rem}.w-24{width:6rem}.w-48{width:12rem}.w-6{width:1.5rem}.w-\[calc\(100vw-1\.5rem\)\]{width:calc(100vw - 1.5rem)}.w-\[min\(300px\2c 90vw\)\]{width:min(300px,90vw)}.w-\[min\(340px\2c 92vw\)\]{width:min(340px,92vw)}.w-full{width:100%}.min-w-0{min-width:0px}.min-w-4{min-width:1rem}.min-w-\[180px\]{min-width:180px}.min-w-\[920px\]{min-width:920px}.max-w-2xl{max-width:42rem}.max-w-3xl{max-width:48rem}.max-w-4xl{max-width:56rem}.max-w-5xl{max-width:64rem}.max-w-\[110px\]{max-width:110px}.max-w-\[186px\]{max-width:186px}.max-w-\[238px\]{max-width:238px}.max-w-\[300px\]{max-width:300px}.max-w-\[88\%\]{max-width:88%}.max-w-full{max-width:100%}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-xl{max-width:36rem}.max-w-xs{max-width:20rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.grow{flex-grow:1}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-translate-y-0\.5{--tw-translate-y:-0.125rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-rotate-6{--tw-rotate:-6deg;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-rotate-90{--tw-rotate:-90deg;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.scale-110{--tw-scale-x:1.1;--tw-scale-y:1.1;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.transform{transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}.cursor-not-allowed{cursor:not-allowed}.cursor-pointer{cursor:pointer}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.grid-cols-7{grid-template-columns:repeat(7, minmax(0, 1fr))}.grid-cols-\[minmax\(0\2c 1fr\)\]{grid-template-columns:minmax(0,1fr)}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-stretch{align-items:stretch}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-0\.5{gap:0.125rem}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-3\.5{gap:0.875rem}.gap-4{gap:1rem}.gap-6{gap:1.5rem}.gap-x-6{column-gap:1.5rem}.gap-x-8{column-gap:2rem}.gap-y-2{row-gap:0.5rem}.space-y-0\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.125rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.125rem * var(--tw-space-y-reverse))}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.space-y-6 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.overflow-y-hidden{overflow-y:hidden}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.break-words{overflow-wrap:break-word}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-xl{border-radius:0.75rem}.rounded-tl-sm{border-top-left-radius:0.125rem}.rounded-tr-sm{border-top-right-radius:0.125rem}.border{border-width:1px}.border-2{border-width:2px}.border-\[6px\]{border-width:6px}.border-\[8px\]{border-width:8px}.border-b{border-bottom-width:1px}.border-l-2{border-left-width:2px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-dotted{border-style:dotted}.border-\[\#1a100b\]{--tw-border-opacity:1;border-color:rgb(26 16 11 / var(--tw-border-opacity, 1))}.border-\[\#3a2114\]{--tw-border-opacity:1;border-color:rgb(58 33 20 / var(--tw-border-opacity, 1))}.border-\[\#3a2114\]\/30{border-color:rgb(58 33 20 / 0.3)}.border-\[\#7a4f35\]{--tw-border-opacity:1;border-color:rgb(122 79 53 / var(--tw-border-opacity, 1))}.border-\[\#c9a15a\]\/30{border-color:rgb(201 161 90 / 0.3)}.border-\[\#c9a15a\]\/45{border-color:rgb(201 161 90 / 0.45)}.border-\[\#c9a15a\]\/55{border-color:rgb(201 161 90 / 0.55)}.border-accent\/40{border-color:rgb(127 155 120 / 0.4)}.border-amber-300\/60{border-color:rgb(252 211 77 / 0.6)}.border-border{border-color:rgba(241, 228, 203, 0.14)}.border-border\/50{border-color:rgba(241, 228, 203, 0.5)}.border-border\/60{border-color:rgba(241, 228, 203, 0.6)}.border-border\/70{border-color:rgba(241, 228, 203, 0.7)}.border-border\/80{border-color:rgba(241, 228, 203, 0.8)}.border-emerald-400\/35{border-color:rgb(52 211 153 / 0.35)}.border-emerald-400\/40{border-color:rgb(52 211 153 / 0.4)}.border-foreground{--tw-border-opacity:1;border-color:rgb(245 234 214 / var(--tw-border-opacity, 1))}.border-primary{--tw-border-opacity:1;border-color:rgb(242 180 92 / var(--tw-border-opacity, 1))}.border-primary\/30{border-color:rgb(242 180 92 / 0.3)}.border-primary\/35{border-color:rgb(242 180 92 / 0.35)}.border-primary\/40{border-color:rgb(242 180 92 / 0.4)}.border-primary\/45{border-color:rgb(242 180 92 / 0.45)}.border-primary\/50{border-color:rgb(242 180 92 / 0.5)}.border-purple-400\/35{border-color:rgb(192 132 252 / 0.35)}.border-purple-400\/50{border-color:rgb(192 132 252 / 0.5)}.border-red-400{--tw-border-opacity:1;border-color:rgb(248 113 113 / var(--tw-border-opacity, 1))}.border-red-400\/35{border-color:rgb(248 113 113 / 0.35)}.border-red-400\/40{border-color:rgb(248 113 113 / 0.4)}.border-red-400\/70{border-color:rgb(248 113 113 / 0.7)}.border-red-600\/25{border-color:rgb(220 38 38 / 0.25)}.border-white\/10{border-color:rgb(255 255 255 / 0.1)}.border-white\/15{border-color:rgb(255 255 255 / 0.15)}.bg-\[\#17120f\]\/95{background-color:rgb(23 18 15 / 0.95)}.bg-\[\#1b1410\]\/95{background-color:rgb(27 20 16 / 0.95)}.bg-\[\#1c2a22\]{--tw-bg-opacity:1;background-color:rgb(28 42 34 / var(--tw-bg-opacity, 1))}.bg-\[\#2a1a12\]{--tw-bg-opacity:1;background-color:rgb(42 26 18 / var(--tw-bg-opacity, 1))}.bg-\[\#3a2114\]{--tw-bg-opacity:1;background-color:rgb(58 33 20 / var(--tw-bg-opacity, 1))}.bg-\[\#3a2519\]{--tw-bg-opacity:1;background-color:rgb(58 37 25 / var(--tw-bg-opacity, 1))}.bg-\[\#ecd9bf\]\/95{background-color:rgb(236 217 191 / 0.95)}.bg-accent{--tw-bg-opacity:1;background-color:rgb(127 155 120 / var(--tw-bg-opacity, 1))}.bg-accent\/20{background-color:rgb(127 155 120 / 0.2)}.bg-accent\/35{background-color:rgb(127 155 120 / 0.35)}.bg-background{--tw-bg-opacity:1;background-color:rgb(24 17 15 / var(--tw-bg-opacity, 1))}.bg-background\/60{background-color:rgb(24 17 15 / 0.6)}.bg-background\/70{background-color:rgb(24 17 15 / 0.7)}.bg-background\/75{background-color:rgb(24 17 15 / 0.75)}.bg-black\/20{background-color:rgb(0 0 0 / 0.2)}.bg-black\/30{background-color:rgb(0 0 0 / 0.3)}.bg-black\/60{background-color:rgb(0 0 0 / 0.6)}.bg-black\/70{background-color:rgb(0 0 0 / 0.7)}.bg-card{--tw-bg-opacity:1;background-color:rgb(35 25 22 / var(--tw-bg-opacity, 1))}.bg-card\/50{background-color:rgb(35 25 22 / 0.5)}.bg-card\/60{background-color:rgb(35 25 22 / 0.6)}.bg-card\/70{background-color:rgb(35 25 22 / 0.7)}.bg-card\/75{background-color:rgb(35 25 22 / 0.75)}.bg-card\/80{background-color:rgb(35 25 22 / 0.8)}.bg-card\/85{background-color:rgb(35 25 22 / 0.85)}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1))}.bg-emerald-500\/15{background-color:rgb(16 185 129 / 0.15)}.bg-emerald-500\/20{background-color:rgb(16 185 129 / 0.2)}.bg-muted-foreground{--tw-bg-opacity:1;background-color:rgb(184 166 147 / var(--tw-bg-opacity, 1))}.bg-muted-foreground\/40{background-color:rgb(184 166 147 / 0.4)}.bg-primary{--tw-bg-opacity:1;background-color:rgb(242 180 92 / var(--tw-bg-opacity, 1))}.bg-primary\/10{background-color:rgb(242 180 92 / 0.1)}.bg-primary\/15{background-color:rgb(242 180 92 / 0.15)}.bg-primary\/20{background-color:rgb(242 180 92 / 0.2)}.bg-primary\/5{background-color:rgb(242 180 92 / 0.05)}.bg-red-400{--tw-bg-opacity:1;background-color:rgb(248 113 113 / var(--tw-bg-opacity, 1))}.bg-red-500\/10{background-color:rgb(239 68 68 / 0.1)}.bg-red-500\/20{background-color:rgb(239 68 68 / 0.2)}.bg-red-600\/10{background-color:rgb(220 38 38 / 0.1)}.bg-secondary{--tw-bg-opacity:1;background-color:rgb(47 34 30 / var(--tw-bg-opacity, 1))}.bg-secondary\/35{background-color:rgb(47 34 30 / 0.35)}.bg-secondary\/40{background-color:rgb(47 34 30 / 0.4)}.bg-secondary\/45{background-color:rgb(47 34 30 / 0.45)}.bg-secondary\/50{background-color:rgb(47 34 30 / 0.5)}.bg-secondary\/55{background-color:rgb(47 34 30 / 0.55)}.bg-secondary\/60{background-color:rgb(47 34 30 / 0.6)}.bg-secondary\/70{background-color:rgb(47 34 30 / 0.7)}.bg-secondary\/80{background-color:rgb(47 34 30 / 0.8)}.bg-secondary\/85{background-color:rgb(47 34 30 / 0.85)}.bg-secondary\/90{background-color:rgb(47 34 30 / 0.9)}.bg-white\/10{background-color:rgb(255 255 255 / 0.1)}.bg-gradient-to-b{background-image:linear-gradient(to bottom, var(--tw-gradient-stops))}.bg-gradient-to-t{background-image:linear-gradient(to top, var(--tw-gradient-stops))}.from-\[\#332016\]{--tw-gradient-from:#332016 var(--tw-gradient-from-position);--tw-gradient-to:rgb(51 32 22 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-\[\#dcc2a0\]{--tw-gradient-from:#dcc2a0 var(--tw-gradient-from-position);--tw-gradient-to:rgb(220 194 160 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-background{--tw-gradient-from:#18110f var(--tw-gradient-from-position);--tw-gradient-to:rgb(24 17 15 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-background\/70{--tw-gradient-from:rgb(24 17 15 / 0.7) var(--tw-gradient-from-position);--tw-gradient-to:rgb(24 17 15 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-\[\#d2b48e\]{--tw-gradient-to:rgb(210 180 142 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #d2b48e var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-\[\#271810\]{--tw-gradient-to:#271810 var(--tw-gradient-to-position)}.to-\[\#c6a47b\]{--tw-gradient-to:#c6a47b var(--tw-gradient-to-position)}.to-transparent{--tw-gradient-to:transparent var(--tw-gradient-to-position)}.p-0\.5{padding:0.125rem}.p-1{padding:0.25rem}.p-1\.5{padding:0.375rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-8{padding:2rem}.px-0\.5{padding-left:0.125rem;padding-right:0.125rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.px-7{padding-left:1.75rem;padding-right:1.75rem}.px-8{padding-left:2rem;padding-right:2rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-20{padding-top:5rem;padding-bottom:5rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-8{padding-top:2rem;padding-bottom:2rem}.pb-12{padding-bottom:3rem}.pb-2{padding-bottom:0.5rem}.pb-2\.5{padding-bottom:0.625rem}.pb-3{padding-bottom:0.75rem}.pb-32{padding-bottom:8rem}.pb-4{padding-bottom:1rem}.pb-7{padding-bottom:1.75rem}.pl-2\.5{padding-left:0.625rem}.pr-4{padding-right:1rem}.pt-1{padding-top:0.25rem}.pt-1\.5{padding-top:0.375rem}.pt-10{padding-top:2.5rem}.pt-2\.5{padding-top:0.625rem}.pt-24{padding-top:6rem}.pt-3{padding-top:0.75rem}.pt-3\.5{padding-top:0.875rem}.pt-4{padding-top:1rem}.pt-6{padding-top:1.5rem}.text-left{text-align:left}.text-center{text-align:center}.font-display{font-family:Fraunces, Georgia, serif}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-5xl{font-size:3rem;line-height:1}.text-\[10\.5px\]{font-size:10.5px}.text-\[10px\]{font-size:10px}.text-\[11\.5px\]{font-size:11.5px}.text-\[11px\]{font-size:11px}.text-\[13px\]{font-size:13px}.text-\[14px\]{font-size:14px}.text-\[15px\]{font-size:15px}.text-\[2\.6rem\]{font-size:2.6rem}.text-\[9\.5px\]{font-size:9.5px}.text-\[9px\]{font-size:9px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.capitalize{text-transform:capitalize}.italic{font-style:italic}.tabular-nums{--tw-numeric-spacing:tabular-nums;font-variant-numeric:var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction)}.leading-\[1\.05\]{line-height:1.05}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-\[0\.06em\]{letter-spacing:0.06em}.tracking-\[0\.14em\]{letter-spacing:0.14em}.tracking-\[0\.16em\]{letter-spacing:0.16em}.tracking-\[0\.22em\]{letter-spacing:0.22em}.tracking-\[0\.24em\]{letter-spacing:0.24em}.tracking-\[0\.2em\]{letter-spacing:0.2em}.tracking-\[0\.32em\]{letter-spacing:0.32em}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.tracking-widest{letter-spacing:0.1em}.text-\[\#2e180d\]{--tw-text-opacity:1;color:rgb(46 24 13 / var(--tw-text-opacity, 1))}.text-\[\#3a2114\]{--tw-text-opacity:1;color:rgb(58 33 20 / var(--tw-text-opacity, 1))}.text-\[\#553823\]{--tw-text-opacity:1;color:rgb(85 56 35 / var(--tw-text-opacity, 1))}.text-\[\#cbb293\]{--tw-text-opacity:1;color:rgb(203 178 147 / var(--tw-text-opacity, 1))}.text-\[\#d8b46d\]{--tw-text-opacity:1;color:rgb(216 180 109 / var(--tw-text-opacity, 1))}.text-\[\#e7d0a8\]{--tw-text-opacity:1;color:rgb(231 208 168 / var(--tw-text-opacity, 1))}.text-\[\#e9d9bd\]\/90{color:rgb(233 217 189 / 0.9)}.text-\[\#efd092\]{--tw-text-opacity:1;color:rgb(239 208 146 / var(--tw-text-opacity, 1))}.text-\[\#f2b45c\]{--tw-text-opacity:1;color:rgb(242 180 92 / var(--tw-text-opacity, 1))}.text-\[\#f5ead6\]{--tw-text-opacity:1;color:rgb(245 234 214 / var(--tw-text-opacity, 1))}.text-\[\#f6e9d5\]{--tw-text-opacity:1;color:rgb(246 233 213 / var(--tw-text-opacity, 1))}.text-\[\#f7ebd6\]{--tw-text-opacity:1;color:rgb(247 235 214 / var(--tw-text-opacity, 1))}.text-accent{--tw-text-opacity:1;color:rgb(127 155 120 / var(--tw-text-opacity, 1))}.text-accent-foreground{--tw-text-opacity:1;color:rgb(21 32 20 / var(--tw-text-opacity, 1))}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-foreground{--tw-text-opacity:1;color:rgb(245 234 214 / var(--tw-text-opacity, 1))}.text-foreground\/90{color:rgb(245 234 214 / 0.9)}.text-muted-foreground{--tw-text-opacity:1;color:rgb(184 166 147 / var(--tw-text-opacity, 1))}.text-primary{--tw-text-opacity:1;color:rgb(242 180 92 / var(--tw-text-opacity, 1))}.text-primary-foreground{--tw-text-opacity:1;color:rgb(35 23 16 / var(--tw-text-opacity, 1))}.text-primary\/50{color:rgb(242 180 92 / 0.5)}.text-purple-300{--tw-text-opacity:1;color:rgb(216 180 254 / var(--tw-text-opacity, 1))}.text-red-200{--tw-text-opacity:1;color:rgb(254 202 202 / var(--tw-text-opacity, 1))}.text-red-300{--tw-text-opacity:1;color:rgb(252 165 165 / var(--tw-text-opacity, 1))}.text-red-900{--tw-text-opacity:1;color:rgb(127 29 29 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.line-through{-webkit-text-decoration-line:line-through;text-decoration-line:line-through}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.accent-foreground{accent-color:#f5ead6}.accent-primary{accent-color:#f2b45c}.opacity-50{opacity:0.5}.opacity-55{opacity:0.55}.opacity-70{opacity:0.7}.opacity-80{opacity:0.8}.opacity-90{opacity:0.9}.shadow{--tw-shadow:0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-\[0_24px_70px_rgba\(0\2c 0\2c 0\2c 0\.75\)\]{--tw-shadow:0 24px 70px rgba(0,0,0,0.75);--tw-shadow-colored:0 24px 70px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.outline{outline-style:solid}.ring{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.ring-2{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.ring-primary{--tw-ring-opacity:1;--tw-ring-color:rgb(242 180 92 / var(--tw-ring-opacity, 1))}.ring-primary\/30{--tw-ring-color:rgb(242 180 92 / 0.3)}.ring-primary\/40{--tw-ring-color:rgb(242 180 92 / 0.4)}.ring-primary\/70{--tw-ring-color:rgb(242 180 92 / 0.7)}.drop-shadow-\[0_3px_4px_rgba\(0\2c 0\2c 0\2c 0\.18\)\]{--tw-drop-shadow:drop-shadow(0 3px 4px rgba(0,0,0,0.18));filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-colors{transition-property:color, background-color, border-color, fill, stroke, -webkit-text-decoration-color;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, -webkit-text-decoration-color;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-200{transition-duration:200ms}.duration-300{transition-duration:300ms}.duration-500{transition-duration:500ms}.ease-in{transition-timing-function:cubic-bezier(0.4, 0, 1, 1)}.ease-in-out{transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1)}.ease-out{transition-timing-function:cubic-bezier(0, 0, 0.2, 1)}.selection\:bg-primary\/30 *::selection{background-color:rgb(242 180 92 / 0.3)}.selection\:text-foreground *::selection{--tw-text-opacity:1;color:rgb(245 234 214 / var(--tw-text-opacity, 1))}.selection\:bg-primary\/30::selection{background-color:rgb(242 180 92 / 0.3)}.selection\:text-foreground::selection{--tw-text-opacity:1;color:rgb(245 234 214 / var(--tw-text-opacity, 1))}.placeholder\:normal-case::placeholder{text-transform:none}.hover\:-translate-y-0\.5:hover{--tw-translate-y:-0.125rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:-translate-y-1:hover{--tw-translate-y:-0.25rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:scale-105:hover{--tw-scale-x:1.05;--tw-scale-y:1.05;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:scale-110:hover{--tw-scale-x:1.1;--tw-scale-y:1.1;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:scale-\[1\.02\]:hover{--tw-scale-x:1.02;--tw-scale-y:1.02;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:scale-\[1\.03\]:hover{--tw-scale-x:1.03;--tw-scale-y:1.03;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:scale-\[1\.04\]:hover{--tw-scale-x:1.04;--tw-scale-y:1.04;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:border-primary:hover{--tw-border-opacity:1;border-color:rgb(242 180 92 / var(--tw-border-opacity, 1))}.hover\:border-primary\/40:hover{border-color:rgb(242 180 92 / 0.4)}.hover\:border-primary\/50:hover{border-color:rgb(242 180 92 / 0.5)}.hover\:border-primary\/60:hover{border-color:rgb(242 180 92 / 0.6)}.hover\:bg-\[\#3a2114\]:hover{--tw-bg-opacity:1;background-color:rgb(58 33 20 / var(--tw-bg-opacity, 1))}.hover\:bg-\[\#3a2114\]\/10:hover{background-color:rgb(58 33 20 / 0.1)}.hover\:bg-\[\#c9a15a\]:hover{--tw-bg-opacity:1;background-color:rgb(201 161 90 / var(--tw-bg-opacity, 1))}.hover\:bg-accent:hover{--tw-bg-opacity:1;background-color:rgb(127 155 120 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-500\/25:hover{background-color:rgb(16 185 129 / 0.25)}.hover\:bg-primary:hover{--tw-bg-opacity:1;background-color:rgb(242 180 92 / var(--tw-bg-opacity, 1))}.hover\:bg-primary\/25:hover{background-color:rgb(242 180 92 / 0.25)}.hover\:bg-red-500\/20:hover{background-color:rgb(239 68 68 / 0.2)}.hover\:bg-red-500\/25:hover{background-color:rgb(239 68 68 / 0.25)}.hover\:bg-secondary:hover{--tw-bg-opacity:1;background-color:rgb(47 34 30 / var(--tw-bg-opacity, 1))}.hover\:bg-white\/10:hover{background-color:rgb(255 255 255 / 0.1)}.hover\:bg-white\/15:hover{background-color:rgb(255 255 255 / 0.15)}.hover\:bg-white\/20:hover{background-color:rgb(255 255 255 / 0.2)}.hover\:bg-white\/\[0\.04\]:hover{background-color:rgb(255 255 255 / 0.04)}.hover\:text-\[\#23160f\]:hover{--tw-text-opacity:1;color:rgb(35 22 15 / var(--tw-text-opacity, 1))}.hover\:text-\[\#f6e9d5\]:hover{--tw-text-opacity:1;color:rgb(246 233 213 / var(--tw-text-opacity, 1))}.hover\:text-accent-foreground:hover{--tw-text-opacity:1;color:rgb(21 32 20 / var(--tw-text-opacity, 1))}.hover\:text-foreground:hover{--tw-text-opacity:1;color:rgb(245 234 214 / var(--tw-text-opacity, 1))}.hover\:text-primary:hover{--tw-text-opacity:1;color:rgb(242 180 92 / var(--tw-text-opacity, 1))}.hover\:text-primary-foreground:hover{--tw-text-opacity:1;color:rgb(35 23 16 / var(--tw-text-opacity, 1))}.hover\:text-red-200:hover{--tw-text-opacity:1;color:rgb(254 202 202 / var(--tw-text-opacity, 1))}.hover\:text-red-400:hover{--tw-text-opacity:1;color:rgb(248 113 113 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:underline:hover{-webkit-text-decoration-line:underline;text-decoration-line:underline}.hover\:opacity-90:hover{opacity:0.9}.focus\:border-primary:focus{--tw-border-opacity:1;border-color:rgb(242 180 92 / var(--tw-border-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.active\:scale-\[0\.97\]:active{--tw-scale-x:0.97;--tw-scale-y:0.97;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:scale-\[0\.98\]:active{--tw-scale-x:0.98;--tw-scale-y:0.98;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.disabled\:cursor-not-allowed:disabled{cursor:not-allowed}.disabled\:opacity-40:disabled{opacity:0.4}.disabled\:opacity-50:disabled{opacity:0.5}.group:hover .group-hover\:-translate-y-0\.5{--tw-translate-y:-0.125rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group:hover .group-hover\:translate-x-1{--tw-translate-x:0.25rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group:hover .group-hover\:-rotate-6{--tw-rotate:-6deg;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group:hover .group-hover\:border-\[\#c9a15a\]{--tw-border-opacity:1;border-color:rgb(201 161 90 / var(--tw-border-opacity, 1))}.group:hover .group-hover\:bg-\[\#5a3520\]{--tw-bg-opacity:1;background-color:rgb(90 53 32 / var(--tw-bg-opacity, 1))}.group:hover .group-hover\:bg-\[\#c9a15a\]{--tw-bg-opacity:1;background-color:rgb(201 161 90 / var(--tw-bg-opacity, 1))}.group:hover .group-hover\:text-\[\#23160f\]{--tw-text-opacity:1;color:rgb(35 22 15 / var(--tw-text-opacity, 1))}@media (min-width: 640px){.sm\:right-5{right:1.25rem}.sm\:top-28{top:7rem}.sm\:inline{display:inline}.sm\:max-w-\[320px\]{max-width:320px}.sm\:max-w-md{max-width:28rem}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.sm\:p-5{padding:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:px-3{padding-left:0.75rem;padding-right:0.75rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:px-7{padding-left:1.75rem;padding-right:1.75rem}.sm\:px-8{padding-left:2rem;padding-right:2rem}.sm\:px-9{padding-left:2.25rem;padding-right:2.25rem}.sm\:py-2{padding-top:0.5rem;padding-bottom:0.5rem}.sm\:py-5{padding-top:1.25rem;padding-bottom:1.25rem}.sm\:pb-16{padding-bottom:4rem}.sm\:pb-3{padding-bottom:0.75rem}.sm\:pb-8{padding-bottom:2rem}.sm\:pt-7{padding-top:1.75rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-4xl{font-size:2.25rem;line-height:2.5rem}.sm\:text-6xl{font-size:3.75rem;line-height:1}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}}@media (min-width: 768px){.md\:sticky{position:sticky}.md\:top-24{top:6rem}.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.md\:grid-cols-\[300px_1fr\]{grid-template-columns:300px 1fr}.md\:self-start{align-self:flex-start}}@media (min-width: 1024px){.lg\:h-\[82svh\]{height:82svh}.lg\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.lg\:grid-cols-\[1\.1fr_1fr\]{grid-template-columns:1.1fr 1fr}}.\[\&\>span\]\:truncate>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.\[\&\>span\]\:text-base>span{font-size:1rem;line-height:1.5rem}</style>
+  <style id="tailwind-built">*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x:;--tw-pan-y:;--tw-pinch-zoom:;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position:;--tw-gradient-via-position:;--tw-gradient-to-position:;--tw-ordinal:;--tw-slashed-zero:;--tw-numeric-figure:;--tw-numeric-spacing:;--tw-numeric-fraction:;--tw-ring-inset:;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur:;--tw-brightness:;--tw-contrast:;--tw-grayscale:;--tw-hue-rotate:;--tw-invert:;--tw-saturate:;--tw-sepia:;--tw-drop-shadow:;--tw-backdrop-blur:;--tw-backdrop-brightness:;--tw-backdrop-contrast:;--tw-backdrop-grayscale:;--tw-backdrop-hue-rotate:;--tw-backdrop-invert:;--tw-backdrop-opacity:;--tw-backdrop-saturate:;--tw-backdrop-sepia:;--tw-contain-size:;--tw-contain-layout:;--tw-contain-paint:;--tw-contain-style:}::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x:;--tw-pan-y:;--tw-pinch-zoom:;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position:;--tw-gradient-via-position:;--tw-gradient-to-position:;--tw-ordinal:;--tw-slashed-zero:;--tw-numeric-figure:;--tw-numeric-spacing:;--tw-numeric-fraction:;--tw-ring-inset:;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur:;--tw-brightness:;--tw-contrast:;--tw-grayscale:;--tw-hue-rotate:;--tw-invert:;--tw-saturate:;--tw-sepia:;--tw-drop-shadow:;--tw-backdrop-blur:;--tw-backdrop-brightness:;--tw-backdrop-contrast:;--tw-backdrop-grayscale:;--tw-backdrop-hue-rotate:;--tw-backdrop-invert:;--tw-backdrop-opacity:;--tw-backdrop-saturate:;--tw-backdrop-sepia:;--tw-contain-size:;--tw-contain-layout:;--tw-contain-paint:;--tw-contain-style:}*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:Inter, system-ui, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.container{width:100%}@media (min-width: 640px){.container{max-width:640px}}@media (min-width: 768px){.container{max-width:768px}}@media (min-width: 1024px){.container{max-width:1024px}}@media (min-width: 1280px){.container{max-width:1280px}}@media (min-width: 1536px){.container{max-width:1536px}}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0, 0, 0, 0);white-space:nowrap;border-width:0}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.visible{visibility:visible}.static{position:static}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.inset-x-0{left:0px;right:0px}.bottom-0{bottom:0px}.bottom-24{bottom:6rem}.left-1\/2{left:50%}.right-3{right:0.75rem}.right-4{right:1rem}.top-0{top:0px}.top-16{top:4rem}.top-20{top:5rem}.top-28{top:7rem}.top-3{top:0.75rem}.top-32{top:8rem}.z-10{z-index:10}.z-20{z-index:20}.z-30{z-index:30}.z-40{z-index:40}.z-50{z-index:50}.z-\[120\]{z-index:120}.z-\[90\]{z-index:90}.z-\[95\]{z-index:95}.float-right{float:right}.clear-both{clear:both}.m-2{margin:0.5rem}.-mx-1\.5{margin-left:-0.375rem;margin-right:-0.375rem}.mx-auto{margin-left:auto;margin-right:auto}.my-4{margin-top:1rem;margin-bottom:1rem}.my-6{margin-top:1.5rem;margin-bottom:1.5rem}.-mr-1{margin-right:-0.25rem}.mb-0\.5{margin-bottom:0.125rem}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-2{margin-bottom:0.5rem}.mb-4{margin-bottom:1rem}.mb-7{margin-bottom:1.75rem}.mr-3{margin-right:0.75rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-1\.5{margin-top:0.375rem}.mt-10{margin-top:2.5rem}.mt-2{margin-top:0.5rem}.mt-2\.5{margin-top:0.625rem}.mt-3{margin-top:0.75rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-6{margin-top:1.5rem}.mt-8{margin-top:2rem}.line-clamp-2{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.block{display:block}.inline-block{display:inline-block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.grid{display:grid}.contents{display:contents}.hidden{display:none}.aspect-square{aspect-ratio:1 / 1}.size-11{width:2.75rem;height:2.75rem}.size-12{width:3rem;height:3rem}.size-2{width:0.5rem;height:0.5rem}.size-2\.5{width:0.625rem;height:0.625rem}.size-24{width:6rem;height:6rem}.size-3{width:0.75rem;height:0.75rem}.size-3\.5{width:0.875rem;height:0.875rem}.size-4{width:1rem;height:1rem}.size-5{width:1.25rem;height:1.25rem}.size-6{width:1.5rem;height:1.5rem}.size-60{width:15rem;height:15rem}.size-7{width:1.75rem;height:1.75rem}.size-8{width:2rem;height:2rem}.size-9{width:2.25rem;height:2.25rem}.size-full{width:100%;height:100%}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-12{height:3rem}.h-14{height:3.5rem}.h-16{height:4rem}.h-2\.5{height:0.625rem}.h-2\/5{height:40%}.h-24{height:6rem}.h-28{height:7rem}.h-40{height:10rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-7{height:1.75rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-\[70svh\]{height:70svh}.h-full{height:100%}.h-svh{height:100svh}.max-h-36{max-height:9rem}.max-h-48{max-height:12rem}.max-h-72{max-height:18rem}.max-h-\[76px\]{max-height:76px}.max-h-\[90vh\]{max-height:90vh}.min-h-svh{min-height:100svh}.w-16{width:4rem}.w-24{width:6rem}.w-48{width:12rem}.w-6{width:1.5rem}.w-\[calc\(100vw-1\.5rem\)\]{width:calc(100vw - 1.5rem)}.w-\[min\(300px\2c 90vw\)\]{width:min(300px,90vw)}.w-\[min\(340px\2c 92vw\)\]{width:min(340px,92vw)}.w-full{width:100%}.min-w-0{min-width:0px}.min-w-4{min-width:1rem}.min-w-\[180px\]{min-width:180px}.min-w-\[920px\]{min-width:920px}.max-w-2xl{max-width:42rem}.max-w-3xl{max-width:48rem}.max-w-4xl{max-width:56rem}.max-w-5xl{max-width:64rem}.max-w-\[110px\]{max-width:110px}.max-w-\[186px\]{max-width:186px}.max-w-\[238px\]{max-width:238px}.max-w-\[300px\]{max-width:300px}.max-w-\[88\%\]{max-width:88%}.max-w-full{max-width:100%}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-xl{max-width:36rem}.max-w-xs{max-width:20rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.grow{flex-grow:1}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-translate-y-0\.5{--tw-translate-y:-0.125rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-rotate-6{--tw-rotate:-6deg;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-rotate-90{--tw-rotate:-90deg;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.scale-110{--tw-scale-x:1.1;--tw-scale-y:1.1;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.transform{transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}.cursor-not-allowed{cursor:not-allowed}.cursor-pointer{cursor:pointer}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.grid-cols-7{grid-template-columns:repeat(7, minmax(0, 1fr))}.grid-cols-\[minmax\(0\2c 1fr\)\]{grid-template-columns:minmax(0,1fr)}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-stretch{align-items:stretch}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-0\.5{gap:0.125rem}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-3\.5{gap:0.875rem}.gap-4{gap:1rem}.gap-6{gap:1.5rem}.gap-x-6{column-gap:1.5rem}.gap-x-8{column-gap:2rem}.gap-y-2{row-gap:0.5rem}.space-y-0\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.125rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.125rem * var(--tw-space-y-reverse))}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.space-y-6 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.overflow-y-hidden{overflow-y:hidden}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.break-words{overflow-wrap:break-word}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-xl{border-radius:0.75rem}.rounded-tl-sm{border-top-left-radius:0.125rem}.rounded-tr-sm{border-top-right-radius:0.125rem}.border{border-width:1px}.border-2{border-width:2px}.border-\[6px\]{border-width:6px}.border-\[8px\]{border-width:8px}.border-b{border-bottom-width:1px}.border-l-2{border-left-width:2px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-dotted{border-style:dotted}.border-\[\#1a100b\]{--tw-border-opacity:1;border-color:rgb(26 16 11 / var(--tw-border-opacity, 1))}.border-\[\#3a2114\]{--tw-border-opacity:1;border-color:rgb(58 33 20 / var(--tw-border-opacity, 1))}.border-\[\#3a2114\]\/30{border-color:rgb(58 33 20 / 0.3)}.border-\[\#7a4f35\]{--tw-border-opacity:1;border-color:rgb(122 79 53 / var(--tw-border-opacity, 1))}.border-\[\#c9a15a\]\/30{border-color:rgb(201 161 90 / 0.3)}.border-\[\#c9a15a\]\/45{border-color:rgb(201 161 90 / 0.45)}.border-\[\#c9a15a\]\/55{border-color:rgb(201 161 90 / 0.55)}.border-accent\/40{border-color:rgb(127 155 120 / 0.4)}.border-border{border-color:rgba(241, 228, 203, 0.14)}.border-border\/50{border-color:rgba(241, 228, 203, 0.5)}.border-border\/60{border-color:rgba(241, 228, 203, 0.6)}.border-border\/70{border-color:rgba(241, 228, 203, 0.7)}.border-border\/80{border-color:rgba(241, 228, 203, 0.8)}.border-emerald-400\/35{border-color:rgb(52 211 153 / 0.35)}.border-emerald-400\/40{border-color:rgb(52 211 153 / 0.4)}.border-foreground{--tw-border-opacity:1;border-color:rgb(245 234 214 / var(--tw-border-opacity, 1))}.border-primary{--tw-border-opacity:1;border-color:rgb(242 180 92 / var(--tw-border-opacity, 1))}.border-primary\/30{border-color:rgb(242 180 92 / 0.3)}.border-primary\/35{border-color:rgb(242 180 92 / 0.35)}.border-primary\/40{border-color:rgb(242 180 92 / 0.4)}.border-primary\/45{border-color:rgb(242 180 92 / 0.45)}.border-primary\/50{border-color:rgb(242 180 92 / 0.5)}.border-purple-400\/35{border-color:rgb(192 132 252 / 0.35)}.border-red-400{--tw-border-opacity:1;border-color:rgb(248 113 113 / var(--tw-border-opacity, 1))}.border-red-400\/35{border-color:rgb(248 113 113 / 0.35)}.border-red-400\/40{border-color:rgb(248 113 113 / 0.4)}.border-red-400\/70{border-color:rgb(248 113 113 / 0.7)}.border-red-600\/25{border-color:rgb(220 38 38 / 0.25)}.border-white\/10{border-color:rgb(255 255 255 / 0.1)}.border-white\/15{border-color:rgb(255 255 255 / 0.15)}.bg-\[\#17120f\]\/95{background-color:rgb(23 18 15 / 0.95)}.bg-\[\#1b1410\]\/95{background-color:rgb(27 20 16 / 0.95)}.bg-\[\#1c2a22\]{--tw-bg-opacity:1;background-color:rgb(28 42 34 / var(--tw-bg-opacity, 1))}.bg-\[\#2a1a12\]{--tw-bg-opacity:1;background-color:rgb(42 26 18 / var(--tw-bg-opacity, 1))}.bg-\[\#3a2114\]{--tw-bg-opacity:1;background-color:rgb(58 33 20 / var(--tw-bg-opacity, 1))}.bg-\[\#3a2519\]{--tw-bg-opacity:1;background-color:rgb(58 37 25 / var(--tw-bg-opacity, 1))}.bg-\[\#ecd9bf\]\/95{background-color:rgb(236 217 191 / 0.95)}.bg-accent{--tw-bg-opacity:1;background-color:rgb(127 155 120 / var(--tw-bg-opacity, 1))}.bg-accent\/20{background-color:rgb(127 155 120 / 0.2)}.bg-accent\/35{background-color:rgb(127 155 120 / 0.35)}.bg-background{--tw-bg-opacity:1;background-color:rgb(24 17 15 / var(--tw-bg-opacity, 1))}.bg-background\/60{background-color:rgb(24 17 15 / 0.6)}.bg-background\/70{background-color:rgb(24 17 15 / 0.7)}.bg-background\/75{background-color:rgb(24 17 15 / 0.75)}.bg-black\/20{background-color:rgb(0 0 0 / 0.2)}.bg-black\/30{background-color:rgb(0 0 0 / 0.3)}.bg-black\/60{background-color:rgb(0 0 0 / 0.6)}.bg-black\/70{background-color:rgb(0 0 0 / 0.7)}.bg-card{--tw-bg-opacity:1;background-color:rgb(35 25 22 / var(--tw-bg-opacity, 1))}.bg-card\/50{background-color:rgb(35 25 22 / 0.5)}.bg-card\/60{background-color:rgb(35 25 22 / 0.6)}.bg-card\/70{background-color:rgb(35 25 22 / 0.7)}.bg-card\/75{background-color:rgb(35 25 22 / 0.75)}.bg-card\/80{background-color:rgb(35 25 22 / 0.8)}.bg-card\/85{background-color:rgb(35 25 22 / 0.85)}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1))}.bg-emerald-500\/15{background-color:rgb(16 185 129 / 0.15)}.bg-emerald-500\/20{background-color:rgb(16 185 129 / 0.2)}.bg-muted-foreground{--tw-bg-opacity:1;background-color:rgb(184 166 147 / var(--tw-bg-opacity, 1))}.bg-muted-foreground\/40{background-color:rgb(184 166 147 / 0.4)}.bg-primary{--tw-bg-opacity:1;background-color:rgb(242 180 92 / var(--tw-bg-opacity, 1))}.bg-primary\/10{background-color:rgb(242 180 92 / 0.1)}.bg-primary\/15{background-color:rgb(242 180 92 / 0.15)}.bg-primary\/20{background-color:rgb(242 180 92 / 0.2)}.bg-primary\/5{background-color:rgb(242 180 92 / 0.05)}.bg-red-400{--tw-bg-opacity:1;background-color:rgb(248 113 113 / var(--tw-bg-opacity, 1))}.bg-red-500\/10{background-color:rgb(239 68 68 / 0.1)}.bg-red-500\/20{background-color:rgb(239 68 68 / 0.2)}.bg-red-600\/10{background-color:rgb(220 38 38 / 0.1)}.bg-secondary{--tw-bg-opacity:1;background-color:rgb(47 34 30 / var(--tw-bg-opacity, 1))}.bg-secondary\/35{background-color:rgb(47 34 30 / 0.35)}.bg-secondary\/40{background-color:rgb(47 34 30 / 0.4)}.bg-secondary\/45{background-color:rgb(47 34 30 / 0.45)}.bg-secondary\/50{background-color:rgb(47 34 30 / 0.5)}.bg-secondary\/55{background-color:rgb(47 34 30 / 0.55)}.bg-secondary\/60{background-color:rgb(47 34 30 / 0.6)}.bg-secondary\/70{background-color:rgb(47 34 30 / 0.7)}.bg-secondary\/80{background-color:rgb(47 34 30 / 0.8)}.bg-secondary\/85{background-color:rgb(47 34 30 / 0.85)}.bg-secondary\/90{background-color:rgb(47 34 30 / 0.9)}.bg-white\/10{background-color:rgb(255 255 255 / 0.1)}.bg-gradient-to-b{background-image:linear-gradient(to bottom, var(--tw-gradient-stops))}.bg-gradient-to-t{background-image:linear-gradient(to top, var(--tw-gradient-stops))}.from-\[\#332016\]{--tw-gradient-from:#332016 var(--tw-gradient-from-position);--tw-gradient-to:rgb(51 32 22 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-\[\#dcc2a0\]{--tw-gradient-from:#dcc2a0 var(--tw-gradient-from-position);--tw-gradient-to:rgb(220 194 160 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-background{--tw-gradient-from:#18110f var(--tw-gradient-from-position);--tw-gradient-to:rgb(24 17 15 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-background\/70{--tw-gradient-from:rgb(24 17 15 / 0.7) var(--tw-gradient-from-position);--tw-gradient-to:rgb(24 17 15 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-\[\#d2b48e\]{--tw-gradient-to:rgb(210 180 142 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #d2b48e var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-\[\#271810\]{--tw-gradient-to:#271810 var(--tw-gradient-to-position)}.to-\[\#c6a47b\]{--tw-gradient-to:#c6a47b var(--tw-gradient-to-position)}.to-transparent{--tw-gradient-to:transparent var(--tw-gradient-to-position)}.p-0\.5{padding:0.125rem}.p-1{padding:0.25rem}.p-1\.5{padding:0.375rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-8{padding:2rem}.px-0\.5{padding-left:0.125rem;padding-right:0.125rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.px-7{padding-left:1.75rem;padding-right:1.75rem}.px-8{padding-left:2rem;padding-right:2rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-20{padding-top:5rem;padding-bottom:5rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-8{padding-top:2rem;padding-bottom:2rem}.pb-12{padding-bottom:3rem}.pb-2{padding-bottom:0.5rem}.pb-2\.5{padding-bottom:0.625rem}.pb-3{padding-bottom:0.75rem}.pb-32{padding-bottom:8rem}.pb-4{padding-bottom:1rem}.pb-7{padding-bottom:1.75rem}.pl-2\.5{padding-left:0.625rem}.pr-4{padding-right:1rem}.pt-1{padding-top:0.25rem}.pt-1\.5{padding-top:0.375rem}.pt-10{padding-top:2.5rem}.pt-2\.5{padding-top:0.625rem}.pt-24{padding-top:6rem}.pt-3{padding-top:0.75rem}.pt-3\.5{padding-top:0.875rem}.pt-4{padding-top:1rem}.pt-6{padding-top:1.5rem}.text-left{text-align:left}.text-center{text-align:center}.font-display{font-family:Fraunces, Georgia, serif}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-5xl{font-size:3rem;line-height:1}.text-\[10\.5px\]{font-size:10.5px}.text-\[10px\]{font-size:10px}.text-\[11\.5px\]{font-size:11.5px}.text-\[11px\]{font-size:11px}.text-\[13px\]{font-size:13px}.text-\[14px\]{font-size:14px}.text-\[15px\]{font-size:15px}.text-\[2\.6rem\]{font-size:2.6rem}.text-\[9\.5px\]{font-size:9.5px}.text-\[9px\]{font-size:9px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.capitalize{text-transform:capitalize}.italic{font-style:italic}.tabular-nums{--tw-numeric-spacing:tabular-nums;font-variant-numeric:var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction)}.leading-\[1\.05\]{line-height:1.05}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-\[0\.06em\]{letter-spacing:0.06em}.tracking-\[0\.14em\]{letter-spacing:0.14em}.tracking-\[0\.16em\]{letter-spacing:0.16em}.tracking-\[0\.22em\]{letter-spacing:0.22em}.tracking-\[0\.24em\]{letter-spacing:0.24em}.tracking-\[0\.2em\]{letter-spacing:0.2em}.tracking-\[0\.32em\]{letter-spacing:0.32em}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.tracking-widest{letter-spacing:0.1em}.text-\[\#2e180d\]{--tw-text-opacity:1;color:rgb(46 24 13 / var(--tw-text-opacity, 1))}.text-\[\#3a2114\]{--tw-text-opacity:1;color:rgb(58 33 20 / var(--tw-text-opacity, 1))}.text-\[\#553823\]{--tw-text-opacity:1;color:rgb(85 56 35 / var(--tw-text-opacity, 1))}.text-\[\#cbb293\]{--tw-text-opacity:1;color:rgb(203 178 147 / var(--tw-text-opacity, 1))}.text-\[\#d8b46d\]{--tw-text-opacity:1;color:rgb(216 180 109 / var(--tw-text-opacity, 1))}.text-\[\#e7d0a8\]{--tw-text-opacity:1;color:rgb(231 208 168 / var(--tw-text-opacity, 1))}.text-\[\#e9d9bd\]\/90{color:rgb(233 217 189 / 0.9)}.text-\[\#efd092\]{--tw-text-opacity:1;color:rgb(239 208 146 / var(--tw-text-opacity, 1))}.text-\[\#f2b45c\]{--tw-text-opacity:1;color:rgb(242 180 92 / var(--tw-text-opacity, 1))}.text-\[\#f5ead6\]{--tw-text-opacity:1;color:rgb(245 234 214 / var(--tw-text-opacity, 1))}.text-\[\#f6e9d5\]{--tw-text-opacity:1;color:rgb(246 233 213 / var(--tw-text-opacity, 1))}.text-\[\#f7ebd6\]{--tw-text-opacity:1;color:rgb(247 235 214 / var(--tw-text-opacity, 1))}.text-accent{--tw-text-opacity:1;color:rgb(127 155 120 / var(--tw-text-opacity, 1))}.text-accent-foreground{--tw-text-opacity:1;color:rgb(21 32 20 / var(--tw-text-opacity, 1))}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-foreground{--tw-text-opacity:1;color:rgb(245 234 214 / var(--tw-text-opacity, 1))}.text-foreground\/90{color:rgb(245 234 214 / 0.9)}.text-muted-foreground{--tw-text-opacity:1;color:rgb(184 166 147 / var(--tw-text-opacity, 1))}.text-primary{--tw-text-opacity:1;color:rgb(242 180 92 / var(--tw-text-opacity, 1))}.text-primary-foreground{--tw-text-opacity:1;color:rgb(35 23 16 / var(--tw-text-opacity, 1))}.text-primary\/50{color:rgb(242 180 92 / 0.5)}.text-purple-300{--tw-text-opacity:1;color:rgb(216 180 254 / var(--tw-text-opacity, 1))}.text-red-200{--tw-text-opacity:1;color:rgb(254 202 202 / var(--tw-text-opacity, 1))}.text-red-300{--tw-text-opacity:1;color:rgb(252 165 165 / var(--tw-text-opacity, 1))}.text-red-900{--tw-text-opacity:1;color:rgb(127 29 29 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.line-through{-webkit-text-decoration-line:line-through;text-decoration-line:line-through}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.accent-foreground{accent-color:#f5ead6}.accent-primary{accent-color:#f2b45c}.opacity-50{opacity:0.5}.opacity-55{opacity:0.55}.opacity-70{opacity:0.7}.opacity-80{opacity:0.8}.opacity-90{opacity:0.9}.shadow{--tw-shadow:0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-\[0_24px_70px_rgba\(0\2c 0\2c 0\2c 0\.75\)\]{--tw-shadow:0 24px 70px rgba(0,0,0,0.75);--tw-shadow-colored:0 24px 70px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.outline{outline-style:solid}.ring{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.ring-2{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.ring-primary{--tw-ring-opacity:1;--tw-ring-color:rgb(242 180 92 / var(--tw-ring-opacity, 1))}.ring-primary\/30{--tw-ring-color:rgb(242 180 92 / 0.3)}.ring-primary\/40{--tw-ring-color:rgb(242 180 92 / 0.4)}.ring-primary\/70{--tw-ring-color:rgb(242 180 92 / 0.7)}.drop-shadow-\[0_3px_4px_rgba\(0\2c 0\2c 0\2c 0\.18\)\]{--tw-drop-shadow:drop-shadow(0 3px 4px rgba(0,0,0,0.18));filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-colors{transition-property:color, background-color, border-color, fill, stroke, -webkit-text-decoration-color;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, -webkit-text-decoration-color;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-200{transition-duration:200ms}.duration-300{transition-duration:300ms}.duration-500{transition-duration:500ms}.ease-in{transition-timing-function:cubic-bezier(0.4, 0, 1, 1)}.ease-in-out{transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1)}.ease-out{transition-timing-function:cubic-bezier(0, 0, 0.2, 1)}.selection\:bg-primary\/30 *::selection{background-color:rgb(242 180 92 / 0.3)}.selection\:text-foreground *::selection{--tw-text-opacity:1;color:rgb(245 234 214 / var(--tw-text-opacity, 1))}.selection\:bg-primary\/30::selection{background-color:rgb(242 180 92 / 0.3)}.selection\:text-foreground::selection{--tw-text-opacity:1;color:rgb(245 234 214 / var(--tw-text-opacity, 1))}.placeholder\:normal-case::placeholder{text-transform:none}.hover\:-translate-y-0\.5:hover{--tw-translate-y:-0.125rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:-translate-y-1:hover{--tw-translate-y:-0.25rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:scale-110:hover{--tw-scale-x:1.1;--tw-scale-y:1.1;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:border-primary:hover{--tw-border-opacity:1;border-color:rgb(242 180 92 / var(--tw-border-opacity, 1))}.hover\:border-primary\/40:hover{border-color:rgb(242 180 92 / 0.4)}.hover\:border-primary\/50:hover{border-color:rgb(242 180 92 / 0.5)}.hover\:border-primary\/60:hover{border-color:rgb(242 180 92 / 0.6)}.hover\:bg-\[\#3a2114\]:hover{--tw-bg-opacity:1;background-color:rgb(58 33 20 / var(--tw-bg-opacity, 1))}.hover\:bg-\[\#3a2114\]\/10:hover{background-color:rgb(58 33 20 / 0.1)}.hover\:bg-\[\#c9a15a\]:hover{--tw-bg-opacity:1;background-color:rgb(201 161 90 / var(--tw-bg-opacity, 1))}.hover\:bg-accent:hover{--tw-bg-opacity:1;background-color:rgb(127 155 120 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-500\/25:hover{background-color:rgb(16 185 129 / 0.25)}.hover\:bg-primary:hover{--tw-bg-opacity:1;background-color:rgb(242 180 92 / var(--tw-bg-opacity, 1))}.hover\:bg-primary\/25:hover{background-color:rgb(242 180 92 / 0.25)}.hover\:bg-red-500\/20:hover{background-color:rgb(239 68 68 / 0.2)}.hover\:bg-red-500\/25:hover{background-color:rgb(239 68 68 / 0.25)}.hover\:bg-secondary:hover{--tw-bg-opacity:1;background-color:rgb(47 34 30 / var(--tw-bg-opacity, 1))}.hover\:bg-white\/10:hover{background-color:rgb(255 255 255 / 0.1)}.hover\:bg-white\/15:hover{background-color:rgb(255 255 255 / 0.15)}.hover\:bg-white\/20:hover{background-color:rgb(255 255 255 / 0.2)}.hover\:bg-white\/\[0\.04\]:hover{background-color:rgb(255 255 255 / 0.04)}.hover\:text-\[\#23160f\]:hover{--tw-text-opacity:1;color:rgb(35 22 15 / var(--tw-text-opacity, 1))}.hover\:text-\[\#f6e9d5\]:hover{--tw-text-opacity:1;color:rgb(246 233 213 / var(--tw-text-opacity, 1))}.hover\:text-accent-foreground:hover{--tw-text-opacity:1;color:rgb(21 32 20 / var(--tw-text-opacity, 1))}.hover\:text-foreground:hover{--tw-text-opacity:1;color:rgb(245 234 214 / var(--tw-text-opacity, 1))}.hover\:text-primary:hover{--tw-text-opacity:1;color:rgb(242 180 92 / var(--tw-text-opacity, 1))}.hover\:text-primary-foreground:hover{--tw-text-opacity:1;color:rgb(35 23 16 / var(--tw-text-opacity, 1))}.hover\:text-red-200:hover{--tw-text-opacity:1;color:rgb(254 202 202 / var(--tw-text-opacity, 1))}.hover\:text-red-400:hover{--tw-text-opacity:1;color:rgb(248 113 113 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:underline:hover{-webkit-text-decoration-line:underline;text-decoration-line:underline}.hover\:opacity-90:hover{opacity:0.9}.focus\:border-primary:focus{--tw-border-opacity:1;border-color:rgb(242 180 92 / var(--tw-border-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.disabled\:cursor-not-allowed:disabled{cursor:not-allowed}.disabled\:opacity-40:disabled{opacity:0.4}.disabled\:opacity-50:disabled{opacity:0.5}.group:hover .group-hover\:translate-x-1{--tw-translate-x:0.25rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group:hover .group-hover\:-rotate-6{--tw-rotate:-6deg;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group:hover .group-hover\:border-\[\#c9a15a\]{--tw-border-opacity:1;border-color:rgb(201 161 90 / var(--tw-border-opacity, 1))}.group:hover .group-hover\:bg-\[\#5a3520\]{--tw-bg-opacity:1;background-color:rgb(90 53 32 / var(--tw-bg-opacity, 1))}.group:hover .group-hover\:bg-\[\#c9a15a\]{--tw-bg-opacity:1;background-color:rgb(201 161 90 / var(--tw-bg-opacity, 1))}.group:hover .group-hover\:text-\[\#23160f\]{--tw-text-opacity:1;color:rgb(35 22 15 / var(--tw-text-opacity, 1))}@media (min-width: 640px){.sm\:right-5{right:1.25rem}.sm\:top-28{top:7rem}.sm\:inline{display:inline}.sm\:max-w-\[320px\]{max-width:320px}.sm\:max-w-md{max-width:28rem}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.sm\:p-5{padding:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:px-3{padding-left:0.75rem;padding-right:0.75rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:px-7{padding-left:1.75rem;padding-right:1.75rem}.sm\:px-8{padding-left:2rem;padding-right:2rem}.sm\:px-9{padding-left:2.25rem;padding-right:2.25rem}.sm\:py-2{padding-top:0.5rem;padding-bottom:0.5rem}.sm\:py-5{padding-top:1.25rem;padding-bottom:1.25rem}.sm\:pb-16{padding-bottom:4rem}.sm\:pb-3{padding-bottom:0.75rem}.sm\:pb-8{padding-bottom:2rem}.sm\:pt-7{padding-top:1.75rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-4xl{font-size:2.25rem;line-height:2.5rem}.sm\:text-6xl{font-size:3.75rem;line-height:1}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}}@media (min-width: 768px){.md\:sticky{position:sticky}.md\:top-24{top:6rem}.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.md\:grid-cols-\[300px_1fr\]{grid-template-columns:300px 1fr}.md\:self-start{align-self:flex-start}}@media (min-width: 1024px){.lg\:h-\[82svh\]{height:82svh}.lg\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.lg\:grid-cols-\[1\.1fr_1fr\]{grid-template-columns:1.1fr 1fr}}.\[\&\>span\]\:truncate>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.\[\&\>span\]\:text-base>span{font-size:1rem;line-height:1.5rem}</style>
 </head>
 <body class="min-h-svh bg-background text-foreground selection:bg-primary/30 selection:text-foreground">
   <div id="app"></div>
@@ -5694,7 +5706,7 @@
               ${voiceNoteState.recording ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>' : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>'}
             </button>
             <input id="cafe-chat-input" type="text" maxlength="500" autocomplete="off" placeholder="${voiceNoteState.recording ? `Recording ${voiceNoteState.seconds}s… tap stop` : (voiceNoteState.pendingAudioDataUrl ? "Tap Send to send voice note..." : "Write a message...")}" value="${escapeHtml(chatState.draft)}" class="min-w-0 flex-1 rounded-xl border border-border bg-secondary/85 px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none" />
-            <button type="submit" class="shrink-0 rounded-xl bg-lamp-gradient px-3 py-2 text-xs font-semibold text-primary-foreground transition-transform hover:scale-[1.03] active:scale-[0.97]">Send</button>
+            <button type="submit" class="shrink-0 rounded-xl bg-lamp-gradient px-3 py-2 text-xs font-semibold text-primary-foreground transition-transform">Send</button>
           </form>
         </aside>
       `;
@@ -6437,7 +6449,7 @@
         ? `<span class="rounded-xl bg-emerald-500/20 border border-emerald-400/35 px-3 py-1.5 text-xs font-semibold text-emerald-300">Friends ✓</span>`
         : isPending
           ? `<span class="rounded-xl bg-secondary border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground">Request sent…</span>`
-          : `<button type="button" id="cafe-send-friend-req-btn" class="rounded-xl bg-lamp-gradient px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-lamp hover:scale-[1.02] transition-transform">Add Friend</button>`;
+          : `<button type="button" id="cafe-send-friend-req-btn" class="rounded-xl bg-lamp-gradient px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-lamp transition-transform">Add Friend</button>`;
       el.innerHTML = `
         <div class="flex items-center justify-between gap-3">
           <div class="min-w-0">
@@ -9801,7 +9813,7 @@
               ${alreadyClaimed ? `
                 <span class="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-300">Claimed</span>
               ` : `
-                <button id="claim-elixir-btn" class="rounded-full bg-lamp-gradient px-5 py-2.5 text-xs font-semibold text-primary-foreground shadow-lamp transition-transform hover:scale-[1.02]">
+                <button id="claim-elixir-btn" class="rounded-full bg-lamp-gradient px-5 py-2.5 text-xs font-semibold text-primary-foreground shadow-lamp transition-transform">
                   Claim my drink
                 </button>
               `}
@@ -9817,14 +9829,14 @@
       return `
         <div id="cafe-event-hud" class="pointer-events-none absolute right-4 top-28 z-30 flex flex-col items-end gap-2 max-w-xs">
           ${secretEvt && !secretEvt.claimed ? `
-            <button id="open-secret-menu-notif" class="glass-panel anim-rise pointer-events-auto rounded-2xl border border-purple-400/50 px-4 py-3 text-left shadow-soft transition-transform hover:scale-[1.02]">
-              <p class="text-[10px] font-semibold tracking-wider text-purple-300 uppercase">Barista · Special Message</p>
+            <button id="open-secret-menu-notif" class="glass-panel anim-rise pointer-events-auto rounded-2xl border border-primary/50 px-4 py-3 text-left shadow-soft transition-transform">
+              <p class="text-xs font-semibold text-primary">From the barista</p>
               <p class="mt-1 text-xs leading-relaxed text-foreground">Hey! You've been here for two hours. I think you've earned something special.</p>
             </button>
           ` : ""}
           ${legendEvt && achievementRuntime.legendDialogueOpen ? `
-            <div class="glass-panel anim-rise pointer-events-auto rounded-2xl border border-amber-300/60 px-4 py-3 text-left shadow-soft">
-              <p class="text-[10px] font-semibold tracking-wider text-amber-300 uppercase">You Are A Legend</p>
+            <div class="glass-panel anim-rise pointer-events-auto rounded-2xl border border-primary/50 px-4 py-3 text-left shadow-soft">
+              <p class="text-xs font-semibold text-primary">You are a legend</p>
               <p class="mt-1 text-xs leading-relaxed text-foreground">Eight hours. That's incredible. Take a moment to appreciate what you've accomplished.</p>
             </div>
           ` : ""}
@@ -9908,76 +9920,131 @@
         }
       });
 
+      // ---- Light in this room comes from above-left. Every object is built the same way:
+      // a lit top edge, a mid face, one clean darker side, and a tight dark shadow where it touches the floor.
+      const LIT = "#ffe3b8", INK = "#1a0d07";
+      const lit = (d, w = 2.5, o = 0.5) => `<path d="${d}" fill="none" stroke="${LIT}" stroke-width="${w}" stroke-linecap="round" opacity="${o}" />`;
+      const shade = (d, o = 0.2) => `<path d="${d}" fill="${INK}" opacity="${o}" />`;
+      const ground = (cx, cy, rx, ry) => `<ellipse cx="${cx + 10}" cy="${cy + 3}" rx="${rx * 1.06}" ry="${ry * 1.05}" fill="${INK}" opacity="0.16" /><ellipse cx="${cx + 3}" cy="${cy}" rx="${rx * 0.86}" ry="${ry * 0.62}" fill="${INK}" opacity="0.36" />`;
+      const foot = (x, y, w) => `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${Math.max(2, w * 0.24)}" fill="${INK}" opacity="0.5" />`;
+      const leg = (x, y, w, h, c, hi) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.5" fill="${c}" /><rect x="${x + 1.2}" y="${y}" width="${w * 0.32}" height="${h - 2}" rx="1" fill="${hi}" opacity="0.7" />`;
+      const brass = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#b58a45" /><rect x="${x + w * 0.18}" y="${y}" width="${w * 0.26}" height="${h}" fill="#f0d08c" /><rect x="${x + w * 0.76}" y="${y}" width="${w * 0.24}" height="${h}" fill="#7d5a28" />`;
+      const base = (cx, cy, rx, ry) => `<ellipse cx="${cx}" cy="${cy + 1.5}" rx="${rx}" ry="${ry}" fill="#1f110a" /><ellipse cx="${cx}" cy="${cy - 1}" rx="${rx}" ry="${ry}" fill="#4a2f20" /><path d="M${cx - rx * 0.8},${cy - 1 - ry * 0.35} Q${cx - rx * 0.2},${cy - 1 - ry * 1.1} ${cx + rx * 0.4},${cy - 1 - ry * 0.75}" fill="none" stroke="#a8724a" stroke-width="1.6" stroke-linecap="round" opacity="0.8" />`;
+      const tabletop = (x, y, w, h) => `
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="#8a5834" />
+        <rect x="${x}" y="${y}" width="${w}" height="${h * 0.62}" rx="${h * 0.31}" fill="#b97f52" />
+        <path d="M${x + w * 0.12},${y + h * 0.4} H${x + w * 0.4} M${x + w * 0.52},${y + h * 0.44} H${x + w * 0.86}" stroke="#9a653e" stroke-width="1.2" stroke-linecap="round" />
+        <path d="M${x + h * 0.4},${y + 1.4} H${x + w - h * 0.4}" stroke="#f0c391" stroke-width="2" stroke-linecap="round" />`;
+
       const fancyChairSVG = (dx, chairType = "wood") => {
         if (chairType === "peacock") {
+          const rays = Array.from({ length: 13 }, (_, i) => { const a = (-200 + i * 18.4) * Math.PI / 180; return `M${(dx + Math.cos(a) * 9).toFixed(1)},${(-112 + Math.sin(a) * 6).toFixed(1)} L${(dx + Math.cos(a) * 34).toFixed(1)},${(-148 + Math.sin(a) * 44).toFixed(1)}`; }).join(" ");
           return `
             <g>
-              <ellipse cx="${dx}" cy="-148" rx="46" ry="56" fill="#c58d5f" stroke="#7a4f35" stroke-width="5" />
-              <ellipse cx="${dx}" cy="-148" rx="34" ry="44" fill="none" stroke="#e9d9bd" stroke-width="2" stroke-dasharray="5 5" opacity="0.7" />
-              <rect x="${dx - 30}" y="-92" width="60" height="16" rx="8" fill="#d98a6a" />
-              <path d="M${dx - 24},-76 L${dx - 30},0 M${dx + 24},-76 L${dx + 30},0" stroke="#7a4f35" stroke-width="6" stroke-linecap="round" />
+              ${foot(dx - 30, 1, 9)}${foot(dx + 30, 1, 9)}
+              <ellipse cx="${dx}" cy="-148" rx="46" ry="56" fill="#b77f50" stroke="#6d432b" stroke-width="5" />
+              <path d="M${dx + 6},-204 A46,56 0 0 1 ${dx + 6},-92 A62,64 0 0 0 ${dx + 6},-204 Z" fill="${INK}" opacity="0.16" />
+              <path d="${rays}" stroke="#8a5834" stroke-width="2" stroke-linecap="round" />
+              <ellipse cx="${dx}" cy="-148" rx="34" ry="44" fill="none" stroke="#f1d9ae" stroke-width="2.4" stroke-dasharray="5 5" opacity="0.85" />
+              ${lit(`M${dx - 42},-166 A46,56 0 0 1 ${dx + 10},-203`, 2.6, 0.6)}
+              <path d="M${dx - 24},-76 L${dx - 30},0 M${dx + 24},-76 L${dx + 30},0" stroke="#6d432b" stroke-width="6" stroke-linecap="round" />
+              <path d="M${dx - 25},-72 L${dx - 31},-4 M${dx + 23},-72 L${dx + 29},-4" stroke="#b77f50" stroke-width="1.8" stroke-linecap="round" />
+              <rect x="${dx - 30}" y="-92" width="60" height="17" rx="8" fill="#b9654a" />
+              <rect x="${dx - 30}" y="-93" width="60" height="11" rx="5.5" fill="#e19a78" />
             </g>
           `;
         }
         if (chairType === "stool") {
           return `
             <g>
-              <rect x="${dx - 22}" y="-96" width="44" height="18" rx="9" fill="#8a4038" />
-              <rect x="${dx - 20}" y="-98" width="40" height="6" rx="3" fill="#b85d52" />
-              <path d="M${dx - 16},-78 L${dx - 22},0 M${dx + 16},-78 L${dx + 22},0" stroke="#4a2d20" stroke-width="5" stroke-linecap="round" />
-              <rect x="${dx - 18}" y="-36" width="36" height="4" rx="2" fill="#c9a15a" />
+              ${foot(dx - 22, 1, 7)}${foot(dx + 22, 1, 7)}
+              <path d="M${dx - 16},-78 L${dx - 22},0 M${dx + 16},-78 L${dx + 22},0" stroke="#42261a" stroke-width="5.5" stroke-linecap="round" />
+              <path d="M${dx - 17.4},-76 L${dx - 23.2},-4 M${dx + 14.6},-76 L${dx + 20.6},-4" stroke="#8d5d3e" stroke-width="1.6" stroke-linecap="round" />
+              <rect x="${dx - 19}" y="-37" width="38" height="4.500" rx="2" fill="#c9a15a" /><rect x="${dx - 18}" y="-37" width="36" height="1.500" rx="0.7" fill="#f3d696" />
+              <rect x="${dx - 22}" y="-98" width="44" height="21" rx="9" fill="#73302a" />
+              <rect x="${dx - 22}" y="-99" width="44" height="14" rx="7" fill="#b3564b" />
+              ${lit(`M${dx - 15},-97 H${dx + 11}`, 2, 0.55)}
             </g>
           `;
         }
         if (chairType === "sofa") {
           return `
             <g>
-              <rect x="${dx - 52}" y="-190" width="104" height="98" rx="22" fill="#3f6b56" />
-              <rect x="${dx - 42}" y="-176" width="84" height="68" rx="14" fill="#4f8269" />
-              <rect x="${dx - 58}" y="-114" width="116" height="32" rx="12" fill="#345947" />
-              <rect x="${dx - 64}" y="-138" width="22" height="58" rx="10" fill="#2d4d3d" />
-              <rect x="${dx - 48}" y="-82" width="8" height="82" rx="3" fill="#c9a15a" />
-              <rect x="${dx + 36}" y="-82" width="8" height="82" rx="3" fill="#c9a15a" />
+              ${foot(dx - 44, 1, 10)}${foot(dx + 40, 1, 10)}
+              ${leg(dx - 48, -82, 8, 82, "#a37c3b", "#f0d08c")}${leg(dx + 36, -82, 8, 82, "#a37c3b", "#f0d08c")}
+              <rect x="${dx - 52}" y="-190" width="104" height="98" rx="22" fill="#315a47" />
+              <path d="M${dx - 30},-190 H${dx + 30} A22,22 0 0 1 ${dx + 52},-168 V-150 Q${dx + 40},-178 ${dx + 20},-182 H${dx - 52} V-168 A22,22 0 0 1 ${dx - 30},-190 Z" fill="#47785f" />
+              <rect x="${dx - 42}" y="-176" width="84" height="68" rx="14" fill="#588d74" />
+              <path d="M${dx + 28},-176 A14,14 0 0 1 ${dx + 42},-162 V-122 A14,14 0 0 1 ${dx + 28},-108 H${dx - 20} Q${dx + 24},-120 ${dx + 28},-176 Z" fill="${INK}" opacity="0.13" />
+              <path d="M${dx - 14},-174 V-110 M${dx + 14},-174 V-110" stroke="#3f6b56" stroke-width="2" />
+              ${[-28, 0, 28].map((o) => `<circle cx="${dx + o}" cy="-146" r="2.6" fill="#315a47" /><circle cx="${dx + o - 0.7}" cy="-146.8" r="1" fill="#a9d0ba" />`).join("")}
+              ${lit(`M${dx - 34},-187.500 H${dx + 28}`, 2.6, 0.5)}${lit(`M${dx - 32},-173.500 H${dx + 26}`, 1.8, 0.4)}
+              <rect x="${dx - 58}" y="-114" width="116" height="32" rx="12" fill="#2b5040" />
+              <rect x="${dx - 58}" y="-115" width="116" height="19" rx="9" fill="#427159" />
+              <rect x="${dx - 64}" y="-138" width="22" height="58" rx="10" fill="#28493a" />
+              <path d="M${dx - 61},-92 V-128 Q${dx - 60},-136 ${dx - 52},-136" fill="none" stroke="#6fa389" stroke-width="2.4" stroke-linecap="round" />
             </g>
           `;
         }
         if (chairType === "pouf") {
           return `
             <g>
-              <ellipse cx="${dx}" cy="-28" rx="44" ry="30" fill="#d99b4e" />
-              <ellipse cx="${dx}" cy="-42" rx="40" ry="18" fill="#e8b268" />
-              <path d="M${dx - 28},-42 Q${dx},-28 ${dx + 28},-42" fill="none" stroke="#b87442" stroke-width="2.5" opacity="0.6" />
+              <ellipse cx="${dx}" cy="-28" rx="44" ry="30" fill="#c4833a" />
+              <path d="M${dx + 44},-28 A44,30 0 0 1 ${dx - 30},-6 Q${dx + 24},-8 ${dx + 34},-47 Q${dx + 43},-40 ${dx + 44},-28 Z" fill="#96591f" opacity="0.6" />
+              <ellipse cx="${dx}" cy="-42" rx="40" ry="17" fill="#ecb869" />
+              <path d="M${dx},-44 L${dx - 34},-34 M${dx},-44 L${dx - 14},-26 M${dx},-44 L${dx + 14},-26 M${dx},-44 L${dx + 34},-34 M${dx},-44 L${dx - 22},-55 M${dx},-44 L${dx + 22},-55" stroke="#c4833a" stroke-width="1.8" stroke-linecap="round" />
+              <path d="M${dx - 34},-33 Q${dx - 42},-20 ${dx - 32},-9 M${dx - 14},-26 Q${dx - 18},-12 ${dx - 13},0 M${dx + 14},-26 Q${dx + 18},-12 ${dx + 13},0" fill="none" stroke="#96591f" stroke-width="1.8" opacity="0.7" />
+              <ellipse cx="${dx}" cy="-44" rx="5" ry="2.600" fill="#96591f" />
+              ${lit(`M${dx - 33},-49 Q${dx - 14},-59 ${dx + 12},-57.500`, 2.4, 0.65)}
             </g>
           `;
         }
         if (chairType === "lounge") {
           return `
             <g>
-              <rect x="${dx - 38}" y="-196" width="76" height="92" rx="22" fill="#5f7896" />
-              <rect x="${dx - 28}" y="-182" width="56" height="60" rx="14" fill="#708cad" />
-              <rect x="${dx - 42}" y="-108" width="84" height="18" rx="8" fill="#4b617a" />
-              <rect x="${dx - 30}" y="-90" width="7" height="90" rx="3" fill="#4a2d20" />
-              <rect x="${dx + 23}" y="-90" width="7" height="90" rx="3" fill="#4a2d20" />
+              ${foot(dx - 26, 1, 9)}${foot(dx + 27, 1, 9)}
+              ${leg(dx - 30, -90, 7, 90, "#42261a", "#8d5d3e")}${leg(dx + 23, -90, 7, 90, "#42261a", "#8d5d3e")}
+              <rect x="${dx - 38}" y="-196" width="76" height="92" rx="22" fill="#4d6582" />
+              <path d="M${dx - 38},-108 V-174 A22,22 0 0 1 ${dx - 16},-196 H${dx + 16} A22,22 0 0 1 ${dx + 36},-183 Q${dx - 26},-190 ${dx - 30},-108 Z" fill="#6884a5" />
+              <rect x="${dx - 28}" y="-182" width="56" height="60" rx="14" fill="#7d9abd" />
+              <path d="M${dx + 14},-182 A14,14 0 0 1 ${dx + 28},-168 V-136 A14,14 0 0 1 ${dx + 14},-122 H${dx - 12} Q${dx + 14},-132 ${dx + 14},-182 Z" fill="${INK}" opacity="0.13" />
+              <path d="M${dx - 24},-152 Q${dx},-147 ${dx + 24},-152" fill="none" stroke="#5f7896" stroke-width="2" />
+              ${lit(`M${dx - 20},-193.500 H${dx + 14}`, 2.5, 0.5)}${lit(`M${dx - 17},-179.500 H${dx + 12}`, 1.700, 0.45)}
+              <rect x="${dx - 42}" y="-108" width="84" height="19" rx="8" fill="#3d5168" />
+              <rect x="${dx - 42}" y="-109" width="84" height="12" rx="6" fill="#6480a1" />
+              ${lit(`M${dx - 34},-107 H${dx + 26}`, 1.8, 0.4)}
             </g>
           `;
         }
         if (chairType === "swivel") {
           return `
             <g>
-              <rect x="${dx - 34}" y="-184" width="68" height="80" rx="26" fill="#c9744a" />
-              <rect x="${dx - 38}" y="-110" width="76" height="18" rx="9" fill="#d98a5f" />
-              <rect x="${dx - 5}" y="-92" width="10" height="84" fill="#c9a15a" />
-              <ellipse cx="${dx}" cy="-4" rx="28" ry="6" fill="#3b2419" />
+              ${brass(dx - 5, -92, 10, 86)}
+              ${base(dx, -4, 28, 6)}
+              <rect x="${dx - 34}" y="-184" width="68" height="80" rx="26" fill="#a9572f" />
+              <path d="M${dx - 31},-112 Q${dx - 34},-118 ${dx - 34},-128 V-158 A26,26 0 0 1 ${dx - 8},-184 H${dx + 8} A26,26 0 0 1 ${dx + 32},-168 Q${dx - 22},-176 ${dx - 25},-112 Z" fill="#d27c50" />
+              <rect x="${dx - 24}" y="-172" width="48" height="58" rx="18" fill="#dd8b60" />
+              <path d="M${dx + 6},-172 A18,18 0 0 1 ${dx + 24},-154 V-132 A18,18 0 0 1 ${dx + 6},-114 H${dx - 8} Q${dx + 12},-126 ${dx + 6},-172 Z" fill="${INK}" opacity="0.12" />
+              <circle cx="${dx}" cy="-146" r="2.6" fill="#a9572f" />
+              ${lit(`M${dx - 13},-181.500 H${dx + 8}`, 2.5, 0.55)}
+              <rect x="${dx - 38}" y="-110" width="76" height="19" rx="9" fill="#9a4d29" />
+              <rect x="${dx - 38}" y="-111" width="76" height="12" rx="6" fill="#e39a72" />
+              ${lit(`M${dx - 30},-109 H${dx + 22}`, 1.8, 0.45)}
             </g>
           `;
         }
         return `
           <g>
-            <rect x="${dx - 30}" y="-92" width="7" height="92" rx="3" fill="#4a2d20" />
-            <rect x="${dx + 23}" y="-92" width="7" height="92" rx="3" fill="#4a2d20" />
-            <rect x="${dx - 33}" y="-196" width="66" height="86" rx="16" fill="#7a4f35" />
-            <rect x="${dx - 22}" y="-184" width="44" height="56" rx="9" fill="#5d3a27" />
-            <rect x="${dx - 37}" y="-108" width="74" height="15" rx="6" fill="#8d5d3e" />
+            ${foot(dx - 26, 1, 9)}${foot(dx + 27, 1, 9)}
+            ${leg(dx - 30, -92, 7, 92, "#42261a", "#8d5d3e")}${leg(dx + 23, -92, 7, 92, "#42261a", "#8d5d3e")}
+            <rect x="${dx - 33}" y="-196" width="66" height="86" rx="16" fill="#6e4429" />
+            <path d="M${dx - 33},-110 V-180 A16,16 0 0 1 ${dx - 17},-196 H${dx + 17} A16,16 0 0 1 ${dx + 32},-185 H${dx - 23} V-110 Z" fill="#9b6640" />
+            <rect x="${dx - 22}" y="-184" width="44" height="60" rx="9" fill="#3a2114" />
+            ${[-15, -3.5, 8].map((o) => `<rect x="${dx + o}" y="-184" width="7" height="60" fill="#8a5834" /><rect x="${dx + o}" y="-184" width="2" height="60" fill="#bd8557" />`).join("")}
+            ${lit(`M${dx - 20},-193.500 H${dx + 16}`, 2.3, 0.5)}
+            <rect x="${dx - 37}" y="-108" width="74" height="16" rx="6" fill="#643c24" />
+            <rect x="${dx - 37}" y="-109" width="74" height="10" rx="5" fill="#a56f47" />
+            ${lit(`M${dx - 31},-107.200 H${dx + 26}`, 1.700, 0.45)}
           </g>
         `;
       };
@@ -9993,16 +10060,17 @@
         return `
           <g role="button" tabindex="0" aria-label="${escapeHtml(label)}" data-seat-id="${seat.id}" class="seat-spot">
             <rect x="${seat.dx - 52}" y="-262" width="104" height="262" fill="transparent" />
-            <rect class="seat-focus" x="${seat.dx - 50}" y="-258" width="100" height="254" rx="18" fill="none" stroke="#f2b45c" stroke-width="3" stroke-dasharray="8 8" />
+            <rect class="seat-focus" x="${seat.dx - 50}" y="-258" width="100" height="254" rx="18" fill="none" stroke="#f1e4cb" stroke-width="2.5" />
             ${!occ ? `
               <g class="seat-ring">
-                <circle cx="${seat.dx}" cy="${ringY}" r="19" fill="#f2b45c" fill-opacity="${holdingOrder ? "0.38" : "0.22"}" stroke="#f7cf8a" stroke-width="2.5" />
-                <path d="M${seat.dx - 7},${ringY} h14 M${seat.dx},${ringY - 7} v14" stroke="#fbe6bd" stroke-width="2.5" stroke-linecap="round" />
+                <circle cx="${seat.dx}" cy="${ringY + 2.5}" r="${holdingOrder ? 16 : 14}" fill="${INK}" opacity="0.45" />
+                <circle cx="${seat.dx}" cy="${ringY}" r="${holdingOrder ? 16 : 14}" fill="${holdingOrder ? "#f2b45c" : "#f1e4cb"}" stroke="#4a2d1c" stroke-width="2" />
+                <path d="M${seat.dx - 5.5},${ringY} h11 M${seat.dx},${ringY - 5.5} v11" stroke="#4a2d1c" stroke-width="2.6" stroke-linecap="round" />
               </g>
             ` : `
               <g transform="translate(${seat.dx}, -245)">
-                <rect x="-46" y="-12" width="92" height="20" rx="10" fill="#18110f" fill-opacity="0.86" stroke="${isSelf ? "#f2b45c" : "#7f9b78"}" stroke-width="1.5" />
-                <text x="0" y="2" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#f5ead6">${escapeHtml(occ.name.slice(0, 12))}</text>
+                <rect x="-44" y="-12" width="88" height="20" rx="4" fill="${isSelf ? "#ecb45f" : "#2a1b14"}" />
+                <text x="0" y="2" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="${isSelf ? "#2e180d" : "#f5ead6"}">${escapeHtml(occ.name.slice(0, 12))}</text>
               </g>
             `}
           </g>
@@ -10053,7 +10121,7 @@
         if (spot.kind === "pouf-table") {
           return occ
             ? `<g transform="translate(0, 76)">${renderTableOrder(-12, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true)}</g>`
-            : `<rect x="-20" y="-62" width="26" height="8" rx="2" fill="#7f9b78" /><rect x="-16" y="-69" width="22" height="7" rx="2" fill="#d9b25f" />`;
+            : `<rect x="-20" y="-62" width="26" height="8" rx="1.5" fill="#6c8a66" /><rect x="-20" y="-62" width="26" height="2.2" rx="1" fill="#a6c49e" /><rect x="3" y="-60.500" width="3" height="5" fill="#f1e4cb" /><rect x="-16" y="-69" width="22" height="7" rx="1.5" fill="#c79a45" /><rect x="-16" y="-69" width="22" height="2" rx="1" fill="#f3d591" />`;
         }
         if (spot.kind === "armchair") {
           return occ
@@ -10066,14 +10134,14 @@
         return occ ? renderTableOrder(seat.dx, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true) : "";
       };
 
-      const renderSpotBtnRingY = (spot) => {
+      const renderSpotBtnRingY = (spot, seat) => {
         if (spot.kind === "standing") return -34;
-        if (spot.kind === "pouf-table") return -104;
+        if (spot.kind === "pouf-table") return -86;
         if (spot.kind === "armchair") return -150;
-        if (spot.kind === "swing") return -148;
-        if (spot.kind === "window-perch") return -150;
+        if (spot.kind === "swing") return -150;
+        if (spot.kind === "window-perch") return -161;
         if (spot.kind === "bar-stool") return -152;
-        return -158;
+        return { stool: -122, peacock: -150, wood: -212 }[seat?.chairType] || -212;
       };
 
       const renderSpot = (spot) => {
@@ -10084,7 +10152,7 @@
             <g transform="translate(${spot.x},${spot.floorY}) scale(${spot.scale})">
               <ellipse id="slot-shadow-${seat.id}" cx="0" cy="0" rx="34" ry="8" fill="#000" opacity="${occ ? "0.32" : "0.14"}" />
               <g id="slot-occ-${seat.id}">${renderSpotOccMarkup(spot, seat, occ)}</g>
-              <g id="slot-btn-${seat.id}">${seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot))}</g>
+              <g id="slot-btn-${seat.id}">${seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot, seat))}</g>
             </g>
           `;
         }
@@ -10093,19 +10161,18 @@
           const occ = occupants.get(seat.id);
           return `
             <g transform="translate(${spot.x},${spot.floorY}) scale(${spot.scale})">
-              <ellipse cx="32" cy="4" rx="108" ry="14" fill="#000" opacity="0.28" />
+              ${ground(0, 1, 46, 11)}${ground(84, 2, 50, 9)}
               <!-- Plush Floor Pouf facing the bookshelf -->
               ${fancyChairSVG(0, "pouf")}
               <g id="slot-occ-${seat.id}">${renderSpotOccMarkup(spot, seat, occ)}</g>
               <!-- Matching Low Floor Table at Pouf Height -->
               <g transform="translate(82, 0)">
-                <rect x="-36" y="-44" width="6" height="44" rx="2" fill="#4a2d20" />
-                <rect x="30" y="-44" width="6" height="44" rx="2" fill="#4a2d20" />
-                <rect x="-46" y="-54" width="92" height="12" rx="6" fill="#a8724a" />
-                <rect x="-46" y="-54" width="92" height="4" rx="2" fill="#c58d5f" opacity="0.85" />
+                ${leg(-36, -44, 6, 44, "#42261a", "#8d5d3e")}${leg(30, -44, 6, 44, "#42261a", "#8d5d3e")}
+                <rect x="-38" y="-43" width="76" height="5" fill="${INK}" opacity="0.45" />
+                ${tabletop(-46, -54, 92, 12)}
                 <g id="slot-order-${seat.id}">${renderSpotOrderMarkup(spot, seat, occ)}</g>
               </g>
-              <g id="slot-btn-${seat.id}">${seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot))}</g>
+              <g id="slot-btn-${seat.id}">${seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot, seat))}</g>
             </g>
           `;
         }
@@ -10133,7 +10200,7 @@
               <rect x="-84" y="-34" width="168" height="22" rx="8" fill="#6a2e29" />
               <rect x="-76" y="-14" width="10" height="14" fill="#3b2419" />
               <rect x="66" y="-14" width="10" height="14" fill="#3b2419" />
-              <g id="slot-btn-${seat.id}">${seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot))}</g>
+              <g id="slot-btn-${seat.id}">${seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot, seat))}</g>
             </g>
           `;
         }
@@ -10144,28 +10211,38 @@
           const swayPhase = ((performance.now() % 5500) / 1000).toFixed(3);
           return `
             <g id="cafe-spot-swing" transform="translate(${spot.x},${spot.floorY}) scale(${spot.scale})">
-              <ellipse cx="0" cy="4" rx="78" ry="12" fill="#000" opacity="0.28" />
+              ${ground(0, 4, 74, 11)}
               <g class="anim-sway" style="animation-delay: -${swayPhase}s">
                 <!-- Ceiling chains/ropes -->
-                <line x1="-22" y1="-870" x2="-14" y2="-235" stroke="#c9a15a" stroke-width="4" stroke-dasharray="8 4" />
-                <line x1="22" y1="-870" x2="14" y2="-235" stroke="#c9a15a" stroke-width="4" stroke-dasharray="8 4" />
-                <circle cx="0" cy="-238" r="9" fill="#c9a15a" />
+                <path d="M-22,-870 L-14,-235 M22,-870 L14,-235" stroke="#5e4020" stroke-width="5" />
+                <path d="M-22,-870 L-14,-235 M22,-870 L14,-235" stroke="#dcb873" stroke-width="3.2" stroke-dasharray="7 3" />
+                <circle cx="0" cy="-238" r="10" fill="#7d5a28" /><circle cx="-1" cy="-239.500" r="8" fill="#d8b066" /><circle cx="-3.500" cy="-242" r="2.4" fill="#fbe6bd" />
                 <!-- Rattan egg swing shell -->
-                <ellipse cx="0" cy="-148" rx="64" ry="88" fill="#4a2d20" stroke="#c58d5f" stroke-width="8" />
-                <ellipse cx="0" cy="-148" rx="52" ry="74" fill="#2e1d15" />
-                <!-- Fluffy mustard cushion -->
-                <ellipse cx="0" cy="-96" rx="44" ry="16" fill="#d99b4e" />
+                <ellipse cx="0" cy="-148" rx="64" ry="88" fill="#3a2114" stroke="#8a5834" stroke-width="10" />
+                <path d="M${Array.from({ length: 11 }, (_, i) => { const a = (150 + i * 24) * Math.PI / 180; return `${(Math.cos(a) * 58).toFixed(1)},${(-148 + Math.sin(a) * 82).toFixed(1)} L${(Math.cos(a) * 22).toFixed(1)},${(-172 + Math.sin(a) * 34).toFixed(1)}`; }).join(" M")}" stroke="#6d432b" stroke-width="2.2" stroke-linecap="round" />
+                <ellipse cx="0" cy="-156" rx="42" ry="62" fill="none" stroke="#6d432b" stroke-width="2.200" />
+                <ellipse cx="0" cy="-164" rx="24" ry="38" fill="#2a170d" stroke="#6d432b" stroke-width="2.200" />
+                <ellipse cx="-1.500" cy="-149.500" rx="65" ry="89" fill="none" stroke="#c98f5f" stroke-width="5" />
+                <path d="M-64,-168 A65,89 0 0 1 10,-237" fill="none" stroke="#f3cfa0" stroke-width="2.6" stroke-linecap="round" />
+                <path d="M62,-128 A64,88 0 0 1 -12,-61" fill="none" stroke="#5a3520" stroke-width="3" stroke-linecap="round" opacity="0.8" />
+                <!-- Mustard cushion -->
+                <ellipse cx="0" cy="-94" rx="45" ry="17" fill="#a96a22" />
+                <ellipse cx="0" cy="-97" rx="44" ry="15" fill="#e2a550" />
+                <path d="M-32,-104 Q-10,-112 16,-110" fill="none" stroke="#f9d999" stroke-width="2.4" stroke-linecap="round" />
                 <g id="swing-occupant-slot">${renderSpotOccMarkup(spot, seat, occ)}</g>
-                <rect x="-46" y="-92" width="92" height="18" rx="9" fill="#c58d5f" />
+                <rect x="-46" y="-92" width="92" height="19" rx="9" fill="#8a5834" />
+                <rect x="-46" y="-93" width="92" height="13" rx="6.500" fill="#cf9566" />
+                <path d="M-38,-90.500 H30" stroke="#f3cfa0" stroke-width="1.8" stroke-linecap="round" />
               </g>
               <!-- Little side book-stool for swing drink -->
               <g transform="translate(86, 0)">
-                <rect x="-3" y="-66" width="6" height="66" fill="#3b2419" />
-                <ellipse cx="0" cy="-2" rx="20" ry="5" fill="#3b2419" />
-                <rect x="-28" y="-72" width="56" height="8" rx="4" fill="#a8724a" />
+                ${ground(0, 1, 24, 6)}
+                ${leg(-3, -66, 6, 64, "#3b2419", "#8d5d3e")}
+                ${base(0, -2, 20, 5)}
+                ${tabletop(-28, -73, 56, 10)}
                 <g id="swing-order-slot">${renderSpotOrderMarkup(spot, seat, occ)}</g>
               </g>
-              <g id="swing-btn-slot">${seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot))}</g>
+              <g id="swing-btn-slot">${seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot, seat))}</g>
             </g>
           `;
         }
@@ -10175,18 +10252,22 @@
           const occ = occupants.get(seat.id);
           return `
             <g transform="translate(${spot.x},${spot.floorY}) scale(${spot.scale})">
-              <ellipse cx="0" cy="2" rx="70" ry="11" fill="#000" opacity="0.28" />
+              ${ground(0, 1, 46, 9)}
               <!-- Tall window-facing plush swivel perch right against the middle window -->
-              <rect x="-48" y="-175" width="96" height="14" rx="5" fill="#8d5d3e" />
+              ${tabletop(-48, -176, 96, 14)}
               <g id="slot-order-${seat.id}">${renderSpotOrderMarkup(spot, seat, occ)}</g>
               <g>
-                <rect x="-34" y="-138" width="68" height="36" rx="14" fill="#5f7896" opacity="0.95" />
+                <rect x="-34" y="-138" width="68" height="36" rx="14" fill="#4d6582" />
+                <rect x="-34" y="-138" width="68" height="22" rx="11" fill="#6884a5" />
+                ${lit("M-22,-135.500 H18", 2.2, 0.5)}
                 <g id="slot-occ-${seat.id}">${renderSpotOccMarkup(spot, seat, occ)}</g>
-                <rect x="-38" y="-114" width="76" height="18" rx="9" fill="#708cad" />
-                <rect x="-5" y="-96" width="10" height="88" fill="#c9a15a" />
-                <ellipse cx="0" cy="-4" rx="28" ry="6" fill="#3b2419" />
+                ${brass(-5, -97, 10, 91)}
+                ${base(0, -4, 28, 6)}
+                <rect x="-38" y="-114" width="76" height="19" rx="9" fill="#3d5168" />
+                <rect x="-38" y="-115" width="76" height="13" rx="6.500" fill="#7d9abd" />
+                ${lit("M-30,-113 H22", 1.8, 0.45)}
               </g>
-              <g id="slot-btn-${seat.id}">${seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot))}</g>
+              <g id="slot-btn-${seat.id}">${seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot, seat))}</g>
             </g>
           `;
         }
@@ -10205,14 +10286,14 @@
               <rect x="-20" y="-42" width="40" height="5" rx="2.5" fill="#c9a15a" />
               <ellipse cx="0" cy="-4" rx="26" ry="6" fill="#3b2419" />
               <g id="slot-order-${seat.id}">${renderSpotOrderMarkup(spot, seat, occ)}</g>
-              <g id="slot-btn-${seat.id}">${seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot))}</g>
+              <g id="slot-btn-${seat.id}">${seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot, seat))}</g>
             </g>
           `;
         }
 
         return `
           <g transform="translate(${spot.x},${spot.floorY}) scale(${spot.scale})">
-            <ellipse cx="0" cy="2" rx="175" ry="16" fill="#000" opacity="0.28" />
+            ${ground(0, 2, 168, 15)}
             ${spot.seats.map((seat) => {
               const occ = occupants.get(seat.id);
               return `
@@ -10222,24 +10303,32 @@
             }).join("")}
             ${spot.kind === "table-sofa" ? `
               <!-- Solid wooden cabinet-style desk front so the Mouse House sits carved inside the table -->
-              <rect x="-138" y="-114" width="276" height="118" rx="4" fill="#5e3c26" stroke="#3b2419" stroke-width="2" />
-              <rect x="-138" y="-114" width="276" height="10" fill="#2e1b11" opacity="0.45" />
-              <!-- Recessed wood wainscoting panels matching the café aesthetic -->
-              <rect x="-124" y="-96" width="114" height="76" rx="5" fill="#4f3220" stroke="#3b2419" stroke-width="1.5" />
-              <rect x="-118" y="-90" width="102" height="64" rx="3" fill="none" stroke="#7c5236" stroke-width="1" opacity="0.55" />
-              <rect x="10" y="-96" width="114" height="76" rx="5" fill="#4f3220" stroke="#3b2419" stroke-width="1.5" />
-              <rect x="16" y="-90" width="102" height="64" rx="3" fill="none" stroke="#7c5236" stroke-width="1" opacity="0.55" />
-              <!-- Bottom wooden baseboard plinth flush with the floor & mouse hole -->
-              <rect x="-142" y="-10" width="284" height="18" rx="3" fill="#3a2316" stroke="#26160d" stroke-width="1.5" />
-              <rect x="-140" y="-9" width="280" height="3" rx="1.5" fill="#7c5236" opacity="0.45" />
+              <rect x="-138" y="-114" width="276" height="118" rx="4" fill="#74492c" stroke="#2c180d" stroke-width="2" />
+              <rect x="-136.500" y="-112" width="5" height="102" fill="#a56f47" />
+              <rect x="126" y="-112" width="11" height="102" fill="${INK}" opacity="0.22" />
+              <!-- Two framed panels: dark on top and left, lit below, so they read as cut into the wood -->
+              ${[-122, 10].map((x) => `
+                <rect x="${x}" y="-94" width="112" height="74" rx="3" fill="#5c3821" />
+                <path d="M${x},-20 V-94 H${x + 112}" fill="none" stroke="#2c180d" stroke-width="3" />
+                <path d="M${x + 2},-19 H${x + 112} V-92" fill="none" stroke="#a56f47" stroke-width="2" />
+                <rect x="${x + 9}" y="-84" width="94" height="54" rx="2" fill="#6a4227" />
+                <path d="M${x + 9},-30 V-84 H${x + 103}" fill="none" stroke="#93623d" stroke-width="1.6" />
+                <path d="M${x + 22},-66 q28,-5 66,0 M${x + 18},-50 q38,6 74,0" fill="none" stroke="#5c3821" stroke-width="1.400" stroke-linecap="round" />`).join("")}
+              <path d="M-138,-114 H138 V-100 H-138 Z" fill="${INK}" opacity="0.42" />
+              <!-- Plinth flush with the floor & mouse hole -->
+              <rect x="-142" y="-10" width="284" height="18" rx="3" fill="#4a2c1a" stroke="#22120a" stroke-width="1.5" />
+              <rect x="-140" y="-9" width="280" height="3" rx="1.5" fill="#a56f47" opacity="0.8" />
             ` : `
-              <rect x="-9" y="-114" width="18" height="104" fill="#3b2419" />
-              <ellipse cx="0" cy="-6" rx="58" ry="9" fill="#3b2419" />
+              <rect x="-9" y="-114" width="18" height="106" fill="#42271a" />
+              <rect x="-7" y="-114" width="4.500" height="106" fill="#8d5d3e" /><rect x="4" y="-114" width="5" height="106" fill="#24130b" />
+              <rect x="-9" y="-114" width="18" height="12" fill="${INK}" opacity="0.5" />
+              ${base(0, -6, 58, 9)}
             `}
-            <rect x="-152" y="-130" width="304" height="18" rx="9" fill="#a8724a" />
-            <rect x="-152" y="-130" width="304" height="6" rx="3" fill="#c58d5f" opacity="0.8" />
+            ${tabletop(-152, -131, 304, 19)}
             <g>
-              <rect x="-7" y="-150" width="14" height="20" rx="3" fill="#e9d9bd" />
+              <ellipse cx="4" cy="-129" rx="13" ry="2.4" fill="${INK}" opacity="0.35" />
+              <rect x="-7" y="-150" width="14" height="21" rx="3" fill="#efe1c6" />
+              <path d="M3,-150 H4 A3,3 0 0 1 7,-147 V-132 A3,3 0 0 1 4,-129 H1 Q4,-138 3,-150 Z" fill="#b59d78" />
               <path d="M0,-150 q-10,-14 -4,-26 M0,-150 q10,-10 8,-22" stroke="#7f9b78" stroke-width="3" fill="none" stroke-linecap="round" />
               <circle cx="-5" cy="-178" r="5" fill="#d98a6a" />
               <circle cx="9" cy="-174" r="4" fill="#e9c46a" />
@@ -10248,32 +10337,43 @@
               const occ = occupants.get(seat.id);
               return `<g id="slot-order-${seat.id}">${renderSpotOrderMarkup(spot, seat, occ)}</g>`;
             }).join("")}
-            ${spot.seats.map((seat) => `<g id="slot-btn-${seat.id}">${seatBtnSVG(seat, spot, occupants.get(seat.id), renderSpotBtnRingY(spot))}</g>`).join("")}
+            ${spot.seats.map((seat) => `<g id="slot-btn-${seat.id}">${seatBtnSVG(seat, spot, occupants.get(seat.id), renderSpotBtnRingY(spot, seat))}</g>`).join("")}
           </g>
         `;
       };
 
       const plantSVG = (x, y, s = 1) => `
         <g transform="translate(${x},${y}) scale(${s})">
-          <ellipse cx="0" cy="2" rx="46" ry="8" fill="#000" opacity="0.25" />
+          ${ground(0, 1, 42, 8)}
           ${[-58, -32, -8, 18, 42, 64].map((angle, i) => `
             <g transform="translate(0,-70) rotate(${angle})">
-              <path d="M0,0 C-22,-40 -18,-92 0,-120 C18,-92 22,-40 0,0 Z" fill="${i % 2 ? "#5f8563" : "#7fa07a"}" />
-              <path d="M0,-4 V-110" stroke="#3f5d45" stroke-width="2" />
+              <path d="M0,0 C-22,-40 -18,-92 0,-120 C18,-92 22,-40 0,0 Z" fill="${i % 2 ? "#5b8561" : "#82a97c"}" />
+              <path d="M0,0 C18,-40 16,-92 0,-120 C18,-92 22,-40 0,0 Z M0,0 V-120 C18,-92 22,-40 0,0 Z" fill="#234030" opacity="0.3" />
+              <path d="M0,-4 V-112" stroke="#35543d" stroke-width="1.8" />
+              <path d="M-1,-34 L-11,-48 M-1,-56 L-12,-70 M-1,-78 L-9,-90" stroke="#35543d" stroke-width="1.200" stroke-linecap="round" opacity="0.55" />
+              <path d="M-14,-52 C-14,-80 -9,-102 -2,-114" fill="none" stroke="#d3e8c4" stroke-width="1.600" stroke-linecap="round" opacity="0.6" />
             </g>
           `).join("")}
-          <path d="M-34,-74 H34 L26,0 H-26 Z" fill="#c9744a" />
-          <rect x="-38" y="-80" width="76" height="12" rx="5" fill="#d98a5f" />
+          <ellipse cx="0" cy="-77" rx="32" ry="5" fill="#2a170d" />
+          <path d="M-34,-74 H34 L26,0 H-26 Z" fill="#c26c42" />
+          <path d="M10,-74 H34 L26,0 H8 Z" fill="#8c4526" opacity="0.6" />
+          <path d="M-28,-62 L-22,-6" stroke="#f0a67e" stroke-width="3" stroke-linecap="round" opacity="0.75" />
+          <path d="M-33.500,-68 H33.500 L32.800,-61 H-32.800 Z" fill="${INK}" opacity="0.3" />
+          <rect x="-38" y="-80" width="76" height="13" rx="4" fill="#a9572f" />
+          <rect x="-38" y="-80" width="76" height="8" rx="4" fill="#e09a70" />
         </g>
       `;
 
       const pendantSVG = (x, drop) => `
         <g pointer-events="none">
           <circle cx="${x}" cy="${drop + 30}" r="190" fill="url(#lampGlow)" class="anim-glow" />
-          <path d="M${x},0 V${drop}" stroke="#1c1210" stroke-width="3" />
-          <path d="M${x - 46},${drop + 34} Q${x},${drop - 26} ${x + 46},${drop + 34} Z" fill="#c9a15a" />
-          <path d="M${x - 46},${drop + 34} Q${x},${drop + 46} ${x + 46},${drop + 34}" fill="#fbe6bd" />
-          <circle cx="${x}" cy="${drop + 38}" r="9" fill="#fff4d6" />
+          <path d="M${x},0 V${drop}" stroke="#140b07" stroke-width="3" />
+          <rect x="${x - 6}" y="${drop - 6}" width="12" height="12" rx="2" fill="#7d5a28" /><rect x="${x - 4}" y="${drop - 6}" width="3" height="12" fill="#f0d08c" />
+          <path d="M${x - 46},${drop + 34} Q${x},${drop - 26} ${x + 46},${drop + 34} Z" fill="#bd9147" />
+          <path d="M${x + 6},${drop + 4.500} Q${x + 28},${drop + 10} ${x + 46},${drop + 34} H${x + 14} Q${x + 16},${drop + 16} ${x + 6},${drop + 4.500} Z" fill="#7d5a28" opacity="0.6" />
+          <path d="M${x - 36},${drop + 25} Q${x - 22},${drop + 9} ${x - 6},${drop + 6.500}" fill="none" stroke="#fbe6bd" stroke-width="2.600" stroke-linecap="round" opacity="0.8" />
+          <path d="M${x - 46},${drop + 34} Q${x},${drop + 46} ${x + 46},${drop + 34} Q${x},${drop + 27} ${x - 46},${drop + 34} Z" fill="#fff0c9" />
+          <circle cx="${x}" cy="${drop + 38}" r="9" fill="#fffaf0" />
         </g>
       `;
 
@@ -10310,9 +10410,9 @@
           </g>
           <!-- Speech Bubble / Prompt -->
           <g transform="translate(0, -132)">
-            <rect x="-62" y="-16" width="124" height="24" rx="12" fill="#18110f" fill-opacity="0.9" stroke="#f2b45c" stroke-width="1.5" />
-            <text id="barista-bubble-text" x="0" y="-1" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#fbe6bd">
-              ${isWorking ? escapeHtml(baristaState.makingLabel) : "Barista · Order Drink"}
+            <path d="M-5,9 L0,16 L5,9 Z" fill="#f1e4cb" /><rect x="-60" y="-14.500" width="120" height="24" rx="5" fill="${INK}" opacity="0.35" /><rect x="-60" y="-16" width="120" height="24" rx="5" fill="#f1e4cb" />
+            <text id="barista-bubble-text" x="0" y="-1" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#3a2114">
+              ${isWorking ? escapeHtml(baristaState.makingLabel) : "Order a drink"}
             </text>
           </g>
         </g>
@@ -10326,18 +10426,19 @@
         <g id="pastry-fridge-btn" role="button" tabindex="0" aria-label="Open pastry fridge to pick a sweet" class="interactive-prop" transform="translate(1282, 348)">
           <rect x="-6" y="-20" width="96" height="332" fill="transparent" />
           <!-- Fridge Body -->
-          <rect x="0" y="0" width="84" height="312" rx="10" fill="#2c3531" stroke="#c9a15a" stroke-width="4" />
+          <rect x="0" y="0" width="84" height="312" rx="10" fill="#34463e" stroke="#a37c3b" stroke-width="4" />
+          <rect x="70" y="3" width="11" height="306" rx="5" fill="${INK}" opacity="0.3" /><path d="M3,300 V10 Q3,2.500 11,2.500 H72" fill="none" stroke="#f0d08c" stroke-width="1.8" stroke-linecap="round" />
           <!-- Illuminated Interior -->
           <rect x="8" y="14" width="68" height="218" rx="6" fill="#231c1a" stroke="#7a4f35" stroke-width="3" />
           <rect id="pastry-fridge-glow" x="10" y="16" width="64" height="214" rx="4" fill="#ffd98a" opacity="${fridgeOpen ? "0.34" : "0.14"}" />
           <!-- Shelves & Sweets -->
-          <rect x="10" y="78" width="64" height="5" fill="#c9a15a" />
+          <rect x="10" y="78" width="64" height="5" fill="#a37c3b" /><rect x="10" y="78" width="64" height="1.800" fill="#f3d696" /><rect x="10" y="83" width="64" height="7" fill="#1a0d07" opacity="0.4" />
           <path d="M22,78 q10,-16 20,0 z" fill="#d99b4e" />
           <circle cx="58" cy="70" r="9" fill="#f2cf8d" />
-          <rect x="10" y="146" width="64" height="5" fill="#c9a15a" />
+          <rect x="10" y="146" width="64" height="5" fill="#a37c3b" /><rect x="10" y="146" width="64" height="1.800" fill="#f3d696" /><rect x="10" y="151" width="64" height="7" fill="#1a0d07" opacity="0.4" />
           <path d="M18,146 v-16 h22 v16 z" fill="#b87442" />
           <path d="M48,146 q10,-14 20,0 z" fill="#b9483f" />
-          <rect x="10" y="212" width="64" height="5" fill="#c9a15a" />
+          <rect x="10" y="212" width="64" height="5" fill="#a37c3b" /><rect x="10" y="212" width="64" height="1.800" fill="#f3d696" /><rect x="10" y="217" width="64" height="7" fill="#1a0d07" opacity="0.4" />
           <ellipse cx="42" cy="204" rx="18" ry="9" fill="#d98a6a" />
           <g transform="translate(8, 14)">
             <g id="pastry-fridge-door" class="${fridgeAnimating ? "fridge-door-anim" : ""}" style="${fridgeMenuActive ? "transform: scaleX(0.32) skewY(14deg); opacity: 0.92; transform-box: fill-box; transform-origin: left center;" : "transform-box: fill-box; transform-origin: left center;"}">
@@ -10351,8 +10452,8 @@
             <line x1="18" y1="260" x2="66" y2="260" /><line x1="18" y1="270" x2="66" y2="270" /><line x1="18" y1="280" x2="66" y2="280" />
           </g>
           <!-- Fridge Tag -->
-          <rect x="6" y="-22" width="72" height="18" rx="9" fill="#18110f" fill-opacity="0.88" stroke="#7f9b78" stroke-width="1.5" />
-          <text x="42" y="-9" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" font-weight="600" fill="#f5ead6">Sweets Fridge</text>
+          <rect x="-1" y="-22.500" width="86" height="19" rx="4" fill="${INK}" opacity="0.35" /><rect x="-1" y="-24" width="86" height="19" rx="4" fill="#f1e4cb" />
+          <text x="42" y="-10.500" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" font-weight="600" fill="#3a2114">Sweets Fridge</text>
         </g>
       `;
 
@@ -10396,7 +10497,7 @@
             const occ = occupants.get(seat.id);
             setSvgMountContent("swing-occupant-slot", renderSpotOccMarkup(spot, seat, occ));
             setSvgMountContent("swing-order-slot", renderSpotOrderMarkup(spot, seat, occ));
-            setSvgMountContent("swing-btn-slot", seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot)));
+            setSvgMountContent("swing-btn-slot", seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot, seat)));
           } else {
             spot.seats.forEach((seat) => {
               const occ = occupants.get(seat.id);
@@ -10407,7 +10508,7 @@
                 setSvgMountContent(`slot-order-${seat.id}`, renderSpotOrderMarkup(spot, seat, occ));
               }
               setSvgMountContent(`slot-occ-${seat.id}`, renderSpotOccMarkup(spot, seat, occ));
-              setSvgMountContent(`slot-btn-${seat.id}`, seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot)));
+              setSvgMountContent(`slot-btn-${seat.id}`, seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot, seat)));
             });
           }
         });
@@ -10420,8 +10521,8 @@
       return `
         <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" class="cafe-room-svg block size-full" data-day-phase="${_dnInit.phase}" role="group" aria-label="The café room">
           <defs>
-            <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2925" /><stop offset="1" stop-color="#56382c" /></linearGradient>
-            <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4630" /><stop offset="1" stop-color="#3a2418" /></linearGradient>
+            <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35251f" /><stop offset="1" stop-color="#5a3d30" /></linearGradient>
+            <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#77503a" /><stop offset="1" stop-color="#472c1d" /></linearGradient>
             <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1f3f" /><stop offset="0.55" stop-color="#4e3a66" /><stop offset="1" stop-color="#e08f67" /></linearGradient>
             <linearGradient id="sunnySky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4e89c8" /><stop offset="0.55" stop-color="#87bde8" /><stop offset="1" stop-color="#fbd290" /></linearGradient>
             <linearGradient id="sunbeamGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a3" stop-opacity="0.34" /><stop offset="1" stop-color="#ffd98a" stop-opacity="0" /></linearGradient>
@@ -10431,7 +10532,7 @@
           </defs>
 
           <rect width="1600" height="660" fill="url(#wall)" />
-          ${Array.from({ length: 20 }, (_, i) => `<rect x="${i * 80}" y="0" width="1" height="520" fill="#000" opacity="0.08" />`).join("")}
+          ${Array.from({ length: 20 }, (_, i) => `<rect x="${i * 80}" y="0" width="1" height="520" fill="#000" opacity="0.14" /><rect x="${i * 80 + 1}" y="0" width="1" height="536" fill="#ffe3b8" opacity="0.045" />`).join("")}
 
           <g class="cafe-panes" clip-path="url(#panes)">
             <rect x="290" y="100" width="1020" height="420" fill="url(#sky)" />
@@ -10518,10 +10619,16 @@
 
           ${WINDOW_X.map((x) => `
             <path d="M${x + 40},500 L${x + 150},130 h40 L${x + 80},500 Z" fill="#fff" opacity="0.05" />
-            <path d="${windowPath(x)}" fill="none" stroke="#7a4f35" stroke-width="16" />
-            <path d="M${x + 130},112 V500 M${x},240 H${x + 260} M${x},370 H${x + 260}" stroke="#7a4f35" stroke-width="8" />
-            <rect x="${x - 22}" y="498" width="304" height="18" rx="5" fill="#8d5d3e" />
-            <rect x="${x - 22}" y="512" width="304" height="6" fill="#000" opacity="0.25" />
+            <path d="M${x + 5},500 V240 A125,125 0 0 1 ${x + 255},240" fill="none" stroke="${INK}" stroke-width="7" opacity="0.3" />
+            <path d="M${x + 130},112 V500 M${x},240 H${x + 260} M${x},370 H${x + 260}" stroke="#5d3822" stroke-width="9" />
+            <path d="M${x + 128.500},114 V500 M${x + 4},238.500 H${x + 256} M${x + 4},368.500 H${x + 256}" stroke="#a56f47" stroke-width="4" />
+            <path d="${windowPath(x)}" fill="none" stroke="#5d3822" stroke-width="20" />
+            <path d="${windowPath(x)}" fill="none" stroke="#8a5834" stroke-width="15" />
+            <path d="M${x - 6},498 V240 A136,136 0 0 1 ${x + 214},131" fill="none" stroke="#d39a68" stroke-width="2.600" stroke-linecap="round" />
+            <rect x="${x - 18}" y="518" width="296" height="10" fill="${INK}" opacity="0.3" />
+            <rect x="${x - 22}" y="497" width="304" height="21" rx="4" fill="#6e4429" />
+            <rect x="${x - 22}" y="497" width="304" height="11" rx="4" fill="#ad764f" />
+            <path d="M${x - 17},498.500 H${x + 277}" stroke="#f0c391" stroke-width="1.800" stroke-linecap="round" />
           `).join("")}
 
           <g>
@@ -10537,27 +10644,32 @@
           <path d="M0,70 Q160,130 320,84 T660,84 T1000,84 T1340,84 T1600,70" fill="none" stroke="#1c1210" stroke-width="2.5" />
           ${Array.from({ length: 21 }, (_, i) => `<circle class="anim-twinkle" style="animation-delay:${(i % 5) * 0.6}s" cx="${40 + i * 76}" cy="${92 + Math.round(Math.abs(((i % 4) - 1.5) * 8))}" r="6" fill="${i % 3 === 0 ? "#f7cf8a" : i % 3 === 1 ? "#f1a36a" : "#fbe6bd"}" />`).join("")}
 
-          <rect y="540" width="1600" height="120" fill="#2e201c" />
-          <rect y="536" width="1600" height="8" fill="#6b4630" />
-          ${Array.from({ length: 16 }, (_, i) => `<rect x="${20 + i * 100}" y="560" width="80" height="80" rx="4" fill="none" stroke="#000" stroke-opacity="0.25" stroke-width="3" />`).join("")}
-
+          <rect y="540" width="1600" height="120" fill="#33221b" />
+          <rect y="544" width="1600" height="9" fill="${INK}" opacity="0.4" />
+          <rect y="534" width="1600" height="11" fill="#6e4429" /><rect y="534" width="1600" height="3.500" fill="#b97f52" />
+          ${Array.from({ length: 16 }, (_, i) => `<rect x="${20 + i * 100}" y="562" width="80" height="76" rx="3" fill="#2b1b15" /><path d="M${20 + i * 100},638 v-76 h80" fill="none" stroke="#170c07" stroke-width="2.600" /><path d="M${22 + i * 100},638.500 h78 v-74" fill="none" stroke="#5f4030" stroke-width="1.800" />`).join("")}
+          <rect y="648" width="1600" height="12" fill="#4a2f20" /><rect y="648" width="1600" height="2.200" fill="#8d5d3e" />
           <g>
-            <rect x="34" y="170" width="236" height="490" rx="8" fill="#5d3a27" />
-            <rect x="46" y="182" width="212" height="466" fill="#2e1d15" />
+            <path d="M270,184 L284,196 V660 H270 Z" fill="${INK}" opacity="0.3" />
+            <rect x="34" y="170" width="236" height="490" rx="6" fill="#74492c" />
+            <rect x="36" y="176" width="3.500" height="482" fill="#a56f47" /><rect x="262" y="176" width="8" height="484" fill="#4a2c1a" />
+            <rect x="46" y="182" width="212" height="466" fill="#24140c" />
             ${[0, 1, 2, 3].map((row) => {
               const shelfY = 286 + row * 118;
               let bx = 54;
               const books = Array.from({ length: 11 }, (_, i) => {
                 const w = 12 + Math.round(noise(row * 30 + i) * 9);
                 const h = 62 + Math.round(noise(row * 30 + i + 300) * 30);
-                const el = bx < 250 ? `<rect x="${bx}" y="${shelfY - h}" width="${w}" height="${h}" rx="2" fill="${BOOK_COLORS[(row * 3 + i) % BOOK_COLORS.length]}" opacity="0.92" />` : "";
+                const el = bx < 250 ? `<rect x="${bx}" y="${shelfY - h}" width="${w}" height="${h}" rx="1.500" fill="${BOOK_COLORS[(row * 3 + i) % BOOK_COLORS.length]}" /><rect x="${bx + 1}" y="${shelfY - h + 1}" width="2" height="${h - 1}" fill="#fff1d2" opacity="0.38" /><rect x="${bx + w - 3.500}" y="${shelfY - h}" width="3.500" height="${h}" fill="${INK}" opacity="0.28" />${i % 3 === 1 ? "" : `<path d="M${bx + 3.500},${shelfY - h + 10} h${w - 7.500}${i % 3 === 0 ? ` M${bx + 3.500},${shelfY - h + 14} h${w - 7.500} M${bx + 3.500},${shelfY - 10} h${w - 7.500}` : ""}" stroke="${(row * 3 + i) % 7 === 4 ? "#8a5834" : "#fbe6bd"}" stroke-width="1.800" opacity="0.75" />`}` : "";
                 bx += w + 3;
                 return el;
               }).join("");
-              return `${books}<rect x="46" y="${shelfY}" width="212" height="10" fill="#7a4f35" />`;
+              return `<rect x="46" y="${shelfY - 108}" width="212" height="20" fill="${INK}" opacity="0.55" />${books}<rect x="46" y="${shelfY - 104}" width="7" height="104" fill="${INK}" opacity="0.4" /><rect x="46" y="${shelfY}" width="212" height="10" fill="#7d4f30" /><rect x="46" y="${shelfY}" width="212" height="2.800" fill="#c48a5b" />`;
             }).join("")}
-            <rect x="28" y="160" width="248" height="16" rx="5" fill="#7a4f35" />
-            <rect x="120" y="128" width="30" height="32" rx="5" fill="#e9d9bd" />
+            <rect x="34" y="174" width="236" height="9" fill="${INK}" opacity="0.45" />
+            <rect x="28" y="160" width="248" height="16" rx="4" fill="#7d4f30" /><rect x="28" y="160" width="248" height="9" rx="4" fill="#ad764f" /><path d="M33,161.500 H270" stroke="#f0c391" stroke-width="1.800" stroke-linecap="round" />
+            <ellipse cx="139" cy="160.500" rx="22" ry="3" fill="${INK}" opacity="0.35" />
+            <rect x="120" y="128" width="30" height="32" rx="4" fill="#efe1c6" /><path d="M140,128 h6 a4,4 0 0 1 4,4 v24 a4,4 0 0 1 -4,4 h-8 q4,-14 2,-32 z" fill="#b59d78" />
             <path d="M135,128 q-22,-20 -34,-10 M135,128 q16,-26 34,-14 M135,128 v-32" stroke="#7fa07a" stroke-width="5" fill="none" stroke-linecap="round" />
           </g>
 
@@ -10590,17 +10702,23 @@
             ${baristaSVG}
 
             <!-- Coffee Counter Base & Top -->
-            <rect x="1376" y="470" width="224" height="190" fill="#4a2d20" />
-            <rect x="1364" y="456" width="236" height="20" rx="6" fill="#a8724a" />
-            ${[0, 1, 2].map((i) => `<rect x="${1392 + i * 68}" y="496" width="52" height="144" rx="6" fill="none" stroke="#000" stroke-opacity="0.3" stroke-width="3" />`).join("")}
-
+            <rect x="1376" y="470" width="224" height="190" fill="#67402a" />
+            <rect x="1376" y="470" width="5" height="190" fill="#9b6640" />
+            ${[0, 1, 2].map((i) => `<rect x="${1392 + i * 68}" y="500" width="52" height="136" rx="3" fill="#543220" /><path d="M${1392 + i * 68},636 V500 h52" fill="none" stroke="#2c180d" stroke-width="3" /><path d="M${1394 + i * 68},637 h50 V502" fill="none" stroke="#96633e" stroke-width="2" /><rect x="${1401 + i * 68}" y="511" width="34" height="114" rx="2" fill="#5f3a25" />`).join("")}
+            <rect x="1376" y="474" width="224" height="15" fill="${INK}" opacity="0.42" />
+            <rect x="1376" y="646" width="224" height="14" fill="#38200f" /><rect x="1376" y="646" width="224" height="2.500" fill="#96633e" />
+            ${tabletop(1364, 455, 260, 21)}
             <!-- Espresso Machine -->
-            <rect x="1484" y="376" width="100" height="80" rx="10" fill="#c9c2b6" />
-            <rect x="1494" y="388" width="80" height="22" rx="5" fill="#3b3140" />
-            <circle cx="1508" cy="399" r="4" fill="#f2b45c" class="anim-glow" />
-            <rect x="1514" y="418" width="10" height="18" fill="#6b6460" />
-            <rect x="1546" y="418" width="10" height="18" fill="#6b6460" />
-            <rect x="1490" y="362" width="88" height="16" rx="6" fill="#a8a096" />
+            <ellipse cx="1538" cy="456" rx="56" ry="3.500" fill="${INK}" opacity="0.4" />
+            <rect x="1484" y="376" width="100" height="80" rx="9" fill="#cdc5b7" />
+            <path d="M1572,376 h3 a9,9 0 0 1 9,9 v62 a9,9 0 0 1 -9,9 h-9 q8,-40 6,-80 z" fill="#8f867a" />
+            <path d="M1488,446 V385 q0,-5.500 6,-5.500 H1566" fill="none" stroke="#fdf7ea" stroke-width="2.4" stroke-linecap="round" />
+            <rect x="1494" y="388" width="80" height="20" rx="4" fill="#2f2733" /><path d="M1520,398 h16 M1541,398 h10 M1556,398 h10" stroke="#8d8296" stroke-width="2.600" stroke-linecap="round" />
+            <circle cx="1508" cy="398" r="4" fill="#f2b45c" class="anim-glow" />
+            <rect x="1500" y="414" width="68" height="30" rx="3" fill="#7a7268" />
+            ${[1514, 1546].map((x) => `<rect x="${x - 3}" y="414" width="16" height="7" rx="2" fill="#3f3a36" /><rect x="${x + 1}" y="421" width="8" height="7" fill="#24201e" /><path d="M${x + 4},417.500 h15" stroke="#24130b" stroke-width="3.400" stroke-linecap="round" />`).join("")}
+            <rect x="1498" y="443" width="72" height="6" rx="2" fill="#4a443f" /><rect x="1498" y="443" width="72" height="1.800" fill="#b8afa3" />
+            <rect x="1490" y="362" width="88" height="16" rx="5" fill="#8f867a" /><rect x="1490" y="362" width="88" height="8" rx="4" fill="#ded7ca" />
 
             <!-- Ready Drinks & Pastries on the Counter -->
             ${readyCounterItemsSVG}
@@ -10611,15 +10729,14 @@
           <!-- Cozy Wooden Side Table by the Window + Vintage Café Radio (Single instance, moved here for easy reach) -->
           <g id="cafe-window-radio-station">
             <!-- Soft floor shadow under table -->
-            <ellipse cx="1116" cy="680" rx="58" ry="11" fill="#000" opacity="0.28" />
+            ${ground(1116, 680, 56, 9)}
             <!-- Table legs -->
-            <rect x="1072" y="608" width="9" height="72" rx="3" fill="#4f2f1d" />
-            <rect x="1151" y="608" width="9" height="72" rx="3" fill="#4f2f1d" />
+            ${leg(1072, 608, 9, 72, "#4a2c1a", "#96633e")}${leg(1151, 608, 9, 72, "#4a2c1a", "#96633e")}
             <!-- Lower shelf bar -->
-            <rect x="1076" y="646" width="80" height="6" rx="2" fill="#633c26" />
+            <rect x="1080" y="646" width="72" height="7" rx="2" fill="#5d3822" /><rect x="1080" y="646" width="72" height="2.400" rx="1" fill="#ad764f" />
             <!-- Tabletop -->
-            <rect x="1062" y="596" width="108" height="14" rx="5" fill="#8f5c3a" stroke="#4f2f1d" stroke-width="2" />
-            <rect x="1068" y="598" width="96" height="4" rx="2" fill="#b0764d" opacity="0.55" />
+            <rect x="1072" y="608" width="88" height="7" fill="${INK}" opacity="0.4" />
+            ${tabletop(1062, 595, 108, 15)}
 
             <!-- Vintage Café Radio sitting on the window side table -->
             <g id="cafe-vintage-radio-btn" role="button" tabindex="0" aria-label="Open The Café Radio" aria-expanded="false" transform="translate(1077, 548)" pointer-events="all">
@@ -10661,18 +10778,28 @@
               <rect x="60" y="48" width="10" height="3.5" rx="1.5" fill="#2b1b12" />
             </g>
           </g>
-          <rect y="660" width="1600" height="10" fill="#000" opacity="0.3" />
-          ${[700, 748, 806, 876, 958].map((y, row) => `
-            <rect y="${y}" width="1600" height="2" fill="#000" opacity="0.2" />
-            ${Array.from({ length: 9 }, (_, i) => `<rect x="${i * 200 + (row % 2) * 100}" y="${y}" width="2" height="${[48, 58, 70, 82][row] ?? 42}" fill="#000" opacity="0.14" />`).join("")}
+          <g id="cafe-floor-dressing" pointer-events="none">
+          ${[[660, 40, 48], [700, 48, 58], [748, 58, 70], [806, 70, 82], [876, 82, 60], [958, 42, 0]].map(([y, h], row) => `
+            ${Array.from({ length: 9 }, (_, i) => { const n = noise(row * 17 + i + 60); return `<rect x="${i * 200 - (row % 2) * 100}" y="${y}" width="200" height="${h}" fill="${n > 0.5 ? "#c98f5f" : INK}" opacity="${(Math.abs(n - 0.5) * 0.24).toFixed(3)}" />${n > 0.62 ? `<path d="M${i * 200 - (row % 2) * 100 + 26},${y + h * 0.42} q50,${(n * 6).toFixed(1)} 104,0" fill="none" stroke="${INK}" stroke-width="1.300" opacity="0.13" />` : ""}`; }).join("")}
+            ${row ? `<rect y="${y - 1}" width="1600" height="2.400" fill="${INK}" opacity="0.38" /><rect y="${y + 1.400}" width="1600" height="1.300" fill="#e0ab7c" opacity="0.16" />` : ""}
+            ${Array.from({ length: 9 }, (_, i) => `<rect x="${i * 200 + ((row + 1) % 2 ? 0 : 100)}" y="${y}" width="2" height="${h}" fill="${INK}" opacity="0.26" />`).join("")}
           `).join("")}
-          ${WINDOW_X.map((x) => `<path d="M${x + 20},662 h220 l90,338 h-400 z" fill="#f2b45c" opacity="0.045" />`).join("")}
-          <g id="cafe-sunny-floor-layer" data-dn="sunfloor" style="${skyStyle(_sky, "sunfloor")}" pointer-events="none">
-            ${WINDOW_X.map((x) => `<path d="M${x + 15},500 h230 L${x + 345},1000 h-440 Z" fill="url(#sunbeamGrad)" />`).join("")}
-            <rect width="1600" height="1000" fill="#ffd98a" opacity="0.05" />
+          <rect y="660" width="1600" height="9" fill="${INK}" opacity="0.42" />
+          <path d="M34,660 H288 L306,676 H30 Z M1282,660 H1600 V682 H1276 Z" fill="${INK}" opacity="0.34" />
           </g>
-          <ellipse cx="900" cy="884" rx="470" ry="62" fill="#8a4038" opacity="0.55" />
-          <ellipse cx="900" cy="884" rx="430" ry="50" fill="none" stroke="#e9d9bd" stroke-opacity="0.3" stroke-width="4" stroke-dasharray="18 14" />
+          <!-- Rug: thick edge, two woven bands, a stitched line -->
+          <ellipse cx="904" cy="892" rx="474" ry="64" fill="${INK}" opacity="0.3" />
+          <ellipse cx="900" cy="887" rx="470" ry="62" fill="#54231e" />
+          <ellipse cx="900" cy="883" rx="470" ry="61" fill="#8a4038" />
+          <ellipse cx="900" cy="883" rx="446" ry="55" fill="#a5554a" />
+          <ellipse cx="900" cy="883" rx="432" ry="52" fill="#7c3630" />
+          <ellipse cx="900" cy="883" rx="414" ry="48" fill="none" stroke="#e9cfa6" stroke-opacity="0.62" stroke-width="3" stroke-dasharray="16 12" />
+          <ellipse cx="900" cy="883" rx="300" ry="31" fill="#8a4038" />
+          <!-- Daylight falls through the three windows and lands on the floor as window shapes -->
+          <g id="cafe-sunny-floor-layer" data-dn="sunfloor" style="${skyStyle(_sky, "sunfloor")}" pointer-events="none">
+            ${WINDOW_X.map((x) => [0, 1].map((c) => [0, 1].map((r) => { const y0 = 684 + r * 92, y1 = y0 + 82, sx = (yy) => x + 26 + (yy - 660) * 0.42, w = (yy) => 104 + (yy - 660) * 0.05; const p = (yy, k) => `${(sx(yy) + c * (w(yy) + 14) + k * w(yy)).toFixed(0)},${yy}`; return `<path d="M${p(y0, 0)} L${p(y0, 1)} L${p(y1, 1)} L${p(y1, 0)} Z" fill="#ffc877" opacity="${r ? 0.4 : 0.56}" />`; }).join("")).join("")).join("")}
+            <rect width="1600" height="1000" fill="#ffd98a" opacity="0.07" />
+          </g>
 
           ${pendantSVG(640, 170)}
           ${pendantSVG(1000, 170)}
@@ -10729,7 +10856,7 @@
                 ${BRAND.description}
               </p>
               <div class="anim-rise mt-8" style="animation-delay:240ms">
-                <button data-nav="/cafe" class="group inline-flex items-center gap-3 rounded-full bg-lamp-gradient px-8 py-4 text-base font-semibold text-primary-foreground shadow-lamp transition-transform duration-300 hover:scale-[1.04] active:scale-[0.98]">
+                <button data-nav="/cafe" class="group inline-flex items-center gap-3 rounded-full bg-lamp-gradient px-8 py-4 text-base font-semibold text-primary-foreground shadow-lamp transition-transform duration-300">
                   Enter Café
                   <i data-lucide="arrow-right" class="size-5 transition-transform duration-300 group-hover:translate-x-1"></i>
                 </button>
@@ -10748,7 +10875,6 @@
                       <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-secondary text-primary transition-transform duration-300 group-hover:-rotate-6">
                         <i data-lucide="${c.icon}" class="size-5"></i>
                       </span>
-                      <span class="rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground">Open now</span>
                     </div>
                     <h3 class="mt-5 font-display text-xl font-semibold">${c.name}</h3>
                     <p class="mt-2 text-sm leading-relaxed text-muted-foreground">${c.text}</p>
@@ -10804,13 +10930,13 @@
           ${contentHtml}
 
           <nav aria-label="Café areas" class="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-2 pb-2 sm:px-3 sm:pb-3">
-            <ul class="glass-panel pointer-events-auto flex w-full max-w-md items-stretch gap-1 rounded-3xl p-1.5">
+            <ul class="cafe-rail pointer-events-auto flex w-full max-w-md items-stretch gap-1 p-1.5">
               ${NAV.map((item) => {
                 const active = currentRoute === item.to;
                 return `
                   <li class="min-w-0 flex-1">
-                    <button data-nav="${item.to}" class="group flex w-full min-w-0 flex-col items-center gap-0.5 rounded-2xl px-0.5 py-1.5 sm:py-2 text-[11px] font-medium transition-all duration-300 ${active ? "bg-lamp-gradient text-primary-foreground shadow-lamp" : "text-muted-foreground hover:text-foreground"}">
-                      <i data-lucide="${item.icon}" class="size-5 transition-transform duration-300 group-hover:-translate-y-0.5"></i>
+                    <button data-nav="${item.to}" ${active ? 'aria-current="page"' : ""} class="cafe-tab flex w-full min-w-0 flex-col items-center gap-0.5 px-0.5 py-1.5 sm:py-2 text-[11.5px] font-semibold transition-colors">
+                      <i data-lucide="${item.icon}" class="size-5"></i>
                       <span class="max-w-full truncate">${item.label}</span>
                     </button>
                   </li>
@@ -10955,7 +11081,7 @@
         return `
           <div class="glass-panel max-w-xs sm:max-w-md rounded-2xl px-4 py-2 text-center pointer-events-auto" role="status">
             <p class="font-display text-sm sm:text-base font-medium">Choose a seat or visit the barista</p>
-            <p class="text-xs text-muted-foreground">Tap a glowing mark, the Barista, or the Sweets Fridge.</p>
+            <p class="text-xs text-muted-foreground">Tap a + to sit, or tap the barista or the fridge.</p>
           </div>`;
       }
       return "";
@@ -11036,9 +11162,9 @@
             <span id="chat-unread-badge" class="${chatState.unread > 0 && !chatState.open ? "" : "hidden"} -mr-1 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">${chatState.unread > 99 ? "99+" : chatState.unread}</span>
           </button>
           <div class="glass-panel pointer-events-auto inline-flex items-center gap-2.5 rounded-2xl px-3.5 py-2 text-xs">
-            <i data-lucide="sparkles" class="size-3.5 text-primary shrink-0"></i>
+            <i data-lucide="trophy" class="size-3.5 text-primary shrink-0"></i>
             <div class="text-left leading-tight">
-              <span id="achievement-countdown-title" class="block text-[10px] font-semibold tracking-wider text-primary uppercase">${nextAch ? `Next: ${escapeHtml(nextAch.milestone.title)}` : "Café Events"}</span>
+              <span id="achievement-countdown-title" class="block text-[11.5px] font-medium text-primary">${nextAch ? `Next: ${escapeHtml(nextAch.milestone.title)}` : "Café Events"}</span>
               <span id="achievement-countdown-readout" class="font-mono text-xs font-semibold text-foreground">${nextAch ? formatCountdownLong(nextAch.remainingSec) : "All unlocked"}</span>
             </div>
           </div>
@@ -11124,7 +11250,7 @@
                       <p class="text-sm font-semibold text-foreground">Start a new room</p>
                       <p id="room-vis-desc" class="text-[11px] text-muted-foreground">${p2pRoom.isPublic ? "Anyone can join via Quick Join." : "Private — only friends with your code can join."}</p>
                     </div>
-                    <button id="create-room-btn" class="shrink-0 rounded-xl bg-lamp-gradient px-4 py-2.5 text-xs font-semibold text-primary-foreground shadow-lamp transition-transform hover:scale-[1.02] active:scale-[0.98]">Create Room</button>
+                    <button id="create-room-btn" class="shrink-0 rounded-xl bg-lamp-gradient px-4 py-2.5 text-xs font-semibold text-primary-foreground shadow-lamp transition-transform">Create Room</button>
                   </div>
                   <div class="inline-flex rounded-xl border border-border bg-background/60 p-0.5 text-[11px] font-semibold">
                     <button type="button" data-room-vis="public" class="rounded-lg px-3 py-1 transition-colors ${p2pRoom.isPublic ? "bg-emerald-500/20 text-emerald-300" : "text-muted-foreground hover:text-foreground"}">Public</button>
@@ -11248,7 +11374,7 @@
                 ${renderAvatarFigure(av, wardrobeStanding ? 68 : 0)}
               </svg>
 
-              <button data-nav="/cafe" class="w-full rounded-full bg-lamp-gradient py-2.5 text-sm font-semibold text-primary-foreground shadow-lamp transition-transform hover:scale-[1.02]">
+              <button data-nav="/cafe" class="w-full rounded-full bg-lamp-gradient py-2.5 text-sm font-semibold text-primary-foreground shadow-lamp transition-transform">
                 Take look to your seat
               </button>
             </div>
@@ -11258,7 +11384,7 @@
                 <p class="text-xs font-medium text-muted-foreground">Display name</p>
                 <div class="mt-2 flex gap-2">
                   <input id="wardrobe-name-input" type="text" maxlength="16" value="${escapeHtml(state.guestName)}" placeholder="Your name" class="w-full rounded-xl border border-border bg-secondary px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none" />
-                  <button id="wardrobe-save-name-btn" type="button" class="shrink-0 rounded-xl bg-lamp-gradient px-4 py-2 text-xs font-semibold text-primary-foreground shadow-lamp transition-transform hover:scale-[1.02] active:scale-[0.98]">Save</button>
+                  <button id="wardrobe-save-name-btn" type="button" class="shrink-0 rounded-xl bg-lamp-gradient px-4 py-2 text-xs font-semibold text-primary-foreground shadow-lamp transition-transform">Save</button>
                 </div>
               </div>
               ${swatchRow("Skin tone", SKIN_TONES, av.skin, "data-skin")}
@@ -11357,7 +11483,7 @@
               </div>
 
               <div class="flex flex-wrap items-center justify-center gap-3">
-                <button id="timer-toggle-btn" class="inline-flex items-center gap-2 rounded-full bg-lamp-gradient px-7 py-3 text-sm font-semibold text-primary-foreground shadow-lamp transition-transform hover:scale-[1.03]">
+                <button id="timer-toggle-btn" class="inline-flex items-center gap-2 rounded-full bg-lamp-gradient px-7 py-3 text-sm font-semibold text-primary-foreground shadow-lamp transition-transform">
                   <i data-lucide="${timer.running ? "pause" : "play"}" class="size-4"></i>
                   <span>${timer.running ? "Pause" : "Start"}</span>
                 </button>
@@ -11517,7 +11643,7 @@
                     const mins = minutesByDay[iso] || 0;
                     const isSel = selectedCalendarDay === iso;
                     const bg = mins >= state.dailyGoalMinutes ? "bg-lamp-gradient text-primary-foreground font-semibold" : mins > 0 ? "bg-accent/35 text-foreground font-medium" : "bg-secondary/50 text-muted-foreground";
-                    return `<button data-cal-day="${iso}" title="${iso}: ${mins} min" class="aspect-square rounded-xl text-xs transition-transform hover:scale-105 ${bg} ${isSel ? "ring-2 ring-primary" : ""}">${day}</button>`;
+                    return `<button data-cal-day="${iso}" title="${iso}: ${mins} min" class="aspect-square rounded-xl text-xs transition-transform ${bg} ${isSel ? "ring-2 ring-primary" : ""}">${day}</button>`;
                   }).join("")}
                 </div>
               </section>
