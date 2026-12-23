@@ -1,10 +1,10 @@
 // Honest Space service worker — lets the app open offline.
 // IMPORTANT: it never touches Supabase, so account data is always read fresh and never stored here.
-const CACHE_NAME = 'honest-space-cache-v3';
+const CACHE_NAME = 'honest-space-cache-v4';
 const CORE_ASSETS = [
   './index.html',
   './manifest.json',
-  './icon-192.png',
+  './logo-192.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
   'https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js',
   'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'
