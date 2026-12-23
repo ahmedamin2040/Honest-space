@@ -872,6 +872,10 @@
        (about 150 of them), which makes tablets run out of graphics memory and flicker. Only the rain moves on its own. */
     .cafe-room-svg > :not(.cafe-panes),
     .cafe-room-svg > .cafe-panes > :not(#cafe-base-rain-layer) { will-change: contents; }
+    /* No rain, no moving rain sheet: a hidden one still split the room into about 20 big surfaces that kept being re-cut (a shake on tablets) */
+    #cafe-base-rain-layer.is-dry * { animation: none !important; will-change: auto !important; }
+    /* Digits all take the same width, so running clocks never push their neighbours */
+    body { font-variant-numeric: tabular-nums; }
 
     @keyframes rain {
       0% { transform: translate3d(0px, 0px, 0); }
@@ -965,7 +969,6 @@
     #cafe-vintage-radio-btn {
       cursor: pointer;
       transition: transform 180ms ease, filter 180ms ease;
-      will-change: transform;
     }
     #cafe-vintage-radio-btn:hover {
       opacity: 1;
@@ -8786,7 +8789,7 @@
         </g>
 
         <g class="weather-transition" opacity="${isStorm ? "0.55" : "0"}" visibility="${isStorm ? "visible" : "hidden"}">
-          <g stroke="#dce5ff" stroke-width="2" stroke-linecap="round" class="anim-rain" style="animation-duration:1.05s">
+          <g stroke="#dce5ff" stroke-width="2" stroke-linecap="round" class="${isStorm ? "anim-rain" : ""}" style="animation-duration:1.05s">
             ${Array.from({ length: 48 }, (_, i) => {
               const rx = 300 + ((i * 23) % 1010);
               const ry = 100 + ((i * 37) % 420);
@@ -9118,6 +9121,7 @@
       if (!layers.length) return;
       skyRuntime.lastKey = key;
       layers.forEach((el) => { const v = sky[el.getAttribute("data-dn")]; if (typeof v === "number") { el.style.opacity = v.toFixed(3); el.style.visibility = v < 0.001 ? "hidden" : ""; } });
+      document.getElementById("cafe-base-rain-layer")?.classList.toggle("is-dry", sky.rain < 0.001);
       document.getElementById("life-top")?.closest("svg")?.setAttribute("data-day-phase", sky.phase);
     }
     setInterval(() => {
@@ -10147,7 +10151,7 @@
               <circle cx="0" cy="0" r="2.1" fill="#fff4d2" />
               <circle cx="18" cy="0" r="2" fill="#e05a47" />
             </g></g>
-            <g id="cafe-base-rain-layer" data-dn="rain" style="${skyStyle(_sky, "rain")}">
+            <g id="cafe-base-rain-layer" class="${_sky.rain < 0.001 ? "is-dry" : ""}" data-dn="rain" style="${skyStyle(_sky, "rain")}">
               <g stroke="#cfd8ff" stroke-width="1.6" stroke-linecap="round" class="anim-rain">
                 ${RAIN.map((r) => `<path d="M${r.x},${r.y} l-${Math.round(r.len / 10)},${r.len}" />`).join("")}
                 <g transform="translate(42, -420)">
@@ -10167,6 +10171,8 @@
             <g id="cafe-seagull-mount">${renderAmbientSeagullSVG()}</g>
             <rect x="290" y="100" width="1020" height="420" fill="#f2b45c" opacity="0.06" />
           </g>
+          <!-- An unseen sheet as big as the room: everything in front of the rain is painted on this one surface -->
+          <rect x="-120" y="-40" width="1840" height="1100" fill="#000" fill-opacity="0.004" pointer-events="none" />
 
           ${WINDOW_X.map((x) => `
             <path d="M${x + 40},500 L${x + 150},130 h40 L${x + 80},500 Z" fill="#fff" opacity="0.05" />
@@ -10463,7 +10469,7 @@
               ${(timer.running || timer.secondsLeft < (timer.mode === "focus" ? timer.focusMin : timer.breakMin) * 60) ? `
                 <button data-nav="/focus" class="glass-panel inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold text-primary">
                   <span class="size-2 rounded-full ${timer.running ? "bg-primary animate-pulse" : "bg-muted-foreground"}"></span>
-                  <span id="header-timer-pill">${formatTime(timer.secondsLeft)}</span>
+                  <span id="header-timer-pill" class="font-mono">${formatTime(timer.secondsLeft)}</span>
                 </button>
               ` : ""}
               <button id="cafe-rain-mute-btn" type="button" aria-label="${audioMixer.muted ? "Unmute café sounds" : "Mute café sounds"}" title="${audioMixer.muted ? "Unmute café sounds" : "Mute café sounds"}" class="glass-panel inline-flex size-9 shrink-0 items-center justify-center rounded-full transition-colors ${audioMixer.muted ? "text-primary" : "text-muted-foreground hover:text-foreground"}">
