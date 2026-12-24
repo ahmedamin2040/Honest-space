@@ -8,6 +8,7 @@
   <meta name="description" content="A quiet, personal space to plan your days, study with intention, track progress honestly, and start again without guilt." />
   <meta name="theme-color" content="#146e48" />
   <link rel="manifest" href="manifest.json" />
+  <script>addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__installPrompt=e})</script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='655 267 780 780'%3E%3Ccircle cx='965' cy='720' r='291' fill='%23feb57f'/%3E%3Cpath d='M676 590H1254V630a15 15 0 0 1-15 15H691a15 15 0 0 1-15-15Z' fill='%233d1f13'/%3E%3Cpath d='M669 594C660 410 790 305 965 305S1262 410 1262 594Z' fill='%23e25b2a'/%3E%3Cpath d='M669 543H1395a25.500 25.500 0 0 1 0 51H670Q668 568 669 543Z' fill='%23bf4316'/%3E%3Ccircle cx='858' cy='721' r='33' fill='%231d1010'/%3E%3Ccircle cx='1070' cy='721' r='33' fill='%231d1010'/%3E%3Ccircle cx='793' cy='823' r='50' fill='%23ff9770'/%3E%3Ccircle cx='1134' cy='823' r='50' fill='%23ff9770'/%3E%3Cpath d='M899 849Q965 910 1031 849' fill='none' stroke='%231d1010' stroke-width='27' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="alternate icon" type="image/png" sizes="192x192" href="logo-192.png" />
   <link rel="apple-touch-icon" href="logo-apple.png" />
@@ -301,10 +302,6 @@
     }
 
     #mobile-install-bar { display: none; }
-    .install-steps { list-style: none; margin: 0; padding: 0; counter-reset: st; display: grid; gap: 0.9rem; }
-    .install-steps li { counter-increment: st; display: grid; grid-template-columns: 30px 1fr; gap: 0.75rem; align-items: start; font-size: 0.9375rem; line-height: 1.45; color: var(--text-primary); }
-    .install-steps li::before { content: counter(st); width: 30px; height: 30px; border-radius: 50%; background: #146e48; color: #fff; font-weight: 700; display: grid; place-items: center; }
-    .install-steps svg { display: inline-block; vertical-align: -4px; margin: 0 2px; }
     .btn-primary {
       background-color: var(--sec-coral-bg);
       color: var(--accent-text);
@@ -14234,23 +14231,10 @@
     /* ==========================================================================
        PWA SERVICE WORKER REGISTRATION & DUAL INSTALLATION HANDLER
        ========================================================================== */
-    let deferredInstallPrompt = null;
-
-    const INSTALLED_KEY = 'hs-app-installed';
-    const isRunningAsApp = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    function isAppInstalled() {
-      if (isRunningAsApp()) return true;
-      try { return localStorage.getItem(INSTALLED_KEY) === '1'; } catch { return false; }
-    }
-    function rememberInstalled(yes) {
-      try { yes ? localStorage.setItem(INSTALLED_KEY, '1') : localStorage.removeItem(INSTALLED_KEY); } catch { /* private window */ }
-    }
-    // iPads report themselves as Macs, so touch is checked too
-    const isIosDevice = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-    const isPhoneOrTablet = () => isIosDevice() || /Android/i.test(navigator.userAgent);
-    // Links opened inside Instagram, Facebook, TikTok... cannot install anything
-    const isInAppBrowser = () => /Instagram|FBAN|FBAV|FB_IAB|musical_ly|BytedanceWebview|TikTok|Snapchat|Line\//i.test(navigator.userAgent);
-    const canOfferInstall = () => !isRunningAsApp() && (Boolean(deferredInstallPrompt) || (isPhoneOrTablet() && !isAppInstalled()));
+    // The browser hands over its install window once, sometimes before this script runs, so <head> keeps it (window.__installPrompt)
+    let deferredInstallPrompt = window.__installPrompt || null;
+    // Every install button is one tap: it shows only while the browser can really install, and never inside the app
+    const canOfferInstall = () => Boolean(deferredInstallPrompt) && !window.matchMedia('(display-mode: standalone)').matches && window.navigator.standalone !== true;
 
     function updatePwaInstallButtonsVisibility() {
       const hasPrompt = canOfferInstall();
@@ -14271,50 +14255,27 @@
     window.addEventListener('beforeinstallprompt', (event) => {
       event.preventDefault();
       deferredInstallPrompt = event;
-      rememberInstalled(false);
       updatePwaInstallButtonsVisibility();
     });
 
     window.addEventListener('appinstalled', () => {
       deferredInstallPrompt = null;
-      rememberInstalled(true);
       updatePwaInstallButtonsVisibility();
       showToast('Honest Space installed successfully.', 'success');
     });
 
-    // Browsers without a one-tap install (every iPhone browser, some on Android) get the short steps instead
-    function openInstallSteps() {
-      const ios = isIosDevice();
-      const steps = isInAppBrowser()
-        ? ['Tap the menu <strong>⋯</strong> or <strong>⋮</strong> at the top of this screen.', `Choose <strong>${ios ? 'Open in external browser</strong> or <strong>Open in Safari' : 'Open in browser</strong> or <strong>Open in Chrome'}</strong>.`, 'Tap <strong>Install app</strong> again there.']
-        : ios
-          ? ['Tap Share <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9H6a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1h-2"/><path d="M12 15V3M8.500 6.500 12 3l3.500 3.500"/></svg> in your browser. If you don’t see it, tap <strong>⋯</strong> first.', 'Choose <strong>Add to Home Screen</strong>.', 'Tap <strong>Add</strong>.']
-          : ['Tap the browser menu <strong>⋮</strong>.', 'Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.', 'Tap <strong>Install</strong>.'];
-      // iPhone keeps the installed app's storage apart from the browser's
-      const note = ios && !isInAppBrowser() && !(typeof SupabaseSync !== 'undefined' && SupabaseSync.user) ? '<p class="text-sm text-secondary leading-relaxed">On iPhone the app starts empty. Sign in here first, then sign in inside the app, and your tasks and study time come with you.</p>' : '';
-      openModal('Install Honest Space', `<div class="space-y-4"><ol class="install-steps">${steps.map((t) => `<li><span>${t}</span></li>`).join('')}</ol>${note}<button type="button" onclick="closeModal()" class="btn-primary w-full justify-center">Got it</button></div>`);
-    }
-
     async function triggerPwaInstall() {
-      if (!deferredInstallPrompt) {
-        if (canOfferInstall()) openInstallSteps();
-        else showToast('App installation is already completed or not available in this browser.', 'info');
-        return;
-      }
+      const promptEvent = deferredInstallPrompt;
+      if (!promptEvent) return;
+      deferredInstallPrompt = null; // it works once, so a second tap must not reuse it
       try {
-        deferredInstallPrompt.prompt();
-        const { outcome } = await deferredInstallPrompt.userChoice;
-        if (outcome === 'accepted') {
-          showToast('Installing Honest Space...', 'success');
-        } else {
-          showToast('Installation dismissed. You can install anytime from Settings.', 'info');
-        }
+        promptEvent.prompt();
+        const { outcome } = await promptEvent.userChoice;
+        if (outcome === 'accepted') showToast('Installing Honest Space...', 'success');
       } catch (err) {
-        showToast('Could not trigger installation prompt.', 'error');
-      } finally {
-        deferredInstallPrompt = null;
-        updatePwaInstallButtonsVisibility();
+        showToast('Could not open the install window. Reload the page and try again.', 'error');
       }
+      updatePwaInstallButtonsVisibility();
     }
 
     function registerHonestSpaceServiceWorker() {
