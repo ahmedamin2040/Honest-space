@@ -359,6 +359,27 @@
     .gym-cat-row li { text-align: center; font-size: 12px; font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums; padding: 4px 2px; border-radius: 6px; }
     .gym-cat-row li.is-now { background: var(--bg-surface); color: var(--text-primary); }
     .gym-cat-row li.is-locked svg { filter: brightness(0) invert(.5); opacity: .45; }
+    .gym-cat-btns { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .gym-line-btn { flex: 1; min-width: 0; text-align: left; min-height: 40px; }
+    .gym-line-btn svg { display: inline; vertical-align: -2px; color: var(--accent); }
+    .gym-line-btn:hover .gym-line-name { text-decoration: underline; }
+    .gym-line .honest-check { position: relative; }
+    .gym-line .honest-check::before { content: ''; position: absolute; inset: -12px; }
+    .gym-story-img { display: block; margin: 0 auto; width: auto; max-width: 100%; height: min(54vh, 520px); border-radius: 10px; }
+    .gym-story-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .gym-wear-cat { width: 170px; margin: 0 auto; }
+    .gym-wear-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .gym-wear { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; text-align: left; border-radius: 6px; border: 1.5px solid var(--border-strong); background: var(--bg-surface); color: var(--text-primary); }
+    .gym-wear[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .gym-wear:disabled { color: var(--text-secondary); border-style: dashed; }
+    .gym-wear:disabled .gym-wear-dot { opacity: .45; }
+    .gym-wear-dot { width: 28px; height: 28px; flex: none; border-radius: 50%; border: 5px solid; box-shadow: 0 0 0 1px var(--border-strong); }
+    .gym-chart { display: block; width: 100%; height: auto; }
+    .gym-chart text { font-size: 11px; fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
+    .gym-chart .gym-chart-last { font-size: 14px; font-weight: 700; fill: var(--text-primary); }
+    .gym-chart-grid { stroke: var(--border-color); stroke-width: 1; }
+    .gym-chart-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+    .gym-chart-dot { fill: var(--accent); stroke: var(--bg-surface); stroke-width: 1.5; }
     .gym-cat-note { grid-column: 1 / -1; margin-top: 8px; }
     .gym-cat-body { transform-box: fill-box; transform-origin: 50% 100%; }
     .gym-cat-tail { transform-origin: 140px 214px; }
@@ -18313,7 +18334,8 @@
           </div>
           ${ex.length ? `<ul>${ex.map((e, i) => { const last = gymLastKg(e.n, act.date); return `
             <li class="gym-line ${e.done ? 'is-done' : ''}">
-              <label class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer"><input type="checkbox" data-gk="t${i}" class="honest-check shrink-0" ${e.done ? 'checked' : ''} onchange="gymTick('${act.id}',${i})" /><span class="min-w-0"><span class="gym-line-name">${escapeHtml(e.n)}</span><span class="block text-xs text-secondary tabular-nums">${Number(e.s) || 1} sets of ${escapeHtml(e.r)}${last ? `, last time ${last} kg` : ''}</span></span></label>
+              <input type="checkbox" data-gk="t${i}" class="honest-check shrink-0" ${e.done ? 'checked' : ''} onchange="gymTick('${act.id}',${i})" aria-label="${escapeHtml(e.n)} done" />
+              <button type="button" data-lift="${escapeHtml(e.n)}" onclick="gymOpenLift(this.dataset.lift)" class="gym-line-btn" aria-label="${escapeHtml(e.n)}: weight progress"><span class="gym-line-name">${escapeHtml(e.n)} <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6 -6 4 4 8 -8M15 7h6v6"/></svg></span><span class="block text-xs text-secondary tabular-nums">${Number(e.s) || 1} sets of ${escapeHtml(e.r)}${last ? `, last time ${last} kg` : ''}</span></button>
               <span class="flex items-center gap-1 shrink-0 text-xs text-secondary"><input type="number" inputmode="decimal" min="0" max="999" step="0.5" value="${e.kg ?? ''}" placeholder="${last ?? ''}" onchange="gymSetKg('${act.id}',${i},this.value)" aria-label="Weight for ${escapeHtml(e.n)} in kg" class="input-editorial text-sm gym-kg" />kg</span>
             </li>`; }).join('')}</ul>` : '<p class="p-4 text-sm text-secondary">No exercises here yet.</p>'}
           <div class="flex flex-wrap gap-2 p-4">
@@ -18368,25 +18390,31 @@
     }
     const gymCatLevel = (n) => GYM_CAT.reduce((l, c, i) => n >= c[0] ? i : l, 0);
 
-    function gymCatSVG(lv) {
+    function gymCatSVG(lv, wear = {}) {
+      const top = wear.top, pants = wear.pants, shoes = wear.shoes;
       const m = lv / 5, mix = (a, b) => +(a + (b - a) * m).toFixed(1), flex = lv >= 3;
       const F = '#8C93A8', D = '#5F667C', L = '#D9DDE8', K = '#1B1A2B', st = `stroke="${K}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
       const sw = mix(23, 60), sy = 122, lat = mix(20, 55), ww = mix(18, 32), hw = mix(21, 34), nk = mix(9, 27);
       const el = (x, y, rx, ry, r = 0, f = F) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${st} transform="rotate(${r} ${x} ${y})" />`;
+      const fold = !top ? K : top.id === 'top1' ? '#8E8E9E' : '#0B1F66'; // muscle lines stay visible through the shirt
+      const cut = (d, w, o = 1) => `<path d="${d}" fill="none" stroke="${fold}" stroke-width="${w}" stroke-linecap="round" opacity="${o}" />`;
       const line = (d, w = 3, o = 1) => `<path d="${d}" fill="none" stroke="${K}" stroke-width="${w}" stroke-linecap="round" opacity="${o}" />`;
       // one side is drawn on the right, then mirrored
-      const leg = () => { const x = mix(11, 20); return el(120 + x, 226, mix(9, 21), 27, -4) + el(120 + x + mix(1, 5), 256, mix(7, 14), 18) + el(120 + x + 5, 275, mix(13, 17), 7.5, 0, L); };
+      const leg = () => { const x = mix(11, 20); return el(120 + x, 226, mix(9, 21), 27, -4) + el(120 + x + mix(1, 5), 256, mix(7, 14), 18) + (shoes ? '' : el(120 + x + 5, 275, mix(13, 17), 7.5, 0, L)); };
+      const shoe = () => { const x = 120 + mix(11, 20) + 5, w = mix(14, 18); return `<path d="M${x - w + 3} 281V268Q${x - w + 4} 262 ${x - 2} 263L${x + 5} 268Q${x + w + 2} 270 ${x + w + 2} 281Z" fill="${shoes.c}" ${st} /><path d="M${x - w + 3} 281H${x + w + 2}" stroke="${shoes.a}" stroke-width="5" stroke-linecap="round" />${`<path d="M${x - 3} 270l6 -3M${x + 1} 274l6 -3" stroke="${shoes.a}" stroke-width="2.4" stroke-linecap="round" />`}`; };
+      const trouser = () => { const o = 120 + hw + mix(9, 17); return `<path d="M119 192H${120 + ww + 3}L${120 + hw + 6} 222L${o} 272Q${(o + 124) / 2} 277 124 272L121 226Z" fill="${pants.c}" ${st} /><path d="M${120 + hw / 2 + 4} 226L${(o + 126) / 2 + 2} 264" stroke="${pants.a}" stroke-width="2.600" stroke-linecap="round" fill="none" />`; };
       const arm = () => {
         const d = mix(8, 23), up = mix(6.5, 18), fo = mix(5.5, 15), x = 120 + sw;
-        if (!flex) return el(x + mix(3, 6), sy + 24, up, 22, -8) + el(x + mix(8, 14), sy + 56, fo, 21, -5) + el(x + mix(10, 16), sy + 78, mix(8, 12), 8, 0, L) + el(x, sy + 3, d, d);
+        if (!flex) return el(x + mix(3, 6), sy + 24, up, 22, -8) + el(x + mix(8, 14), sy + 56, fo, 21, -5) + el(x + mix(10, 16), sy + 78, mix(8, 12), 8, 0, L) + el(x, sy + 3, d, d, 0, top ? top.c : F);
         const ex = x + 44; // elbow out, fist up
-        return el(ex + 3, sy - 24, fo, 30, 7) + el(ex + 1, sy - 57, 15, 13, 0, L) + line(`M${ex - 5} ${sy - 62}v7M${ex + 2} ${sy - 63}v7`, 2.5) + el(x + 25, sy + 4, 30, up - 1, 0) + el(x + 25, sy - 8, mix(8, 21), mix(4, 17)) + el(x + 1, sy + 2, d, d) + (lv > 3 ? line(`M${x + 15} ${sy - 13}q9 -8 19 -2`, 2.5) : '') + line(`M${x - 3} ${sy - 9}q9 1 11 12`, 2.5, .8);
+        return el(ex + 3, sy - 24, fo, 30, 7) + el(ex + 1, sy - 57, 15, 13, 0, L) + line(`M${ex - 5} ${sy - 62}v7M${ex + 2} ${sy - 63}v7`, 2.5) + el(x + 25, sy + 4, 30, up - 1, 0) + el(x + 25, sy - 8, mix(8, 21), mix(4, 17)) + el(x + 1, sy + 2, d, d, 0, top ? top.c : F) + (lv > 3 ? line(`M${x + 15} ${sy - 13}q9 -8 19 -2`, 2.5) : '') + line(`M${x - 3} ${sy - 9}q9 1 11 12`, 2.5, .8);
       };
       const both = (fn) => { const s = fn(); return `<g>${s}</g><g transform="translate(240 0) scale(-1 1)">${s}</g>`; };
       const torso = `M${120 - nk} 98C${120 - nk - 4} 108 ${120 - sw + 6} 108 ${120 - sw} ${sy}C${120 - lat - 4} 146 ${120 - ww - 4} 172 ${120 - ww} 192L${120 - hw} 212H${120 + hw}L${120 + ww} 192C${120 + ww + 4} 172 ${120 + lat + 4} 146 ${120 + sw} ${sy}C${120 + sw - 6} 108 ${120 + nk + 4} 108 ${120 + nk} 98Z`;
-      const pec = mix(0, 38), abs = lv < 2 ? '' : `<g opacity="${mix(.2, 1)}">${line('M120 152V196', 2.6)}${line(`M${120 - mix(8, 17)} 166q${mix(8, 17)} 5 ${mix(16, 34)} 0M${120 - mix(8, 16)} 180q${mix(8, 16)} 5 ${mix(16, 32)} 0`, 2.6)}</g>`;
-      const chest = lv < 1 ? '' : `${line(`M120 122V148`, 2.6)}${line(`M${120 - pec} 138Q${120 - pec / 2} ${mix(144, 160)} 120 148Q${120 + pec / 2} ${mix(144, 160)} ${120 + pec} 138`, mix(2, 4))}`;
-      const stripe = `<g fill="none" stroke="${D}" stroke-width="5" stroke-linecap="round"><path d="M${120 - lat + mix(4, 13)} 156l${mix(5, 9)} 4M${120 - ww} 176l${mix(4, 7)} 3M${120 + lat - mix(4, 13)} 156l-${mix(5, 9)} 4M${120 + ww} 176l-${mix(4, 7)} 3" /></g>`;
+      const pec = mix(0, 38), abs = lv < 2 ? '' : `<g opacity="${mix(.2, 1)}">${cut('M120 152V196', 2.6)}${cut(`M${120 - mix(8, 17)} 166q${mix(8, 17)} 5 ${mix(16, 34)} 0M${120 - mix(8, 16)} 180q${mix(8, 16)} 5 ${mix(16, 32)} 0`, 2.6)}</g>`;
+      const chest = lv < 1 ? '' : `${cut(`M120 122V148`, 2.6)}${cut(`M${120 - pec} 138Q${120 - pec / 2} ${mix(144, 160)} 120 148Q${120 + pec / 2} ${mix(144, 160)} ${120 + pec} 138`, mix(2, 4))}`;
+      const collar = top ? `<path d="M${120 - nk - 3} 104Q120 ${mix(116, 122)} ${120 + nk + 3} 104" fill="none" stroke="${top.a}" stroke-width="4" stroke-linecap="round" />` : '';
+      const stripe = top ? '' : `<g fill="none" stroke="${D}" stroke-width="5" stroke-linecap="round"><path d="M${120 - lat + mix(4, 13)} 156l${mix(5, 9)} 4M${120 - ww} 176l${mix(4, 7)} 3M${120 + lat - mix(4, 13)} 156l-${mix(5, 9)} 4M${120 + ww} 176l-${mix(4, 7)} 3" /></g>`;
       const shorts = `<path d="M${120 - ww - 3} 192H${120 + ww + 3}L${120 + hw + mix(4, 11)} 226Q${120 + hw / 2 + 5} 232 ${122} 224L120 214L118 224Q${120 - hw / 2 - 5} 232 ${120 - hw - mix(4, 11)} 226Z" fill="#EA580C" ${st} />`;
       const belt = lv < 4 ? `<path d="M${120 - ww - 2} 199H${120 + ww + 2}" stroke="#fff" stroke-width="3" opacity=".8" />` : `<rect x="${120 - ww - 5}" y="184" width="${ww * 2 + 10}" height="18" rx="4" fill="#6B3F1D" ${st} /><rect x="108" y="181" width="24" height="24" rx="4" fill="#F2C14E" ${st} />`;
       const brow = lv === 0 ? line('M94 55l11 -4M146 55l-11 -4', 3) : lv >= 3 ? line('M93 51l15 6M147 51l-15 6', 4) : '';
@@ -18404,8 +18432,130 @@
         <ellipse cx="120" cy="280" rx="${mix(38, 62)}" ry="6" fill="#000" opacity=".22" />
         <g class="gym-cat-tail"><path d="M${120 + hw - 6} 214C${190} 226 ${206} 206 ${196} 184" fill="none" stroke="${K}" stroke-width="${mix(14, 18)}" stroke-linecap="round" /><path d="M${120 + hw - 6} 214C190 226 206 206 196 184" fill="none" stroke="${F}" stroke-width="${mix(7, 11)}" stroke-linecap="round" /></g>
         ${both(leg)}
-        <g class="gym-cat-body">${flex ? '' : both(arm)}<path d="${torso}" fill="${F}" ${st} />${stripe}${chest}${abs}${flex ? both(arm) : ''}${medal}${head}</g>
-        ${shorts}${belt}</svg>`;
+        <g class="gym-cat-body">${flex ? '' : both(arm)}<path d="${torso}" fill="${top ? top.c : F}" ${st} />${stripe}${chest}${abs}${collar}${flex ? both(arm) : ''}${medal}${head}</g>
+        ${pants ? both(trouser) : shorts}${shoes ? both(shoe) : ''}${belt}</svg>`;
+    }
+
+    /* ---- Clothes for the cat, opened by study hours ---- */
+    const GYM_WEAR = {
+      top: { label: 'Compression shirt', items: [{ id: 'top1', name: 'Black', hours: 100, c: '#383842', a: '#EA580C' }, { id: 'top2', name: 'Blue', hours: 200, c: '#1D4ED8', a: '#FFFFFF' }] },
+      pants: { label: 'Wide-leg pants', items: [{ id: 'pants1', name: 'Grey', hours: 100, c: '#C9C7C0', a: '#8E8B83' }, { id: 'pants2', name: 'Olive', hours: 200, c: '#5F6B3A', a: '#3F4826' }] },
+      shoes: { label: 'Sneakers', items: [{ id: 'shoes1', name: 'White', hours: 100, c: '#FFFFFF', a: '#EA580C' }, { id: 'shoes2', name: 'Red', hours: 200, c: '#D42A2A', a: '#FFFFFF' }] }
+    };
+    const gymStudyHours = () => Store.data.studySessions.reduce((n, s) => n + Math.max(0, Number(s.durationMinutes) || 0), 0) / 60;
+    function gymWorn() { // only what is picked and really open
+      const pick = Store.data.settings.gymCat || {}, hours = gymStudyHours(), out = {};
+      Object.keys(GYM_WEAR).forEach(k => { out[k] = GYM_WEAR[k].items.find(x => x.id === pick[k] && hours >= x.hours) || null; });
+      return out;
+    }
+    function gymWear(slot, id) {
+      const item = GYM_WEAR[slot]?.items.find(x => x.id === id);
+      if (!item || gymStudyHours() < item.hours) return;
+      const now = Store.data.settings.gymCat || {};
+      Store.data.settings.gymCat = { ...now, [slot]: now[slot] === id ? '' : id };
+      Store.save(); renderGymView(); gymOpenWardrobe();
+      document.querySelector(`[data-wear="${id}"]`)?.focus();
+    }
+    function gymOpenWardrobe() {
+      const hours = gymStudyHours(), worn = gymWorn(), lv = gymCatLevel(gymStreak().now);
+      openModal('Your cat’s clothes', `
+        <div class="space-y-3">
+          <div class="gym-wear-cat">${gymCatSVG(lv, worn)}</div>
+          <p class="text-sm text-primary text-center">Study hours open these. You have <strong>${Math.floor(hours)}</strong> so far.</p>
+          ${Object.entries(GYM_WEAR).map(([slot, g]) => `<div><p class="text-xs text-secondary mb-1">${g.label}</p><div class="gym-wear-row">${g.items.map(x => { const open = hours >= x.hours, on = worn[slot]?.id === x.id; return `
+            <button type="button" data-wear="${x.id}" onclick="gymWear('${slot}','${x.id}')" ${open ? '' : 'disabled'} aria-pressed="${on}" class="gym-wear"><span class="gym-wear-dot" style="background:${x.c};border-color:${x.a}"></span><span><strong>${x.name}</strong><span class="block text-xs">${on ? 'Wearing it' : open ? 'Put it on' : `${x.hours} study hours`}</span></span></button>`; }).join('')}</div></div>`).join('')}
+        </div>`);
+    }
+
+    /* ---- Story picture: the cat and the streak as an image, never a link ---- */
+    let gymStoryFile = null;
+    async function gymStoryBlob() {
+      const { now } = gymStreak(), lv = gymCatLevel(now), W = 1080, H = 1920;
+      await Promise.all(['400 100px "DM Serif Display"', '700 40px "DM Sans"'].map(f => document.fonts.load(f).catch(() => {})));
+      const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+      const svg = gymCatSVG(lv, gymWorn()).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1136" ');
+      const cat = await load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)), logo = await load('logo-192.png');
+      const draw = (withLogo) => {
+        const c = document.createElement('canvas'); c.width = W; c.height = H;
+        const x = c.getContext('2d'), serif = '"DM Serif Display", Georgia, serif', sans = '"DM Sans", system-ui, sans-serif';
+        x.fillStyle = '#CB4C0A'; x.fillRect(0, 0, W, H);
+        x.fillStyle = '#A93D05'; x.beginPath(); x.ellipse(W / 2, 1480, 900, 420, 0, 0, 7); x.fill(); x.fillRect(0, 1480, W, H);
+        x.textAlign = 'center'; x.fillStyle = '#FFF6E9';
+        x.font = `400 ${now > 99 ? 380 : 440}px ${serif}`; x.fillText(String(now), W / 2, 590);
+        x.font = `700 62px ${sans}`; x.fillText(now === 1 ? 'workout in a row' : 'workouts in a row', W / 2, 690);
+        if (cat) x.drawImage(cat, W / 2 - 370, 730, 740, 821);
+        x.fillStyle = '#FFF6E9'; x.font = `400 66px ${serif}`; x.fillText(GYM_CAT[lv][1], W / 2, 1632);
+        x.font = `700 54px ${sans}`; const site = 'honestspace.vercel.app', w = x.measureText(site).width, L = withLogo ? 92 : 0;
+        if (withLogo) x.drawImage(logo, W / 2 - (w + L) / 2, 1676, 74, 74);
+        x.textAlign = 'left'; x.fillText(site, W / 2 - (w + L) / 2 + L, 1730);
+        return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('empty')), 'image/png'));
+      };
+      try { return await draw(!!logo); } catch (e) { return draw(false); }
+    }
+    async function gymOpenStory() {
+      gymStoryFile = null;
+      openModal('Share your streak', '<p class="text-sm text-secondary py-8 text-center" id="gym-story">Drawing your picture…</p>');
+      try {
+        const blob = await gymStoryBlob(), url = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
+        const box = document.getElementById('gym-story');
+        if (!box) return; // closed meanwhile
+        gymStoryFile = new File([blob], 'honest-space-streak.png', { type: 'image/png' });
+        let can = false; try { can = !!(navigator.canShare && navigator.canShare({ files: [gymStoryFile] })); } catch (e) {}
+        openModal('Share your streak', `
+          <div class="space-y-3 text-center" id="gym-story">
+            <img src="${url}" alt="Your cat with ${gymStreak().now} workouts in a row" class="gym-story-img" />
+            <div class="gym-story-btns">
+              ${can ? '<button type="button" onclick="gymShareStory()" class="btn-primary justify-center">Share to story</button>' : ''}
+              <a href="${url}" download="honest-space-streak.png" class="${can ? 'btn-secondary' : 'btn-primary'} justify-center">Save picture</a>
+            </div>
+            <p class="text-xs text-secondary">${can ? 'Pick Instagram or WhatsApp, then your story. It goes as a picture.' : 'Save it, or press and hold the picture, then add it to your story.'}</p>
+          </div>`);
+      } catch (e) { const box = document.getElementById('gym-story'); if (box) box.textContent = 'The picture could not be made. Please try again.'; }
+    }
+    async function gymShareStory() {
+      if (!gymStoryFile) return;
+      try { await navigator.share({ files: [gymStoryFile] }); } // the picture alone: any text or link would turn it into a message
+      catch (e) { if (e && e.name !== 'AbortError') showToast('Sharing did not open. Save the picture instead.'); }
+    }
+
+    /* ---- Weight progress for one exercise ---- */
+    const gymNameKey = (n) => String(n || '').trim().toLowerCase();
+    function gymLiftPoints(name) { // the heaviest of each day
+      const key = gymNameKey(name), today = DateUtils.todayKey(), byDate = new Map();
+      gymSessions().forEach(a => { if (a.date <= today) a.gym.exercises.forEach(e => { if (gymNameKey(e.n) === key && Number(e.kg) > 0) byDate.set(a.date, Math.max(byDate.get(a.date) || 0, Number(e.kg))); }); });
+      return [...byDate].sort((a, b) => a[0].localeCompare(b[0])).map(([date, kg]) => ({ date, kg }));
+    }
+    const gymKg = (n) => `${Math.round(n * 100) / 100} kg`;
+    const gymDiff = (n) => n > 0 ? `+${gymKg(n)}` : n < 0 ? `-${gymKg(-n)}` : 'Same';
+    function gymLiftChart(pts) {
+      const W = 340, H = 190, l = 34, r = 40, t = 18, b = 26, lo = Math.min(...pts.map(p => p.kg)), hi = Math.max(...pts.map(p => p.kg));
+      const raw = Math.max(hi - lo, hi * .1, 1) / 3, step = [1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200].find(s => s >= raw) || 250;
+      const y0 = Math.max(0, Math.floor(lo / step) * step - (lo % step ? 0 : step)), y1 = Math.ceil(hi / step) * step, span = Math.max(1, DateUtils.diffDays(pts[0].date, pts[pts.length - 1].date));
+      const X = (p) => pts.length === 1 ? (l + W - r) / 2 : l + (W - l - r) * DateUtils.diffDays(pts[0].date, p.date) / span, Y = (k) => H - b - (H - t - b) * (k - y0) / (y1 - y0 || 1);
+      const grid = []; for (let k = y0; k <= y1 + .001; k += step) grid.push(k);
+      const last = pts[pts.length - 1];
+      return `<svg viewBox="0 0 ${W} ${H}" class="gym-chart" role="img" aria-label="Weight from ${gymKg(pts[0].kg)} to ${gymKg(last.kg)}">
+        ${grid.map(k => `<path d="M${l} ${Y(k)}H${W - r + 8}" class="gym-chart-grid" /><text x="${l - 6}" y="${Y(k) + 4}" text-anchor="end">${Math.round(k * 10) / 10}</text>`).join('')}
+        ${pts.length > 1 ? `<path d="M${pts.map(p => `${X(p).toFixed(1)} ${Y(p.kg).toFixed(1)}`).join('L')}" class="gym-chart-line" />` : ''}
+        ${pts.map(p => `<circle cx="${X(p).toFixed(1)}" cy="${Y(p.kg).toFixed(1)}" r="${pts.length > 40 ? 2 : 4}" class="gym-chart-dot"><title>${DateUtils.formatShortDate(p.date)}: ${gymKg(p.kg)}</title></circle>`).join('')}
+        <text x="${X(last) + 8}" y="${Y(last.kg) + 4}" class="gym-chart-last">${last.kg}</text>
+        ${pts.length > 1 ? `<text x="${l}" y="${H - 6}">${DateUtils.formatShortDate(pts[0].date)}</text><text x="${W - r}" y="${H - 6}" text-anchor="end">${DateUtils.formatShortDate(last.date)}</text>` : `<text x="${X(last)}" y="${H - 6}" text-anchor="middle">${DateUtils.formatShortDate(last.date)}</text>`}
+      </svg>`;
+    }
+    function gymOpenLift(name) {
+      const pts = gymLiftPoints(name), first = pts[0], last = pts[pts.length - 1];
+      const names = [...new Map(gymSessions().flatMap(a => a.gym.exercises.map(e => [gymNameKey(e.n), e.n]))).values()].sort((a, b) => a.localeCompare(b));
+      const months = new Map();
+      pts.forEach(p => { const k = p.date.slice(0, 7); months.set(k, Math.max(months.get(k) || 0, p.kg)); });
+      const rows = [...months].map(([k, kg], i, all) => ({ k, kg, diff: i ? kg - all[i - 1][1] : kg - first.kg, first: !i })).reverse();
+      openModal('Weight progress', `
+        <div class="space-y-3">
+          <select onchange="gymOpenLift(this.value)" aria-label="Exercise" class="input-editorial">${names.map(n => `<option value="${escapeHtml(n)}" ${gymNameKey(n) === gymNameKey(name) ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('')}</select>
+          ${!pts.length ? '<p class="text-sm text-secondary py-4">No weight written for this one yet. Write the kg next to it in your workout and the chart starts here.</p>' : `
+            <p class="text-primary">${pts.length > 1 ? `<span class="font-serif-editorial text-3xl tabular-nums">${gymKg(first.kg)} &rarr; ${gymKg(last.kg)}</span><span class="block text-sm text-secondary">${gymDiff(last.kg - first.kg)} since ${DateUtils.formatShortDate(first.date)}</span>` : `<span class="font-serif-editorial text-3xl tabular-nums">${gymKg(last.kg)}</span><span class="block text-sm text-secondary">Your first weight. The line starts with the next one.</span>`}</p>
+            ${gymLiftChart(pts)}
+            <div><p class="text-sm font-semibold text-primary">Month by month</p><ul>${rows.map(m => `<li class="gym-lift"><span>${DateUtils.fromDateKey(m.k + '-01').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span><span class="tabular-nums"><strong>${gymKg(m.kg)}</strong> <span class="text-xs text-secondary">${gymDiff(m.diff)}</span></span></li>`).join('')}</ul><p class="text-xs text-secondary mt-2">The heaviest of each month, and the change from the one before.</p></div>`}
+        </div>`);
     }
 
     function gymCatHTML() {
@@ -18413,13 +18563,14 @@
       const left = next ? next[0] - now : 0, pct = next ? Math.round((now - from) / (next[0] - from) * 100) : 100, top = gymCatLevel(best);
       return `
         <section class="gym-cat-card" aria-label="Workout streak">
-          <div class="gym-cat-stage">${gymCatSVG(lv)}</div>
+          <div class="gym-cat-stage">${gymCatSVG(lv, gymWorn())}</div>
           <div class="min-w-0">
             <p class="text-primary"><span class="font-serif-editorial gym-big tabular-nums">${now}</span> ${now === 1 ? 'workout' : 'workouts'} in a row</p>
             <p class="font-semibold text-primary mt-1">${GYM_CAT[lv][1]}</p>
             <div class="gym-cat-track"><span style="width:${pct}%"></span></div>
             <p class="text-xs text-secondary">${next ? `${left} more and your cat gets bigger.` : 'As big as a cat can get. Keep it that way.'}${best > now ? ` Your best is ${best}.` : ''}</p>
           </div>
+          <div class="gym-cat-btns"><button type="button" onclick="gymOpenStory()" class="btn-primary justify-center">Share to story</button><button type="button" onclick="gymOpenWardrobe()" class="btn-secondary justify-center">Clothes</button></div>
           <ol class="gym-cat-row">${GYM_CAT.map((c, i) => `<li class="${i > top ? 'is-locked' : ''} ${i === lv ? 'is-now' : ''}">${gymCatSVG(i)}<span>${c[0]}</span><span class="sr-only"> workouts in a row: ${c[1]}${i > top ? ', not reached yet' : ''}</span></li>`).join('')}</ol>
           <p class="text-xs text-secondary gym-cat-note">Rest days never break your streak. Missing a planned workout does, moving it does not.</p>
         </section>`;
@@ -18440,7 +18591,7 @@
       const n = a.gym.exercises.length, done = a.gym.exercises.filter(e => e.done).length;
       return `
         <div class="gym-today" style="--gc:${gymColor(a.gym.type)}">
-          <span class="gym-today-cat">${gymCatSVG(gymCatLevel(gymStreak().now))}</span>
+          <span class="gym-today-cat">${gymCatSVG(gymCatLevel(gymStreak().now), gymWorn())}</span>
           <div class="min-w-0 flex-1"><p class="font-serif-editorial text-xl">${escapeHtml(a.title)}</p><p class="text-sm">${a.completed ? 'Finished' : `${DateUtils.formatTimeDisplay(a.startTime, Store.data.settings.timeFormat)}, ${done ? `${done} of ${n} exercises done` : `${n} ${n === 1 ? 'exercise' : 'exercises'}`}`}</p></div>
           <button type="button" onclick="gymViewId='${a.id}'; navigateTo('gym')" class="gym-today-btn">${a.completed ? 'See it' : 'Open workout'}</button>
         </div>`;
@@ -18478,7 +18629,7 @@
               <p class="text-primary"><span class="font-serif-editorial gym-big tabular-nums">${n}</span> ${n === 1 ? 'day' : 'days'} trained${mine.length ? ` of ${byDate.size} planned` : ''}</p>
               <p class="text-xs text-secondary mb-3">Best streak: ${gymStreak().best}. ${label(prev).split(' ')[0]}: ${before} ${before === 1 ? 'day' : 'days'}</p>
               ${rows.length ? `<div class="space-y-2">${rows.map(k => `<div class="gym-kind"><span class="text-sm text-primary truncate">${escapeHtml(k.name)}</span><span class="gym-kind-track"><span style="width:${Math.round(k.n / top * 100)}%;background:${gymColor(k.type)}"></span></span><span class="text-sm text-primary tabular-nums">${k.n}</span></div>`).join('')}</div>` : '<p class="text-sm text-secondary">No workouts ticked off this month yet.</p>'}
-              ${lifts.length ? `<h3 class="text-sm font-semibold text-primary mt-5 mb-1">Your heaviest so far</h3><ul>${lifts.map(l => `<li class="gym-lift"><span class="truncate">${escapeHtml(l.n)}</span><span class="tabular-nums shrink-0"><strong>${l.kg} kg</strong> <span class="text-xs text-secondary">${DateUtils.formatShortDate(l.date)}</span></span></li>`).join('')}</ul>` : ''}
+              ${lifts.length ? `<h3 class="text-sm font-semibold text-primary mt-5 mb-1">Your heaviest so far</h3><ul>${lifts.map(l => `<li class="gym-lift"><button type="button" data-lift="${escapeHtml(l.n)}" onclick="gymOpenLift(this.dataset.lift)" class="truncate text-accent hover:underline">${escapeHtml(l.n)}</button><span class="tabular-nums shrink-0"><strong>${l.kg} kg</strong> <span class="text-xs text-secondary">${DateUtils.formatShortDate(l.date)}</span></span></li>`).join('')}</ul>` : ''}
             </div>
             <div class="gym-half min-w-0 gym-side-plain">
               <div class="gym-grid">${gymWeekdays().map(d => `<div class="gym-dow">${names[d]}</div>`).join('')}${DateUtils.getMonthMatrix(y, m - 1, Store.data.settings.weekStartDay ?? 1).map(c => { const a = c.inCurrentMonth && byDate.get(c.dateKey), did = a && gymTrained(a); return `<div class="gym-cell gym-cell-sm ${c.inCurrentMonth ? '' : 'is-out'} ${c.dateKey === today ? 'is-today' : ''} ${did ? 'is-done' : a ? 'is-planned' : ''}" ${did ? `style="--gc:${gymColor(a.gym.type)}"` : ''}><b>${c.dayNumber}</b>${a ? gymLabel(a.gym.type, a.gym.name) : ''}</div>`; }).join('')}</div>
