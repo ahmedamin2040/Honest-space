@@ -1993,13 +1993,18 @@
       livingWorld: null,
     };
 
+    function emptyCafe() {
+      try { HonestTab.forgetBase?.(); } catch {}
+      return structuredClone(DEFAULT_STATE);
+    }
+
     function loadState() {
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_STATE);
+        if (!raw) return emptyCafe();
         const parsed = JSON.parse(raw);
-        if (parsed.version !== 2) return structuredClone(DEFAULT_STATE);
-        if (parsed._owner && parsed._owner !== HonestTab.tag()) return structuredClone(DEFAULT_STATE); // another account's café
+        if (parsed.version !== 2) return emptyCafe();
+        if (parsed._owner && parsed._owner !== HonestTab.tag()) return emptyCafe(); // another account's café
         delete parsed._owner;
         return {
           ...structuredClone(DEFAULT_STATE),
@@ -2015,7 +2020,7 @@
           },
         };
       } catch {
-        return structuredClone(DEFAULT_STATE);
+        return emptyCafe();
       }
     }
 
@@ -12046,7 +12051,7 @@
       document.querySelectorAll("[data-delete-session]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const id = btn.getAttribute("data-delete-session");
-          updateState((prev) => ({ ...prev, sessions: prev.sessions.filter((s) => s.id !== id) }));
+          updateState((prev) => ({ ...prev, sessions: prev.sessions.filter((s) => s.id !== id), deletedSessions: { ...(prev.deletedSessions || {}), [id]: 1 } }));
         });
       });
     }
@@ -12894,6 +12899,11 @@
         if (uid) localStorage.setItem(TAB_OWNER_KEY, uid); else localStorage.removeItem(TAB_OWNER_KEY);
         this.owner = uid;
       },
+      // This device's copy is missing or unreadable: it says nothing about what was deleted
+      forgetBase() {
+        try { localStorage.removeItem('honest_sync_base_v2'); localStorage.removeItem('honest_sync_pending_v1'); } catch {}
+        try { SupabaseSync.base = null; } catch {}
+      },
       mergeCafe(base, mine, theirs) { return SyncMerge.merge('cafe', SyncMerge.fingerprints('cafe', base || {}), mine, theirs); },
       // One tab at a time. A sleeping tab must not block the others for ever.
       async alone(name, fn, waitMs) {
@@ -12921,14 +12931,17 @@
             this._raw = raw;
             // Data of another account (a switch that was cut short): never show or upload it here
             const foreign = parsed && parsed._owner && parsed._owner !== HonestTab.tag();
+            if (foreign) HonestTab.forgetBase();
             this.data = foreign ? createDefaultData() : this.migrateAndSanitize(parsed);
             this._timerFp = this.timerFp();
             this.save();
           } else {
+            HonestTab.forgetBase();
             this.data = createDefaultData();
             this.save();
           }
         } catch (err) {
+          HonestTab.forgetBase();
           this.storageFailed = true;
           this.showStorageWarning();
         }
@@ -13643,7 +13656,8 @@
         try { frame.contentWindow.postMessage({ type: 'honest-space:study-credit', from, to }, '*'); } catch {}
         return;
       }
-      const cafe = SupabaseSync.getCafeDataSafe() || { version: 2 };
+      let cafe = SupabaseSync.getCafeDataSafe();
+      if (!cafe) { HonestTab.forgetBase(); cafe = { version: 2 }; }
       const next = StudyLog.add({ ...cafe, achievements: { weatherState: 'rain', events: {}, ...(cafe.achievements || {}) } }, from, to);
       if (StudyLog.total(next) === StudyLog.total(cafe)) return;
       SupabaseSync.setCafeDataSafe(next);
@@ -14677,6 +14691,13 @@
       showToast(editingId ? 'Study log updated.' : `Logged ${DateUtils.formatMinutes(dur)} of study.`, 'success');
     }
 
+    function rememberDeletedSessions(list) {
+      list.forEach((x) => {
+        Store.data.recurringSpawnLog['del::' + x.id] = true;
+        if (x.focusRunId) Store.data.recurringSpawnLog['del::' + x.focusRunId] = true;
+      });
+    }
+
     function confirmDeleteStudySession(sessionId) {
       const sess = Store.data.studySessions.find(s => s.id === sessionId);
       if (!sess) return;
@@ -14687,6 +14708,7 @@
         confirmLabel: 'Delete log',
         danger: true,
         onConfirm: () => {
+          rememberDeletedSessions([sess]);
           Store.data.studySessions = Store.data.studySessions.filter(s => s.id !== sessionId);
           Store.save();
           updateSidebarIndicators();
@@ -17308,7 +17330,12 @@
     function applyImportedData(mode) {
       if (!pendingImportedData) return;
       if (mode === 'replace') {
+        const before = Store.data;
         Store.data = pendingImportedData;
+        const back = new Set(Store.data.studySessions.flatMap((x) => [x.id, x.focusRunId]));
+        Store.data.recurringSpawnLog = { ...(before.recurringSpawnLog || {}), ...(Store.data.recurringSpawnLog || {}) };
+        rememberDeletedSessions(before.studySessions.filter((x) => !back.has(x.id) && !back.has(x.focusRunId)));
+        back.forEach((id) => { delete Store.data.recurringSpawnLog['del::' + id]; });
       } else {
         const mergeList = (existing, incoming) => {
           const map = new Map();
@@ -17354,7 +17381,10 @@
         danger: true,
         onConfirm: () => {
           stopTimerLoop();
+          const erased = Store.data;
           Store.data = createDefaultData();
+          Store.data.recurringSpawnLog = Object.fromEntries(Object.entries(erased.recurringSpawnLog || {}).filter(([k]) => /^(del::|cafe_)/.test(k)));
+          rememberDeletedSessions(erased.studySessions);
           Store.save();
           applyThemeAndAnimationSettings();
           updateSidebarIndicators();
@@ -19066,6 +19096,7 @@
           const iframe = document.getElementById('cafe-frame');
           if (iframe && iframe.contentWindow) {
             iframe.dataset.ready = '1';
+            SupabaseSync.restoreCafeSessions();
             notifyCafeTimerStatus();
             creditStudyTimer(true);
             if (typeof FriendHub !== 'undefined') FriendHub.tellCafeWhoIAm();
@@ -19399,7 +19430,11 @@ window.addEventListener("pagehide", () => {
           const fl = l === undefined ? undefined : this.fingerprint(l);
           const fr = r === undefined ? undefined : this.fingerprint(r);
           let v;
+          const top = kind === 'cafe' ? JSON.parse(key)[0] : null;
           if (fl === fr) v = l;
+          // A café copy without a whole part (an empty or half-written one) did not delete that part
+          else if (top && l === undefined && local?.[top] === undefined) v = r;
+          else if (top && r === undefined && remote?.[top] === undefined) v = l;
           else if (base) {
             const fb = base[key];
             if (fl === fb) v = r;
@@ -19413,16 +19448,39 @@ window.addEventListener("pagehide", () => {
           }
           if (v !== undefined) out.set(key, v);
         });
-        const result = this.rebuild(kind, out);
-        return kind === 'cafe' ? this.settleStudyTime(result, local, remote) : result;
+        const result = this.keepSessions(kind, this.rebuild(kind, out), local, remote);
+        return kind === 'cafe' ? this.settleStudyTime(result, local, remote, base) : result;
       },
 
-      settleStudyTime(result, local, remote) {
+      // A study session that is missing on one device was NOT deleted there: it only goes away
+      // when its id is written down as deleted. An empty copy can never empty the others.
+      keepSessions(kind, result, local, remote) {
+        const field = kind === 'cafe' ? 'deletedSessions' : 'recurringSpawnLog', list = kind === 'cafe' ? 'sessions' : 'studySessions';
+        if (local?.[field] || remote?.[field]) result[field] = { ...(result[field] || {}), ...(remote?.[field] || {}), ...(local?.[field] || {}) };
+        const gone = (x) => Boolean(kind === 'cafe' ? result[field]?.[x.id] : result[field]?.['del::' + x.id] || (x.focusRunId && result[field]?.['del::' + x.focusRunId]));
+        const kept = (result[list] || []).filter((x) => !gone(x));
+        const ids = new Set(kept.map((x) => x.id)), runs = new Set(kept.map((x) => x.focusRunId).filter(Boolean));
+        let added = false;
+        [local, remote].forEach((side) => (Array.isArray(side?.[list]) ? side[list] : []).forEach((x) => {
+          if (!this.isPlain(x) || !x.id || ids.has(x.id) || (x.focusRunId && runs.has(x.focusRunId)) || gone(x)) return;
+          ids.add(x.id); if (x.focusRunId) runs.add(x.focusRunId);
+          kept.push(JSON.parse(JSON.stringify(x)));
+          added = true;
+        }));
+        if (added) kept.sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))); // newest day first
+        if (kept.length || result[list]) result[list] = kept;
+        return result;
+      },
+
+      settleStudyTime(result, local, remote, base) {
         const l = StudyLog.has(local), r = StudyLog.has(remote);
         if (!l && !r) return result;
         if (l && r) return StudyLog.put(result, StudyLog.join(StudyLog.of(local), StudyLog.of(remote)));
         const days = (l ? local : remote).studyLog.days; // the other side is from before the log
-        return StudyLog.put(result, { start: StudyLog.total(result) - StudyLog.seconds(days), days });
+        const a = StudyLog.total(local), b = StudyLog.total(remote);
+        const agreed = String(base?.['["achievements","activeStudySeconds"]'] || '').match(/^n:(\d+)/);
+        const both = agreed ? Number(agreed[1]) + Math.max(0, a - agreed[1]) + Math.max(0, b - agreed[1]) : 0;
+        return StudyLog.put(result, { start: Math.max(a, b, both) - StudyLog.seconds(days), days });
       },
 
       rebuild(kind, map) {
@@ -19873,6 +19931,23 @@ window.addEventListener("pagehide", () => {
         try { document.getElementById('cafe-frame')?.contentWindow?.postMessage({ type: 'honest-space:apply-cafe-state' }, '*'); } catch {}
       },
 
+      // Every café session is also written in the main study log. If the café's own list lost some
+      // that nobody deleted, take them back from there.
+      restoreCafeSessions() {
+        const cafe = this.getCafeDataSafe();
+        if (!cafe) return;
+        const have = new Set((cafe.sessions || []).map((x) => x && x.id));
+        const lost = Store.data.studySessions.filter((x) => String(x.focusRunId || '').startsWith('cafe_') && Number(x.durationMinutes) > 0)
+          .map((x) => ({ id: x.focusRunId.slice(5), date: x.date, startedAt: x.endTime || x.startTime || '', durationMinutes: Number(x.durationMinutes),
+            label: String(x.notes || '').replace(/^Honest Café:?\s*/, '') || 'Quiet study session' }))
+          .filter((x) => !have.has(x.id) && !cafe.deletedSessions?.[x.id]);
+        if (!lost.length) return;
+        const sessions = [...(cafe.sessions || []), ...lost].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+        this.setCafeDataSafe({ ...cafe, sessions });
+        this.nudgeCafe();
+        this.schedulePush();
+      },
+
       hasMeaningfulLocalData() {
         const d = Store.data || {};
         if (['studySessions', 'tasks', 'activities', 'revisions', 'profileFriends'].some((k) => Array.isArray(d[k]) && d[k].length > 0)) return true;
@@ -20054,7 +20129,7 @@ window.addEventListener("pagehide", () => {
             this.base = stored;
             if (stored.version) { this.version = stored.version; this.rowExists = true; }
           }
-          let needPull = forcePull || this.rowExists === null;
+          let needPull = forcePull || this.rowExists === null || !this.base || !this.getCafeDataSafe();
           for (let attempt = 0; attempt < 6; attempt++) {
             if (needPull) {
               const { data, error } = await answer(table().select('space_data, cafe_data, updated_at').eq('user_id', uid).maybeSingle());
@@ -20067,6 +20142,7 @@ window.addEventListener("pagehide", () => {
               needPull = false;
             }
 
+            this.restoreCafeSessions();
             Store.write(); // what goes up is always saved here as well
             const snap = { space: JSON.parse(JSON.stringify(Store.data)), cafe: this.getCafeDataSafe() };
             const fpSpace = SyncMerge.fingerprints('space', snap.space);
