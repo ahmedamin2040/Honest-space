@@ -301,6 +301,99 @@
       display: inline-block;
     }
 
+    /* Gym plan. --gc is the workout's own color */
+    .gym-count { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .gym-pick { min-height: 44px; padding: 0 4px; border-radius: 6px; border: 1.5px solid var(--border-strong); background: var(--bg-surface); color: var(--text-primary); font-weight: 600; font-size: 1rem; cursor: pointer; transition: background-color .14s ease, color .14s ease; }
+    .gym-pick-day { font-size: .8rem; }
+    .gym-pick-wide { padding: 0 14px; font-size: .88rem; }
+    .gym-pick:hover { background: var(--bg-hover); }
+    .gym-pick[aria-pressed="true"] { background: var(--sec-emerald-bg); border-color: var(--sec-emerald-bg); color: #fff; }
+    .gym-seq { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; }
+    .gym-seq li { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 4px 0 0; border-radius: 6px; background: var(--gc); color: #fff; font-weight: 600; font-size: .92rem; }
+    .gym-seq-no { width: 34px; text-align: center; font-variant-numeric: tabular-nums; }
+    .gym-seq button { width: 36px; height: 40px; border-radius: 5px; font-size: 1.1rem; color: #fff; }
+    .gym-seq button:hover:not(:disabled) { background: rgba(0, 0, 0, .25); }
+    .gym-seq button:disabled { opacity: .3; }
+    .gym-ex-card { border-radius: 6px; background: var(--bg-surface); border: 1.5px solid var(--border-color); }
+    .gym-ex-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 0 12px; }
+    .gym-ex-head::before { content: ''; width: 12px; height: 12px; border-radius: 3px; background: var(--gc); flex: none; }
+    .gym-ex-row { display: grid; grid-template-columns: minmax(0, 1fr) 58px 76px 28px; gap: 6px; align-items: center; }
+    .gym-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+    .gym-dow { text-align: center; font-size: 11px; color: var(--text-muted); }
+    .gym-cell { min-height: 54px; padding: 4px 5px; border-radius: 5px; background: var(--gc, var(--bg-surface)); text-align: left; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; color: var(--text-muted); border: 2px solid transparent; }
+    .gym-cell[style] { color: #fff; }
+    .gym-cell b { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .gym-cell span { font-size: 11px; line-height: 1.15; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .gym-cell.is-out { opacity: .4; }
+    .gym-cell.is-today { border-color: var(--accent); }
+    .gym-cell.is-open { border-color: var(--text-primary); }
+    .gym-cell.is-done b::after { content: ' ✓'; }
+    button.gym-cell { cursor: pointer; }
+    .gym-workout { border-radius: 8px; overflow: hidden; background: var(--bg-secondary); border: 1.5px solid var(--border-color); }
+    .gym-workout-head { background: var(--gc); color: #fff; padding: 16px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+    .gym-line { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--border-color); }
+    .gym-line-name { font-weight: 600; font-size: .95rem; color: var(--text-primary); }
+    .gym-line.is-done .gym-line-name { text-decoration: line-through; color: var(--text-muted); }
+    .input-editorial.gym-kg { width: 72px; text-align: center; }
+    .input-editorial.gym-auto { width: auto; }
+    .gym-own { flex: 1 1 200px; display: flex; gap: 8px; }
+    .gym-cols { column-gap: 2rem; }
+    .gym-side { margin-top: 1.25rem; }
+    .gym-save:disabled { opacity: .5; pointer-events: none; }
+    @media (min-width: 1024px) { .gym-half { grid-column: span 6 / span 6; } .gym-side { position: sticky; top: 1.5rem; } }
+    .gym-x { width: 28px; height: 36px; font-size: 1.25rem; line-height: 1; color: var(--text-secondary); border-radius: 5px; }
+    .gym-x:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .gym-month { min-width: 116px; }
+    .gym-big { font-size: 3.25rem; line-height: 1.1; }
+    .gym-kind { display: grid; grid-template-columns: 120px minmax(0, 1fr) 24px; align-items: center; gap: 10px; }
+    .gym-kind-track { height: 14px; border-radius: 3px; background: var(--bg-surface); overflow: hidden; }
+    .gym-kind-track > span { display: block; height: 100%; }
+    .gym-lift { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: .9rem; color: var(--text-primary); border-bottom: 1px solid var(--border-color); }
+    .gym-cell.gym-cell-sm { min-height: 46px; }
+    .gym-cell.is-planned { border: 1.5px dashed var(--border-strong); color: var(--text-secondary); }
+    .gym-cat { display: block; width: 100%; height: auto; overflow: visible; }
+    .gym-cat-card { display: grid; grid-template-columns: 150px minmax(0, 1fr); column-gap: 18px; align-items: center; padding: 16px; border-radius: 8px; background: var(--bg-secondary); border: 1.5px solid var(--border-color); }
+    .gym-cat-track { height: 12px; margin: 8px 0 6px; border-radius: 3px; background: var(--bg-surface); border: 1px solid var(--border-color); overflow: hidden; }
+    .gym-cat-track span { display: block; height: 100%; background: var(--accent); }
+    .gym-cat-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--border-color); }
+    .gym-cat-row li { text-align: center; font-size: 12px; font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums; padding: 4px 2px; border-radius: 6px; }
+    .gym-cat-row li.is-now { background: var(--bg-surface); color: var(--text-primary); }
+    .gym-cat-row li.is-locked svg { filter: brightness(0) invert(.5); opacity: .45; }
+    .gym-cat-note { grid-column: 1 / -1; margin-top: 8px; }
+    .gym-cat-body { transform-box: fill-box; transform-origin: 50% 100%; }
+    .gym-cat-tail { transform-origin: 140px 214px; }
+    .gym-cat-eyes { transform-origin: 120px 66px; }
+    @media (prefers-reduced-motion: no-preference) {
+      body:not(.no-animations) .gym-cat-stage .gym-cat-body { animation: gymCatBreathe 2.6s ease-in-out infinite; }
+      body:not(.no-animations) .gym-cat-stage .gym-cat-tail { animation: gymCatTail 2.2s ease-in-out infinite alternate; }
+      body:not(.no-animations) .gym-cat-stage .gym-cat-eyes { animation: gymCatBlink 4.6s linear infinite; }
+      body:not(.no-animations) .gym-cat-stage.is-grown { animation: gymCatGrow .9s cubic-bezier(.3, 1.6, .5, 1); }
+    }
+    @keyframes gymCatBreathe { 50% { transform: scale(1.02, 1.012); } }
+    @keyframes gymCatTail { to { transform: rotate(-9deg); } }
+    @keyframes gymCatBlink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(.08); } }
+    @keyframes gymCatGrow { 0% { transform: scale(.7); } 60% { transform: scale(1.14); } 100% { transform: scale(1); } }
+    .gym-today-cat { width: 52px; flex: none; }
+    .gym-today { margin-bottom: 1.25rem; background: var(--gc); color: #fff; border-radius: 8px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .gym-today-btn { background: rgba(0, 0, 0, .28); color: #fff; font-weight: 600; font-size: .85rem; border-radius: 6px; padding: 10px 14px; flex: none; }
+    .gym-today-btn:hover { background: rgba(0, 0, 0, .42); }
+    .gym-chip { display: block; width: 100%; border-radius: 3px; padding: 1px 4px; font-size: 10px; line-height: 1.35; font-weight: 600; color: #fff; background: var(--gc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gym-chip.is-done::before { content: '✓ '; }
+    .gym-short { display: none !important; }
+    @media (max-width: 1023px) { .gym-side-plain { margin-top: 1.5rem; } }
+    @media (max-width: 767px) {
+      .gym-short { display: -webkit-box !important; }
+      .gym-long { display: none !important; }
+      .gym-chip { margin-left: -6px; width: calc(100% + 12px); padding: 1px 2px; font-size: 9.5px; text-align: center; text-overflow: clip; }
+      .gym-chip .gym-short { display: inline !important; }
+      .input-editorial.gym-auto { flex: 1 1 40%; }
+      #mobile-bottom-nav button { padding-left: 2px; padding-right: 2px; }
+      .gym-ex-row { grid-template-columns: minmax(0, 1fr) 42px 64px 26px; gap: 5px; }
+      .gym-ex-row .input-editorial { padding-left: 8px; padding-right: 4px; }
+      .gym-cell { min-height: 50px; padding: 3px; }
+      .gym-cell span { font-size: 9.5px; }
+    }
+
     #mobile-install-bar { display: none; }
     .btn-primary {
       background-color: var(--sec-coral-bg);
@@ -552,6 +645,14 @@
           <span id="nav-badge-tasks" class="text-xs text-muted tabular-nums"></span>
         </button>
 
+        <button type="button" data-nav="gym" onclick="navigateTo('gym')" class="nav-item">
+          <span class="flex items-center gap-2.5">
+            <span class="w-1.5 h-1.5 rounded-full nav-indicator opacity-0 transition-opacity"></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>
+            <span>Gym</span>
+          </span>
+        </button>
+
         <button type="button" data-nav="study" onclick="navigateTo('study')" class="nav-item">
           <span class="flex items-center gap-2.5">
             <span class="w-1.5 h-1.5 rounded-full nav-indicator opacity-0 transition-opacity"></span>
@@ -702,6 +803,7 @@
     <section id="view-today" class="view-section view-transition" aria-label="Today Workspace"></section>
     <section id="view-calendar" class="view-section view-transition hidden" aria-label="Calendar and Weekly Planning"></section>
     <section id="view-tasks" class="view-section view-transition hidden" aria-label="Task Manager"></section>
+    <section id="view-gym" class="view-section view-transition hidden" aria-label="Gym Plan"></section>
     <section id="view-study" class="view-section view-transition hidden" aria-label="Honest Focus and Study Logs"></section>
     <section id="view-insights" class="view-section view-transition hidden" aria-label="Insights and Progress"></section>
     <section id="view-settings" class="view-section view-transition hidden" aria-label="Settings and Data Backup"></section>
@@ -724,6 +826,10 @@
     <button type="button" data-mobile-nav="tasks" onclick="navigateTo('tasks')" class="flex flex-col items-center py-1 px-2 text-xs text-secondary">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="m9 12 2 2 4-4"/></svg>
       <span class="mt-0.5 text-[11px]">Tasks</span>
+    </button>
+    <button type="button" data-mobile-nav="gym" onclick="navigateTo('gym')" class="flex flex-col items-center py-1 px-2 text-xs text-secondary">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>
+      <span class="mt-0.5 text-[11px]">Gym</span>
     </button>
     <button type="button" data-mobile-nav="study" onclick="navigateTo('study')" class="flex flex-col items-center py-1 px-2 text-xs text-secondary">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/></svg>
@@ -15478,6 +15584,7 @@
         </div>
 
         <div class="py-5 border-b border-subtle">
+          ${gymTodayCardHTML(dateKey)}
           <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
             <label for="today-intention-input" class="text-xs uppercase tracking-widest text-accent font-medium shrink-0 flex items-center gap-1.5">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg>
@@ -16029,6 +16136,7 @@
                     </div>
 
                     <div class="space-y-1 mt-2 w-full">
+                      ${dayActs.filter(seg => seg.activity.gym && !seg.isContinuationFromPrevDay).slice(0, 1).map(({ activity: a }) => `<span class="gym-chip ${a.completed ? 'is-done' : ''}" style="--gc:${gymColor(a.gym.type)}">${gymLabel(a.gym.type, a.gym.name || a.title)}</span>`).join('')}
                       <div class="flex items-center gap-1 flex-wrap">
                         ${dayActs.length > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-[var(--secondary-accent)]" title="${dayActs.length} scheduled"></span>` : ''}
                         ${dayTasks.length > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)]" title="${doneTasks}/${dayTasks.length} tasks"></span>` : ''}
@@ -17124,6 +17232,8 @@
             </div>
           </section>
 
+          ${gymInsightsHTML()}
+
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <section aria-labelledby="heading-weekly-report" class="p-5 rounded-lg bg-secondary border border-subtle space-y-4">
               <div class="flex items-center justify-between border-b border-subtle pb-3">
@@ -17746,6 +17856,638 @@
         }
       });
     }
+    /* 13B. GYM PLAN — pick days and a split, and the next weeks land in the calendar.
+       Each workout is a normal scheduled activity (so calendar, search, sync and backup already know it)
+       with one extra field: gym = { planId, type, name, i, exercises:[{ n, s, r, kg, done }] }.
+       The plan lives in settings.gymPlan, and the exercises saved for each kind of day in settings.gymDays. */
+    const GYM_DAYS = {
+      push: ['Push', '#CB4C0A', ['Bench press|4|6-8', 'Incline dumbbell press|3|8-10', 'Shoulder press|3|8-10', 'Lateral raise|4|12-15', 'Triceps pushdown|3|10-12', 'Overhead triceps extension|3|10-12']],
+      pull: ['Pull', '#0369A1', ['Lat pulldown|4|8-10', 'Barbell row|3|6-8', 'Seated cable row|3|10-12', 'Face pull|3|12-15', 'Barbell curl|3|8-10', 'Hammer curl|3|10-12']],
+      legs: ['Legs', '#146e48', ['Squat|4|6-8', 'Romanian deadlift|3|8-10', 'Leg press|3|10-12', 'Leg curl|3|10-12', 'Leg extension|3|12-15', 'Calf raise|4|12-15']],
+      chestback: ['Chest & Back', '#7A4FD0', ['Bench press|4|6-8', 'Barbell row|4|6-8', 'Incline dumbbell press|3|8-10', 'Lat pulldown|3|8-10', 'Cable fly|3|12-15', 'Seated cable row|3|10-12']],
+      shoulderarm: ['Shoulders & Arms', '#AF6004', ['Shoulder press|4|6-8', 'Lateral raise|4|12-15', 'Rear delt fly|3|12-15', 'Barbell curl|3|8-10', 'Triceps pushdown|3|10-12', 'Hammer curl|3|10-12']],
+      upper: ['Upper', '#0B8278', ['Bench press|4|6-8', 'Barbell row|4|6-8', 'Shoulder press|3|8-10', 'Lat pulldown|3|8-10', 'Barbell curl|3|10-12', 'Triceps pushdown|3|10-12']],
+      lower: ['Lower', '#B4235F', ['Squat|4|6-8', 'Romanian deadlift|4|8-10', 'Leg press|3|10-12', 'Leg curl|3|10-12', 'Calf raise|4|12-15']],
+      anterior: ['Anterior', '#4F46B8', ['Bench press|4|6-8', 'Squat|4|6-8', 'Incline dumbbell press|3|8-10', 'Leg extension|3|12-15', 'Lateral raise|3|12-15', 'Barbell curl|3|10-12']],
+      posterior: ['Posterior', '#8A5210', ['Romanian deadlift|4|6-8', 'Lat pulldown|4|8-10', 'Seated cable row|3|10-12', 'Leg curl|3|10-12', 'Rear delt fly|3|12-15', 'Triceps pushdown|3|10-12']],
+      chest: ['Chest', '#CB4C0A', ['Bench press|4|6-8', 'Incline dumbbell press|4|8-10', 'Chest dip|3|8-12', 'Cable fly|3|12-15']],
+      back: ['Back', '#0369A1', ['Deadlift|3|5', 'Lat pulldown|4|8-10', 'Barbell row|3|8-10', 'Seated cable row|3|10-12', 'Face pull|3|12-15']],
+      shoulders: ['Shoulders', '#7A4FD0', ['Shoulder press|4|6-8', 'Lateral raise|4|12-15', 'Rear delt fly|4|12-15', 'Shrug|3|10-12']],
+      arms: ['Arms', '#B4235F', ['Barbell curl|4|8-10', 'Triceps pushdown|4|8-10', 'Hammer curl|3|10-12', 'Overhead triceps extension|3|10-12']],
+      full: ['Full Body', '#0B8278', ['Squat|3|6-8', 'Bench press|3|6-8', 'Barbell row|3|8-10', 'Romanian deadlift|3|8-10', 'Shoulder press|3|10-12', 'Lateral raise|3|12-15']]
+    };
+    const GYM_SPLITS = {
+      ppl: ['Push Pull Legs', ['push', 'pull', 'legs']],
+      arnold: ['Arnold Split', ['chestback', 'shoulderarm', 'legs']],
+      ul: ['Upper Lower', ['upper', 'lower']],
+      ap: ['Anterior Posterior', ['anterior', 'posterior']],
+      bro: ['Bro Split', ['chest', 'back', 'shoulders', 'arms', 'legs']],
+      full: ['Full Body', ['full']]
+    };
+    const GYM_POPULAR = {
+      1: ['full'], 2: ['ul', 'ap', 'full'], 3: ['ppl', 'full', 'arnold', 'ul'], 4: ['ul', 'ap', 'ppl', 'full'],
+      5: ['ppl+ul', 'ppl+ap', 'arnold+ul', 'bro', 'ppl'], 6: ['ppl', 'ppl+arnold', 'arnold', 'ul'], 7: ['ppl+arnold', 'ppl', 'ppl+ul+ap', 'bro']
+    };
+    // Which days to suggest, counted from the first day of the week
+    const GYM_SPREAD = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
+    // Short names for the small calendar squares on phones
+    const GYM_SHORT = { chestback: 'Chest Back', shoulderarm: 'Delts Arms', anterior: 'Ant.', posterior: 'Post.', shoulders: 'Delts' };
+    const gymLabel = (type, name) => GYM_SHORT[type] ? `<span class="gym-long">${escapeHtml(name)}</span><span class="gym-short" aria-hidden="true">${GYM_SHORT[type]}</span>` : `<span>${escapeHtml(name)}</span>`;
+    let gymDraft = null;      // the plan being built; null = show the current plan
+    let gymOpenDay = '';      // which workout's exercises are open in the builder
+    let gymEdit = null;       // { id, list }: a workout whose exercises are being changed
+    let gymMonth = '';        // month shown in Insights, 'YYYY-MM'
+    let gymViewId = '';       // workout shown big on the Gym page
+
+    const gymPlan = () => { const p = Store.data.settings.gymPlan; return p && p.id && Array.isArray(p.seq) && Array.isArray(p.days) ? p : null; };
+    const gymSessions = () => Store.data.activities.filter(a => a.gym && Array.isArray(a.gym.exercises)).sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
+    const gymOn = (dateKey) => gymSessions().filter(a => a.date === dateKey);
+    const gymColor = (type) => (GYM_DAYS[type] || [0, '#5B5F6B'])[1];
+    const gymWeekdays = () => Array.from({ length: 7 }, (_, i) => ((Store.data.settings.weekStartDay ?? 1) + i) % 7);
+    const gymDow = (dateKey) => DateUtils.fromDateKey(dateKey).getDay();
+    const gymSplitName = (key) => key.split('+').map(k => GYM_SPLITS[k][0]).join(' + ');
+    const gymDefaultExercises = (type) => (GYM_DAYS[type]?.[2] || []).map(x => { const [n, s, r] = x.split('|'); return { n, s: Number(s), r }; });
+    const gymSeqFrom = (key) => key.split('+').flatMap(k => GYM_SPLITS[k][1]).map(type => ({ type, name: GYM_DAYS[type][0] }));
+    // Did they train? Finishing the workout counts, and so does ticking any exercise
+    const gymTrained = (a) => a.completed || a.gym.exercises.some(e => e.done);
+    const gymListFor = (key) => { const own = Store.data.settings.gymDays?.[key]; return gymClone(Array.isArray(own) && own.length ? own : gymDefaultExercises(key)).map(({ n, s, r }) => ({ n, s, r })); };
+    const gymKeyOf = (d) => d.type === 'custom' ? 'custom:' + d.name : d.type;
+    const gymClone = (v) => JSON.parse(JSON.stringify(v));
+
+    // Today, or tomorrow once today's gym time has passed
+    function gymFirstDay(time) {
+      const now = new Date(), today = DateUtils.todayKey();
+      return now.getHours() * 60 + now.getMinutes() > DateUtils.timeToMinutes(time) ? DateUtils.addDays(today, 1) : today;
+    }
+    function gymNewDraft() {
+      const wk = gymWeekdays();
+      return { days: GYM_SPREAD[3].map(i => wk[i]), split: 'ppl', seq: gymSeqFrom('ppl'), mode: 'roll', time: '18:00', minutes: 75, start: gymFirstDay('18:00'), exercises: {} };
+    }
+
+    // Dates and workouts from "fromKey" on, for nDays days. startIdx only matters when the order rolls on.
+    function gymBuild(plan, fromKey, nDays, startIdx = 0) {
+      const out = [];
+      if (!plan.seq.length || !plan.days.length) return out;
+      let i = startIdx;
+      for (let k = 0; k < nDays; k++) {
+        const date = DateUtils.addDays(fromKey, k);
+        if (!plan.days.includes(gymDow(date))) continue;
+        let idx = i++;
+        if (plan.mode === 'same') { // the same weekday always has the same workout
+          const into = ((DateUtils.diffDays(plan.start, date) % 7) + 7) % 7;
+          idx = 0;
+          for (let j = 0; j < into; j++) if (plan.days.includes(gymDow(DateUtils.addDays(date, j - into)))) idx++;
+        }
+        out.push({ date, i: idx, day: plan.seq[idx % plan.seq.length] });
+      }
+      return out;
+    }
+
+    function gymActivity(plan, s) {
+      const nowIso = new Date().toISOString();
+      const [h, m] = plan.time.split(':').map(Number);
+      const end = (h * 60 + m + Number(plan.minutes)) % 1440;
+      const exercises = gymListFor(gymKeyOf(s.day));
+      const act = {
+        id: generateId('act'), title: s.day.name + ' day', date: s.date, startTime: plan.time, endTime: DateUtils.minutesToTime(end),
+        categoryId: 'cat_exercise', color: gymColor(s.day.type), description: exercises.map(e => e.n).join(', '), completed: false,
+        createdAt: nowIso, updatedAt: nowIso, gym: { planId: plan.id, type: s.day.type, name: s.day.name, i: s.i, exercises }
+      };
+      if (/day$/i.test(s.day.name)) act.title = s.day.name;
+      act.spansMidnight = isActivityCrossMidnight(act);
+      act.endDate = act.spansMidnight ? DateUtils.addDays(act.date, 1) : act.date;
+      return act;
+    }
+
+    /* ---- Builder ---- */
+    function gymDraftSet(changes) { Object.assign(gymDraft, changes); renderGymView(); }
+    function gymSetCount(n) {
+      const wk = gymWeekdays();
+      const next = { days: GYM_SPREAD[n].map(i => wk[i]) };
+      if (gymDraft.split && !GYM_POPULAR[n].includes(gymDraft.split)) { next.split = GYM_POPULAR[n][0]; next.seq = gymSeqFrom(next.split); }
+      gymDraftSet(next);
+    }
+    function gymToggleDay(d) {
+      const has = gymDraft.days.includes(d);
+      if (has && gymDraft.days.length === 1) { showToast('Keep at least one training day.'); return; }
+      gymDraftSet({ days: has ? gymDraft.days.filter(x => x !== d) : [...gymDraft.days, d] });
+    }
+    function gymPickSplit(key) { gymDraftSet({ split: key, seq: gymSeqFrom(key) }); }
+    function gymAddBlock(key) {
+      if (gymDraft.seq.length + GYM_SPLITS[key][1].length > 14) { showToast('That is long enough: 14 workouts at most.'); return; }
+      gymDraftSet({ split: '', seq: [...gymDraft.seq, ...gymSeqFrom(key)] });
+    }
+    function gymAddDay(type) {
+      if (!type || gymDraft.seq.length >= 14) return;
+      gymDraftSet({ split: '', seq: [...gymDraft.seq, { type, name: GYM_DAYS[type][0] }] });
+    }
+    function gymAddCustom(event) {
+      event.preventDefault();
+      const name = document.getElementById('gym-custom-name').value.trim().slice(0, 28);
+      if (!name || gymDraft.seq.length >= 14) return;
+      gymOpenDay = 'custom:' + name;
+      gymDraft.exercises[gymOpenDay] = gymDraft.exercises[gymOpenDay] || gymListFor(gymOpenDay);
+      gymDraftSet({ split: '', seq: [...gymDraft.seq, { type: 'custom', name }] });
+    }
+    function gymMoveSeq(i, by) {
+      const seq = [...gymDraft.seq], j = i + by;
+      if (j < 0 || j >= seq.length) return;
+      [seq[i], seq[j]] = [seq[j], seq[i]];
+      gymDraftSet({ split: '', seq });
+    }
+    function gymRemoveSeq(i) { gymDraftSet({ split: '', seq: gymDraft.seq.filter((_, k) => k !== i) }); }
+    function gymDraftExercises(key) {
+      if (!gymDraft.exercises[key]) gymDraft.exercises[key] = gymListFor(key);
+      return gymDraft.exercises[key];
+    }
+    function gymToggleOpenDay(i) { const k = gymKeyOf(gymDraft.seq[i]); gymOpenDay = gymOpenDay === k ? '' : k; renderGymView(); }
+    // The exercise list on screen: one workout's (gymEdit) or a day in the builder
+    const gymEditList = () => gymEdit ? gymEdit.list : gymDraftExercises(gymOpenDay);
+    function gymStarterList() {
+      const key = gymEdit ? gymEdit.key : gymOpenDay, list = gymDefaultExercises(key);
+      if (gymEdit) gymEdit.list = list; else gymDraft.exercises[key] = list;
+      renderGymView();
+    }
+    function gymEditExercise(i, field, value) {
+      const e = gymEditList()[i];
+      if (!e) return;
+      if (field === 's') e.s = Math.max(1, Math.min(20, Math.round(Number(value)) || 1));
+      else e[field] = value.trim().slice(0, field === 'n' ? 60 : 12);
+    }
+    function gymAddExercise() {
+      const list = gymEditList();
+      if (list.length >= 15) return;
+      list.push({ n: '', s: 3, r: '10-12' });
+      renderGymView();
+      document.getElementById(`gym-ex-${list.length - 1}`)?.focus();
+    }
+    function gymRemoveExercise(i) { gymEditList().splice(i, 1); renderGymView(); }
+
+    function gymStartBuilder() {
+      const p = gymPlan();
+      gymDraft = p ? { ...gymNewDraft(), ...gymClone(p), exercises: {}, start: gymFirstDay(p.time) } : gymNewDraft();
+      gymOpenDay = ''; gymEdit = null;
+      renderGymView();
+      window.scrollTo({ top: 0 });
+    }
+    function gymCancelBuilder() { gymDraft = null; renderGymView(); window.scrollTo({ top: 0 }); }
+
+    // The user's other time blocks that a planned workout would sit on top of
+    function gymClashes(plan, list) {
+      return list.filter(s => {
+        const a = gymActivity(plan, s), from = DateUtils.timeToMinutes(a.startTime), to = a.spansMidnight ? 1440 : DateUtils.timeToMinutes(a.endTime);
+        return getActivitiesForDate(s.date).some(seg => !seg.activity.gym && seg.segmentStartMin < to && seg.segmentEndMin > from);
+      }).length;
+    }
+
+    function gymSavePlan() {
+      const d = gymDraft;
+      if (!d || !d.seq.length || !d.days.length) return;
+      if (!/^\d{2}:\d{2}$/.test(d.time)) d.time = '18:00';
+      if (!DateUtils.isValidDateKey(d.start) || d.start < DateUtils.todayKey()) d.start = DateUtils.todayKey();
+      if (gymOn(d.start).some(a => a.completed)) d.start = DateUtils.addDays(d.start, 1); // already trained today
+      const plan = { ...gymClone(d), id: generateId('gym'), updatedAt: new Date().toISOString() };
+      const own = { ...(Store.data.settings.gymDays || {}) };
+      Object.keys(plan.exercises).forEach(k => { own[k] = plan.exercises[k].filter(e => e.n); });
+      Store.data.settings.gymDays = own;
+      delete plan.exercises;
+      // Workouts already done stay; the ones still ahead are replaced
+      const today = DateUtils.todayKey();
+      Store.data.activities = Store.data.activities.filter(a => !(a.gym && !a.completed && a.date >= today));
+      const taken = new Set(gymSessions().map(a => a.date));
+      const list = gymBuild(plan, plan.start, 28).filter(s => !taken.has(s.date));
+      list.forEach(s => Store.data.activities.push(gymActivity(plan, s)));
+      Store.data.settings.gymPlan = plan;
+      gymDraft = null; gymViewId = '';
+      Store.save();
+      updateSidebarIndicators();
+      renderGymView();
+      window.scrollTo({ top: 0 });
+      showToast(`${list.length} workouts are in your calendar.`, 'success');
+    }
+
+    function gymExtendPlan() {
+      const plan = gymPlan();
+      if (!plan) return;
+      const last = gymSessions().filter(a => a.gym.planId === plan.id).pop();
+      const today = DateUtils.todayKey();
+      let from = last ? DateUtils.addDays(last.date, 1) : today;
+      if (from < today) from = today;
+      const list = gymBuild(plan, from, 28, last ? last.gym.i + 1 : 0);
+      list.forEach(s => Store.data.activities.push(gymActivity(plan, s)));
+      Store.save();
+      renderActiveView();
+      showToast(`${list.length} more workouts added.`, 'success');
+    }
+
+    function gymConfirmRemovePlan() {
+      openConfirmModal({
+        title: 'Remove this gym plan?',
+        message: 'The workouts still ahead leave your calendar. Workouts you finished stay.',
+        confirmLabel: 'Remove plan', danger: true,
+        onConfirm: () => {
+          const today = DateUtils.todayKey();
+          Store.data.activities = Store.data.activities.filter(a => !(a.gym && !a.completed && a.date >= today));
+          Store.data.settings.gymPlan = null;
+          Store.save(); renderActiveView(); updateSidebarIndicators();
+          showToast('Gym plan removed.');
+        }
+      });
+    }
+
+    /* ---- A workout ---- */
+    function gymTouch(act) { act.updatedAt = new Date().toISOString(); Store.save(); }
+    function gymTick(id, i) {
+      const act = Store.data.activities.find(a => a.id === id), e = act?.gym?.exercises[i];
+      if (!e) return;
+      const before = gymStreak().now;
+      e.done = !e.done;
+      act.completed = act.gym.exercises.every(x => x.done);
+      gymTouch(act); renderActiveView();
+      gymDoneToast(act, before);
+    }
+    function gymSetKg(id, i, value) {
+      const act = Store.data.activities.find(a => a.id === id), e = act?.gym?.exercises[i];
+      if (!e) return;
+      const kg = Number(value);
+      if (value !== '' && kg >= 0 && kg <= 999) e.kg = Math.round(kg * 100) / 100; else delete e.kg;
+      gymTouch(act);
+    }
+    function gymFinish(id) {
+      const act = Store.data.activities.find(a => a.id === id);
+      if (!act) return;
+      const before = gymStreak().now;
+      act.completed = !act.completed;
+      act.gym.exercises.forEach(e => { e.done = act.completed; });
+      gymTouch(act); renderActiveView();
+      gymDoneToast(act, before);
+    }
+    // What this exercise was done with the last time
+    function gymLastKg(name, beforeDate) {
+      const done = gymSessions().filter(a => a.date < beforeDate);
+      for (let k = done.length - 1; k >= 0; k--) {
+        const e = done[k].gym.exercises.find(x => x.n === name && Number(x.kg) > 0);
+        if (e) return e.kg;
+      }
+      return null;
+    }
+    // "I can't go": this workout takes the next gym day, and every one after it moves along
+    function gymPushOn(id) {
+      const plan = gymPlan(), act = Store.data.activities.find(a => a.id === id);
+      if (!act) return;
+      const rest = gymSessions().filter(a => !a.completed && a.gym.planId === act.gym.planId && a.date >= act.date);
+      const days = plan?.days || [gymDow(act.date)];
+      const slots = rest.map(a => a.date);
+      let next = DateUtils.addDays(slots[slots.length - 1], 1);
+      while (!days.includes(gymDow(next))) next = DateUtils.addDays(next, 1);
+      slots.push(next);
+      const nowIso = new Date().toISOString();
+      rest.forEach((a, k) => { a.date = slots[k + 1]; a.endDate = a.spansMidnight ? DateUtils.addDays(a.date, 1) : a.date; a.updatedAt = nowIso; });
+      Store.save(); renderActiveView(); updateSidebarIndicators();
+      showToast(`${act.title} moved to ${DateUtils.formatWeekdayShort(slots[1])}. The rest moved along with it.`, 'success');
+    }
+    // Change the exercises of one workout, then keep them for that day only or for every day of its kind
+    function gymStartEdit(id) {
+      const a = Store.data.activities.find(x => x.id === id);
+      if (!a) return;
+      gymViewId = id;
+      gymEdit = { id, key: gymKeyOf(a.gym), list: a.gym.exercises.map(({ n, s, r }) => ({ n, s, r })) };
+      renderGymView();
+    }
+    function gymCancelEdit() { gymEdit = null; renderGymView(); }
+    function gymApplyList(act, list) { // weights and ticks stay on the exercises that stay
+      act.gym.exercises = list.map(e => { const was = act.gym.exercises.find(x => x.n === e.n); return { ...gymClone(e), ...(was?.kg !== undefined ? { kg: was.kg } : {}), ...(was?.done ? { done: true } : {}) }; });
+      act.description = list.map(e => e.n).join(', ');
+      act.updatedAt = new Date().toISOString();
+    }
+    function gymSaveEdit(everyDay) {
+      const act = Store.data.activities.find(a => a.id === gymEdit?.id);
+      if (!act) { gymCancelEdit(); return; }
+      const list = gymEdit.list.filter(e => e.n), key = gymEdit.key, today = DateUtils.todayKey();
+      if (!list.length) { showToast('Add at least one exercise first.'); return; }
+      gymApplyList(act, list);
+      let n = 1;
+      if (everyDay) {
+        Store.data.settings.gymDays = { ...(Store.data.settings.gymDays || {}), [key]: gymClone(list) };
+        gymSessions().forEach(a => { if (a.id !== act.id && !a.completed && a.date >= today && gymKeyOf(a.gym) === key) { gymApplyList(a, list); n++; } });
+      }
+      gymEdit = null;
+      Store.save(); renderActiveView();
+      showToast(everyDay ? `Saved. All your ${act.gym.name} days ahead use this list.` : 'Saved for this day only.', 'success');
+    }
+    function gymShow(id) { gymEdit = null; gymViewId = id; renderGymView(); document.getElementById('gym-workout')?.scrollIntoView({ block: 'nearest' }); }
+
+    /* ---- Page ---- */
+    const gymWhen = (dateKey) => { const d = DateUtils.diffDays(DateUtils.todayKey(), dateKey); return d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : d === -1 ? 'Yesterday' : `${DateUtils.formatWeekdayShort(dateKey)}, ${DateUtils.formatShortDate(dateKey)}`; };
+
+    function gymWeeksHTML(fromKey, weeks, cellFor) {
+      const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const first = DateUtils.getWeekStartKey(fromKey, Store.data.settings.weekStartDay ?? 1);
+      return `<div class="gym-grid">${gymWeekdays().map(d => `<div class="gym-dow">${names[d]}</div>`).join('')}${Array.from({ length: weeks * 7 }, (_, k) => cellFor(DateUtils.addDays(first, k))).join('')}</div>`;
+    }
+
+    function renderGymView() {
+      const box = document.getElementById('view-gym');
+      if (!box) return;
+      const keep = document.activeElement?.getAttribute?.('data-gk');
+      box.innerHTML = gymDraft || !gymPlan() ? gymBuilderHTML() : gymPlanHTML();
+      if (keep) box.querySelector(`[data-gk="${CSS.escape(keep)}"]`)?.focus({ preventScroll: true });
+    }
+
+    function gymRowsHTML(list, key) {
+      return `
+        <div class="gym-ex-row text-[11px] text-muted"><span>Exercise</span><span>Sets</span><span>Reps</span><span></span></div>
+        ${list.map((e, k) => `<div class="gym-ex-row">
+          <input id="gym-ex-${k}" value="${escapeHtml(e.n)}" oninput="gymEditExercise(${k},'n',this.value)" maxlength="60" placeholder="Exercise name" aria-label="Exercise ${k + 1}" class="input-editorial text-sm" />
+          <input type="number" inputmode="numeric" min="1" max="20" value="${Number(e.s) || 3}" oninput="gymEditExercise(${k},'s',this.value)" aria-label="Sets" class="input-editorial text-sm" />
+          <input value="${escapeHtml(e.r)}" oninput="gymEditExercise(${k},'r',this.value)" maxlength="12" aria-label="Reps" class="input-editorial text-sm" />
+          <button type="button" onclick="gymRemoveExercise(${k})" aria-label="Remove ${escapeHtml(e.n || 'exercise')}" class="gym-x">&times;</button></div>`).join('')}
+        <div class="flex flex-wrap gap-2"><button type="button" onclick="gymAddExercise()" class="btn-secondary text-xs">+ Add exercise</button>${GYM_DAYS[key] ? '<button type="button" onclick="gymStarterList()" class="btn-ghost text-xs">Use the starter list</button>' : ''}</div>`;
+    }
+
+    function gymBuilderHTML() {
+      if (!gymDraft) gymDraft = gymNewDraft();
+      const d = gymDraft, names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], n = d.days.length, tf = Store.data.settings.timeFormat;
+      const list = gymBuild(d, d.start, 28), byDate = new Map(list.map(s => [s.date, s]));
+      const end = DateUtils.addDays(d.start, 27);
+      const weeks = Math.ceil((DateUtils.diffDays(DateUtils.getWeekStartKey(d.start, Store.data.settings.weekStartDay ?? 1), end) + 1) / 7);
+      const uneven = d.seq.length > 0 && n % d.seq.length !== 0;
+      const clashes = list.length ? gymClashes({ ...d, id: '' }, list) : 0;
+      const uniq = [...new Set(d.seq.map(gymKeyOf))];
+      const open = uniq.includes(gymOpenDay) ? gymOpenDay : '';
+      const step = (no, title, body) => `<section class="py-5 border-b border-subtle"><h2 class="font-serif-editorial text-xl text-primary mb-3">${title}</h2>${body}</section>`;
+      return `
+        <header class="pb-6 border-b border-subtle">
+          <h1 class="font-serif-editorial text-3xl sm:text-4xl text-primary">${gymPlan() ? 'Change your gym plan' : 'Plan your gym month'}</h1>
+          <p class="text-sm text-secondary mt-1">Choose your days and your split. The next four weeks go straight into your calendar.</p>
+        </header>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gym-cols">
+          <div class="gym-half min-w-0">
+            ${step(1, 'How many days a week do you train?', `
+              <div class="gym-count">${[1, 2, 3, 4, 5, 6, 7].map(k => `<button type="button" data-gk="n${k}" onclick="gymSetCount(${k})" aria-pressed="${k === n}" class="gym-pick">${k}</button>`).join('')}</div>
+              <p class="text-xs text-secondary mt-3 mb-2">Which days? Tap to change them.</p>
+              <div class="gym-count">${gymWeekdays().map(k => `<button type="button" data-gk="d${k}" onclick="gymToggleDay(${k})" aria-pressed="${d.days.includes(k)}" class="gym-pick gym-pick-day">${names[k]}</button>`).join('')}</div>
+              ${n === 7 ? '<p class="text-xs text-secondary mt-3">Seven days leaves no rest day. Taking one off a week helps you recover.</p>' : ''}`)}
+
+            ${step(2, 'What do you train?', `
+              <p class="text-xs text-secondary mb-2">Common for ${n} ${n === 1 ? 'day' : 'days'}</p>
+              <div class="flex flex-wrap gap-2">${GYM_POPULAR[n].map(k => `<button type="button" data-gk="s${k}" onclick="gymPickSplit('${k}')" aria-pressed="${d.split === k}" class="gym-pick gym-pick-wide">${gymSplitName(k)}</button>`).join('')}</div>
+              <p class="text-xs text-secondary mt-5 mb-2">Your order</p>
+              ${d.seq.length ? `<ol class="gym-seq">${d.seq.map((x, i) => `
+                <li style="--gc:${gymColor(x.type)}">
+                  <span class="gym-seq-no">${i + 1}</span><span class="flex-1 min-w-0 truncate">${escapeHtml(x.name)}</span>
+                  <button type="button" data-gk="u${i}" onclick="gymMoveSeq(${i},-1)" ${i === 0 ? 'disabled' : ''} aria-label="Move ${escapeHtml(x.name)} up">&uarr;</button>
+                  <button type="button" data-gk="w${i}" onclick="gymMoveSeq(${i},1)" ${i === d.seq.length - 1 ? 'disabled' : ''} aria-label="Move ${escapeHtml(x.name)} down">&darr;</button>
+                  <button type="button" data-gk="x${i}" onclick="gymRemoveSeq(${i})" aria-label="Remove ${escapeHtml(x.name)}">&times;</button>
+                </li>`).join('')}</ol>` : '<p class="text-sm text-secondary p-3 rounded-md border border-dashed border-strong">Add a split or a single day below.</p>'}
+              <div class="flex flex-wrap items-center gap-2 mt-3">
+                <select data-gk="addsplit" onchange="if(this.value) gymAddBlock(this.value)" aria-label="Add a split" class="input-editorial text-sm gym-auto"><option value="">+ Add a split</option>${Object.keys(GYM_SPLITS).map(k => `<option value="${k}">${GYM_SPLITS[k][0]}</option>`).join('')}</select>
+                <select data-gk="addday" onchange="gymAddDay(this.value)" aria-label="Add one day" class="input-editorial text-sm gym-auto"><option value="">+ Add one day</option>${Object.keys(GYM_DAYS).map(k => `<option value="${k}">${GYM_DAYS[k][0]}</option>`).join('')}</select>
+                <form onsubmit="gymAddCustom(event)" class="gym-own"><input id="gym-custom-name" data-gk="custom" maxlength="28" placeholder="Your own, e.g. Cardio" aria-label="Name of your own day" class="input-editorial text-sm flex-1 min-w-0" /><button type="submit" class="btn-secondary shrink-0">Add</button></form>
+              </div>
+              ${uneven ? `
+                <div class="mt-3 p-3 rounded-md bg-secondary border border-subtle">
+                  <p class="text-sm text-primary">${d.seq.length} ${d.seq.length === 1 ? 'workout' : 'workouts'} over ${n} training ${n === 1 ? 'day' : 'days'}. What happens each new week?</p>
+                  <div class="flex flex-wrap gap-2 mt-2">
+                    <button type="button" data-gk="roll" onclick="gymDraftSet({mode:'roll'})" aria-pressed="${d.mode !== 'same'}" class="gym-pick gym-pick-wide">Carry on where I stopped</button>
+                    <button type="button" data-gk="same" onclick="gymDraftSet({mode:'same'})" aria-pressed="${d.mode === 'same'}" class="gym-pick gym-pick-wide">Same workout, same weekday</button>
+                  </div>
+                  ${d.mode === 'same' && d.seq.length > n ? `<p class="text-xs text-danger mt-2">With this choice the last ${d.seq.length - n} never ${d.seq.length - n === 1 ? 'gets' : 'get'} a day.</p>` : ''}
+                </div>` : ''}`)}
+
+            ${step(3, 'Exercises', `
+              <p class="text-xs text-secondary mb-3">Set each day up once. Every Push day uses your Push list, every Pull day your Pull list, and so on.</p>
+              <div class="space-y-2">${uniq.map(key => { const i = d.seq.findIndex(x => gymKeyOf(x) === key), x = d.seq[i], ex = d.exercises[key] || gymListFor(key), on = key === open; return `
+                <div class="gym-ex-card" style="--gc:${gymColor(x.type)}">
+                  <button type="button" data-gk="o${escapeHtml(key)}" onclick="gymToggleOpenDay(${i})" aria-expanded="${on}" class="gym-ex-head"><span class="font-semibold text-primary">${escapeHtml(x.name)}</span><span class="text-xs text-secondary truncate flex-1 text-left">${ex.length ? escapeHtml(ex.map(e => e.n).filter(Boolean).join(', ')) : 'No exercises yet'}</span><span class="text-xs text-accent font-medium shrink-0">${on ? 'Close' : 'Edit'}</span></button>
+                  ${on ? `<div class="px-3 pb-3 space-y-2">
+                    ${gymRowsHTML(ex, key)}
+                  </div>` : ''}
+                </div>`; }).join('')}</div>`)}
+
+            ${step(4, 'When?', `
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div><label for="gym-start" class="block text-xs text-secondary mb-1">First day</label><input id="gym-start" data-gk="start" type="date" min="${DateUtils.todayKey()}" value="${d.start}" onchange="if(DateUtils.isValidDateKey(this.value)) gymDraftSet({start:this.value})" class="input-editorial text-sm" /></div>
+                <div><label for="gym-time" class="block text-xs text-secondary mb-1">Start time</label><input id="gym-time" data-gk="time" type="time" value="${d.time}" onchange="if(this.value) gymDraftSet({time:this.value})" class="input-editorial text-sm" /></div>
+                <div><label for="gym-len" class="block text-xs text-secondary mb-1">How long</label><select id="gym-len" data-gk="len" onchange="gymDraftSet({minutes:Number(this.value)})" class="input-editorial text-sm">${[30, 45, 60, 75, 90, 105, 120, 150].map(m => `<option value="${m}" ${m === Number(d.minutes) ? 'selected' : ''}>${DateUtils.formatMinutes(m)}</option>`).join('')}</select></div>
+              </div>`)}
+          </div>
+
+          <div class="gym-half min-w-0">
+            <div class="gym-side p-3 sm:p-5 rounded-lg bg-secondary border border-subtle">
+              <h2 class="font-serif-editorial text-xl text-primary">Your next four weeks</h2>
+              <p class="text-xs text-secondary mt-0.5 mb-3">${list.length} workouts at ${DateUtils.formatTimeDisplay(d.time, tf)}, ${DateUtils.formatShortDate(d.start)} to ${DateUtils.formatShortDate(end)}</p>
+              ${gymWeeksHTML(d.start, weeks, k => { const s = byDate.get(k), out = k < d.start || k > end; return `<div class="gym-cell ${out ? 'is-out' : ''}" ${s ? `style="--gc:${gymColor(s.day.type)}"` : ''}><b>${Number(k.slice(8))}</b>${s ? `${gymLabel(s.day.type, s.day.name)}` : ''}</div>`; })}
+              ${clashes ? `<p class="text-xs text-secondary mt-3">${clashes} of these ${clashes === 1 ? 'overlaps' : 'overlap'} something already in your schedule. Another start time may fit better.</p>` : ''}
+              <div class="flex flex-wrap items-center gap-2 mt-3">
+                <button type="button" onclick="gymSavePlan()" ${d.seq.length ? '' : 'disabled'} class="btn-primary gym-save justify-center flex-1">Put it in my calendar</button>
+                ${gymPlan() ? '<button type="button" onclick="gymCancelBuilder()" class="btn-ghost">Cancel</button>' : ''}
+              </div>
+              ${gymPlan() ? '<p class="text-xs text-secondary mt-2">This replaces the workouts still ahead. Finished ones stay.</p>' : ''}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function gymEditHTML(act) {
+      return `
+        <section id="gym-workout" class="gym-workout" style="--gc:${gymColor(act.gym.type)}">
+          <div class="gym-workout-head"><div class="min-w-0"><p class="text-sm">${gymWhen(act.date)}</p><h2 class="font-serif-editorial text-3xl sm:text-4xl truncate">Edit ${escapeHtml(act.gym.name)}</h2></div></div>
+          <div class="p-4 space-y-2">${gymRowsHTML(gymEdit.list, gymEdit.key)}</div>
+          <div class="flex flex-wrap gap-2 p-4 border-t border-subtle">
+            <button type="button" onclick="gymSaveEdit(true)" class="btn-primary">Save for every ${escapeHtml(act.gym.name)} day</button>
+            <button type="button" onclick="gymSaveEdit(false)" class="btn-secondary">Only this day</button>
+            <button type="button" onclick="gymCancelEdit()" class="btn-ghost">Cancel</button>
+          </div>
+        </section>`;
+    }
+
+    function gymWorkoutHTML(act) {
+      if (gymEdit?.id === act.id) return gymEditHTML(act);
+      const tf = Store.data.settings.timeFormat, ex = act.gym.exercises, left = ex.filter(e => !e.done).length;
+      return `
+        <section id="gym-workout" class="gym-workout" style="--gc:${gymColor(act.gym.type)}">
+          <div class="gym-workout-head">
+            <div class="min-w-0"><p class="text-sm">${gymWhen(act.date)}, ${DateUtils.formatTimeDisplay(act.startTime, tf)}</p><h2 class="font-serif-editorial text-3xl sm:text-4xl truncate">${escapeHtml(act.gym.name)}</h2></div>
+            <p class="text-sm tabular-nums shrink-0">${act.completed ? 'Done' : ex.length ? `${ex.length - left} of ${ex.length}` : ''}</p>
+          </div>
+          ${ex.length ? `<ul>${ex.map((e, i) => { const last = gymLastKg(e.n, act.date); return `
+            <li class="gym-line ${e.done ? 'is-done' : ''}">
+              <label class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer"><input type="checkbox" data-gk="t${i}" class="honest-check shrink-0" ${e.done ? 'checked' : ''} onchange="gymTick('${act.id}',${i})" /><span class="min-w-0"><span class="gym-line-name">${escapeHtml(e.n)}</span><span class="block text-xs text-secondary tabular-nums">${Number(e.s) || 1} sets of ${escapeHtml(e.r)}${last ? `, last time ${last} kg` : ''}</span></span></label>
+              <span class="flex items-center gap-1 shrink-0 text-xs text-secondary"><input type="number" inputmode="decimal" min="0" max="999" step="0.5" value="${e.kg ?? ''}" placeholder="${last ?? ''}" onchange="gymSetKg('${act.id}',${i},this.value)" aria-label="Weight for ${escapeHtml(e.n)} in kg" class="input-editorial text-sm gym-kg" />kg</span>
+            </li>`; }).join('')}</ul>` : '<p class="p-4 text-sm text-secondary">No exercises here yet.</p>'}
+          <div class="flex flex-wrap gap-2 p-4">
+            <button type="button" onclick="gymFinish('${act.id}')" class="${act.completed ? 'btn-secondary' : 'btn-primary'}">${act.completed ? 'Not done yet' : 'Finish workout'}</button>
+            <button type="button" onclick="gymStartEdit('${act.id}')" class="btn-secondary">Edit exercises</button>
+            ${!act.completed ? `<button type="button" onclick="gymPushOn('${act.id}')" class="btn-secondary">Can’t go, move it on</button>` : ''}
+          </div>
+        </section>`;
+    }
+
+    function gymPlanHTML() {
+      const plan = gymPlan(), all = gymSessions(), today = DateUtils.todayKey();
+      const todays = all.filter(a => a.date === today), next = all.find(a => a.date > today && !a.completed);
+      const missed = all.filter(a => a.gym.planId === plan.id && !a.completed && a.date < today).pop();
+      const shown = all.find(a => a.id === gymViewId) || todays[0] || next || null;
+      const wk = DateUtils.getWeekDateKeys(today, Store.data.settings.weekStartDay ?? 1);
+      const week = all.filter(a => a.date >= wk[0] && a.date <= wk[6]), doneAll = all.filter(gymTrained).length;
+      const last = all[all.length - 1], firstWeek = DateUtils.getWeekStartKey(today, Store.data.settings.weekStartDay ?? 1);
+      const weeks = Math.max(4, Math.min(9, last && last.date >= today ? Math.ceil((DateUtils.diffDays(firstWeek, last.date) + 1) / 7) : 4));
+      const ahead = all.filter(a => a.date >= today && !a.completed).length;
+      const planName = plan.split ? gymSplitName(plan.split) : plan.seq.map(x => x.name).join(', ');
+      return `
+        <header class="pb-6 border-b border-subtle flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div class="min-w-0"><h1 class="font-serif-editorial text-3xl sm:text-4xl text-primary">Gym</h1><p class="text-sm text-secondary mt-1">${escapeHtml(planName)}, ${plan.days.length} ${plan.days.length === 1 ? 'day' : 'days'} a week</p></div>
+          <div class="flex flex-wrap items-center gap-2"><button type="button" onclick="gymStartBuilder()" class="btn-secondary">Change plan</button><button type="button" onclick="gymConfirmRemovePlan()" class="btn-ghost text-danger">Remove</button></div>
+        </header>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-6">
+          <div class="gym-half min-w-0 space-y-4">
+            ${!todays.length ? `<p class="text-sm text-primary p-3 rounded-md bg-secondary border border-subtle">Rest day today.${next ? ` Next is <strong>${escapeHtml(next.gym.name)}</strong>, ${gymWhen(next.date).replace('Tomorrow', 'tomorrow')}.` : ''}</p>` : ''}
+            ${missed && !todays.some(a => a.completed) && DateUtils.diffDays(missed.date, today) <= 7 ? `<div class="text-sm p-3 rounded-md bg-secondary border border-subtle flex flex-wrap items-center justify-between gap-2"><span class="text-primary">${escapeHtml(missed.gym.name)} on ${gymWhen(missed.date).replace('Yesterday', 'yesterday')} was not ticked off.</span><button type="button" onclick="gymShow('${missed.id}')" class="text-accent hover:underline font-medium">Open it</button></div>` : ''}
+            ${shown ? gymWorkoutHTML(shown) : `<div class="p-5 rounded-lg bg-secondary border border-subtle"><p class="text-sm text-primary">Your four weeks are finished.</p><button type="button" onclick="gymExtendPlan()" class="btn-primary mt-3">Add four more weeks</button></div>`}
+          </div>
+          <div class="gym-half min-w-0 space-y-4">
+            ${gymCatHTML()}
+            <div class="flex items-end justify-between gap-3"><h2 class="font-serif-editorial text-xl text-primary">Coming weeks</h2><p class="text-xs text-secondary tabular-nums">This week ${week.filter(gymTrained).length} of ${week.length}. All time ${doneAll}.</p></div>
+            ${gymWeeksHTML(today, weeks, k => { const a = all.filter(x => x.date === k).pop(); return a
+              ? `<button type="button" data-gk="c${k}" onclick="gymShow('${a.id}')" aria-label="${escapeHtml(a.gym.name)}, ${DateUtils.formatFullDate(k)}${a.completed ? ', done' : ''}" class="gym-cell ${k === today ? 'is-today' : ''} ${a.completed ? 'is-done' : k < today ? 'is-out' : ''} ${shown?.id === a.id ? 'is-open' : ''}" style="--gc:${gymColor(a.gym.type)}"><b>${Number(k.slice(8))}</b>${gymLabel(a.gym.type, a.gym.name)}</button>`
+              : `<div class="gym-cell ${k === today ? 'is-today' : ''} ${k < today ? 'is-out' : ''}"><b>${Number(k.slice(8))}</b></div>`; })}
+            ${shown ? `<button type="button" onclick="gymExtendPlan()" class="btn-secondary">Add four more weeks</button><p class="text-xs text-secondary">${ahead} ${ahead === 1 ? 'workout' : 'workouts'} ahead${last ? `, up to ${DateUtils.formatShortDate(last.date)}` : ''}. They are also in your calendar.</p>` : ''}
+          </div>
+        </div>`;
+    }
+
+    /* ---- The gym cat: stands up straight and gains muscle with every planned workout kept in a row ---- */
+    const GYM_CAT = [[0, 'Noodle arms'], [3, 'Warmed up'], [8, 'Toned'], [16, 'Solid'], [30, 'Beast'], [50, 'Absolute unit']];
+    function gymStreak() {
+      const today = DateUtils.todayKey(), days = new Map();
+      gymSessions().forEach(a => { if (a.date <= today) days.set(a.date, days.get(a.date) || gymTrained(a)); });
+      let now = 0, best = 0;
+      [...days.keys()].sort().forEach(k => { if (days.get(k)) best = Math.max(best, ++now); else if (k < today) now = 0; }); // today can still be done
+      return { now, best };
+    }
+    const gymCatLevel = (n) => GYM_CAT.reduce((l, c, i) => n >= c[0] ? i : l, 0);
+
+    function gymCatSVG(lv) {
+      const m = lv / 5, mix = (a, b) => +(a + (b - a) * m).toFixed(1), flex = lv >= 3;
+      const F = '#8C93A8', D = '#5F667C', L = '#D9DDE8', K = '#1B1A2B', st = `stroke="${K}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
+      const sw = mix(23, 60), sy = 122, lat = mix(20, 55), ww = mix(18, 32), hw = mix(21, 34), nk = mix(9, 27);
+      const el = (x, y, rx, ry, r = 0, f = F) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${st} transform="rotate(${r} ${x} ${y})" />`;
+      const line = (d, w = 3, o = 1) => `<path d="${d}" fill="none" stroke="${K}" stroke-width="${w}" stroke-linecap="round" opacity="${o}" />`;
+      // one side is drawn on the right, then mirrored
+      const leg = () => { const x = mix(11, 20); return el(120 + x, 226, mix(9, 21), 27, -4) + el(120 + x + mix(1, 5), 256, mix(7, 14), 18) + el(120 + x + 5, 275, mix(13, 17), 7.5, 0, L); };
+      const arm = () => {
+        const d = mix(8, 23), up = mix(6.5, 18), fo = mix(5.5, 15), x = 120 + sw;
+        if (!flex) return el(x + mix(3, 6), sy + 24, up, 22, -8) + el(x + mix(8, 14), sy + 56, fo, 21, -5) + el(x + mix(10, 16), sy + 78, mix(8, 12), 8, 0, L) + el(x, sy + 3, d, d);
+        const ex = x + 44; // elbow out, fist up
+        return el(ex + 3, sy - 24, fo, 30, 7) + el(ex + 1, sy - 57, 15, 13, 0, L) + line(`M${ex - 5} ${sy - 62}v7M${ex + 2} ${sy - 63}v7`, 2.5) + el(x + 25, sy + 4, 30, up - 1, 0) + el(x + 25, sy - 8, mix(8, 21), mix(4, 17)) + el(x + 1, sy + 2, d, d) + (lv > 3 ? line(`M${x + 15} ${sy - 13}q9 -8 19 -2`, 2.5) : '') + line(`M${x - 3} ${sy - 9}q9 1 11 12`, 2.5, .8);
+      };
+      const both = (fn) => { const s = fn(); return `<g>${s}</g><g transform="translate(240 0) scale(-1 1)">${s}</g>`; };
+      const torso = `M${120 - nk} 98C${120 - nk - 4} 108 ${120 - sw + 6} 108 ${120 - sw} ${sy}C${120 - lat - 4} 146 ${120 - ww - 4} 172 ${120 - ww} 192L${120 - hw} 212H${120 + hw}L${120 + ww} 192C${120 + ww + 4} 172 ${120 + lat + 4} 146 ${120 + sw} ${sy}C${120 + sw - 6} 108 ${120 + nk + 4} 108 ${120 + nk} 98Z`;
+      const pec = mix(0, 38), abs = lv < 2 ? '' : `<g opacity="${mix(.2, 1)}">${line('M120 152V196', 2.6)}${line(`M${120 - mix(8, 17)} 166q${mix(8, 17)} 5 ${mix(16, 34)} 0M${120 - mix(8, 16)} 180q${mix(8, 16)} 5 ${mix(16, 32)} 0`, 2.6)}</g>`;
+      const chest = lv < 1 ? '' : `${line(`M120 122V148`, 2.6)}${line(`M${120 - pec} 138Q${120 - pec / 2} ${mix(144, 160)} 120 148Q${120 + pec / 2} ${mix(144, 160)} ${120 + pec} 138`, mix(2, 4))}`;
+      const stripe = `<g fill="none" stroke="${D}" stroke-width="5" stroke-linecap="round"><path d="M${120 - lat + mix(4, 13)} 156l${mix(5, 9)} 4M${120 - ww} 176l${mix(4, 7)} 3M${120 + lat - mix(4, 13)} 156l-${mix(5, 9)} 4M${120 + ww} 176l-${mix(4, 7)} 3" /></g>`;
+      const shorts = `<path d="M${120 - ww - 3} 192H${120 + ww + 3}L${120 + hw + mix(4, 11)} 226Q${120 + hw / 2 + 5} 232 ${122} 224L120 214L118 224Q${120 - hw / 2 - 5} 232 ${120 - hw - mix(4, 11)} 226Z" fill="#EA580C" ${st} />`;
+      const belt = lv < 4 ? `<path d="M${120 - ww - 2} 199H${120 + ww + 2}" stroke="#fff" stroke-width="3" opacity=".8" />` : `<rect x="${120 - ww - 5}" y="184" width="${ww * 2 + 10}" height="18" rx="4" fill="#6B3F1D" ${st} /><rect x="108" y="181" width="24" height="24" rx="4" fill="#F2C14E" ${st} />`;
+      const brow = lv === 0 ? line('M94 55l11 -4M146 55l-11 -4', 3) : lv >= 3 ? line('M93 51l15 6M147 51l-15 6', 4) : '';
+      const mouth = lv === 0 ? line('M113 84q7 -6 14 0', 2.8) : lv >= 4 ? `${line('M106 80q8 9 14 2q6 8 16 -3', 2.8)}` : line('M110 80q5 6 10 1q5 5 10 -1', 2.8);
+      const head = `<g transform="translate(120 98) scale(${mix(1.06, .9)}) translate(-120 -98)">
+        <path d="M82 52L80 16L106 34ZM158 52L160 16L134 34Z" fill="${F}" ${st} /><path d="M87 42L86 26L98 35ZM153 42L154 26L142 35Z" fill="#F0A9A0" />
+        <ellipse cx="120" cy="64" rx="43" ry="36" fill="${F}" ${st} />
+        <ellipse cx="120" cy="80" rx="21" ry="14" fill="${L}" />
+        <path d="M78 47Q120 27 162 47L162 57Q120 38 78 57Z" fill="#EA580C" ${st} />
+        <g class="gym-cat-eyes"><ellipse cx="102" cy="66" rx="5.5" ry="7" fill="${K}" /><ellipse cx="138" cy="66" rx="5.5" ry="7" fill="${K}" /><circle cx="104" cy="63" r="2" fill="#fff" /><circle cx="140" cy="63" r="2" fill="#fff" /></g>
+        ${brow}<path d="M115 74h10l-5 5Z" fill="#E88A80" stroke="${K}" stroke-width="2" stroke-linejoin="round" />${mouth}
+        ${line('M80 74l-15 -3M80 81l-15 3M160 74l15 -3M160 81l15 3', 2, .7)}</g>`;
+      const medal = lv < 5 ? '' : `<path d="M100 104L120 140L140 104" fill="none" stroke="#2563EB" stroke-width="7" stroke-linejoin="round" /><circle cx="120" cy="146" r="13" fill="#F2C14E" ${st} /><path d="M120 138l2.600 5.300l5.800 .8l-4.200 4.100l1 5.800l-5.200 -2.700l-5.200 2.700l1 -5.800l-4.200 -4.100l5.800 -.8Z" fill="#fff" />`;
+      return `<svg viewBox="-8 4 256 284" class="gym-cat" aria-hidden="true">
+        <ellipse cx="120" cy="280" rx="${mix(38, 62)}" ry="6" fill="#000" opacity=".22" />
+        <g class="gym-cat-tail"><path d="M${120 + hw - 6} 214C${190} 226 ${206} 206 ${196} 184" fill="none" stroke="${K}" stroke-width="${mix(14, 18)}" stroke-linecap="round" /><path d="M${120 + hw - 6} 214C190 226 206 206 196 184" fill="none" stroke="${F}" stroke-width="${mix(7, 11)}" stroke-linecap="round" /></g>
+        ${both(leg)}
+        <g class="gym-cat-body">${flex ? '' : both(arm)}<path d="${torso}" fill="${F}" ${st} />${stripe}${chest}${abs}${flex ? both(arm) : ''}${medal}${head}</g>
+        ${shorts}${belt}</svg>`;
+    }
+
+    function gymCatHTML() {
+      const { now, best } = gymStreak(), lv = gymCatLevel(now), next = GYM_CAT[lv + 1], from = GYM_CAT[lv][0];
+      const left = next ? next[0] - now : 0, pct = next ? Math.round((now - from) / (next[0] - from) * 100) : 100, top = gymCatLevel(best);
+      return `
+        <section class="gym-cat-card" aria-label="Workout streak">
+          <div class="gym-cat-stage">${gymCatSVG(lv)}</div>
+          <div class="min-w-0">
+            <p class="text-primary"><span class="font-serif-editorial gym-big tabular-nums">${now}</span> ${now === 1 ? 'workout' : 'workouts'} in a row</p>
+            <p class="font-semibold text-primary mt-1">${GYM_CAT[lv][1]}</p>
+            <div class="gym-cat-track"><span style="width:${pct}%"></span></div>
+            <p class="text-xs text-secondary">${next ? `${left} more and your cat gets bigger.` : 'As big as a cat can get. Keep it that way.'}${best > now ? ` Your best is ${best}.` : ''}</p>
+          </div>
+          <ol class="gym-cat-row">${GYM_CAT.map((c, i) => `<li class="${i > top ? 'is-locked' : ''} ${i === lv ? 'is-now' : ''}">${gymCatSVG(i)}<span>${c[0]}</span><span class="sr-only"> workouts in a row: ${c[1]}${i > top ? ', not reached yet' : ''}</span></li>`).join('')}</ol>
+          <p class="text-xs text-secondary gym-cat-note">Rest days never break your streak. Missing a planned workout does, moving it does not.</p>
+        </section>`;
+    }
+    // After a workout is ticked off: did the cat just grow?
+    function gymDoneToast(act, before) {
+      const now = gymStreak().now;
+      if (gymCatLevel(now) > gymCatLevel(before)) {
+        showToast(`${now} in a row. Your cat grew: ${GYM_CAT[gymCatLevel(now)][1]}!`, 'success');
+        document.querySelector('.gym-cat-stage')?.classList.add('is-grown');
+      } else if (act.completed) showToast(`${act.title} done. Well earned.`, 'success');
+    }
+
+    // The strip on the Today page
+    function gymTodayCardHTML(dateKey) {
+      const a = gymOn(dateKey)[0];
+      if (!a) return '';
+      const n = a.gym.exercises.length, done = a.gym.exercises.filter(e => e.done).length;
+      return `
+        <div class="gym-today" style="--gc:${gymColor(a.gym.type)}">
+          <span class="gym-today-cat">${gymCatSVG(gymCatLevel(gymStreak().now))}</span>
+          <div class="min-w-0 flex-1"><p class="font-serif-editorial text-xl">${escapeHtml(a.title)}</p><p class="text-sm">${a.completed ? 'Finished' : `${DateUtils.formatTimeDisplay(a.startTime, Store.data.settings.timeFormat)}, ${done ? `${done} of ${n} exercises done` : `${n} ${n === 1 ? 'exercise' : 'exercises'}`}`}</p></div>
+          <button type="button" onclick="gymViewId='${a.id}'; navigateTo('gym')" class="gym-today-btn">${a.completed ? 'See it' : 'Open workout'}</button>
+        </div>`;
+    }
+
+    /* ---- Insights ---- */
+    function gymShiftMonth(by) {
+      const [y, m] = (gymMonth || DateUtils.todayKey().slice(0, 7)).split('-').map(Number), d = new Date(y, m - 1 + by, 1, 12);
+      gymMonth = DateUtils.toDateKey(d).slice(0, 7);
+      renderInsightsView();
+    }
+    function gymInsightsHTML() {
+      const all = gymSessions();
+      if (!all.length) return '';
+      const now = DateUtils.todayKey().slice(0, 7), month = gymMonth || now, [y, m] = month.split('-').map(Number);
+      const prev = DateUtils.toDateKey(new Date(y, m - 2, 1, 12)).slice(0, 7);
+      const label = (k) => DateUtils.fromDateKey(k + '-01').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      const daysIn = (k) => new Set(all.filter(a => a.date.startsWith(k) && gymTrained(a)).map(a => a.date)).size;
+      const mine = all.filter(a => a.date.startsWith(month)), byDate = new Map(mine.map(a => [a.date, a])), n = daysIn(month), before = daysIn(prev);
+      const kinds = {};
+      mine.filter(gymTrained).forEach(a => { const k = kinds[gymKeyOf(a.gym)] = kinds[gymKeyOf(a.gym)] || { name: a.gym.name, type: a.gym.type, n: 0 }; k.n++; });
+      const rows = Object.values(kinds).sort((a, b) => b.n - a.n), top = rows[0]?.n || 1;
+      const best = {};
+      all.filter(gymTrained).forEach(a => a.gym.exercises.forEach(e => { if (Number(e.kg) > 0 && (e.done || a.completed) && !(best[e.n]?.kg >= e.kg)) best[e.n] = { n: e.n, kg: e.kg, date: a.date }; }));
+      const lifts = Object.values(best).sort((a, b) => b.kg - a.kg).slice(0, 5);
+      const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], today = DateUtils.todayKey();
+      return `
+        <section aria-labelledby="heading-gym" class="p-5 rounded-lg bg-secondary border border-subtle">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-subtle pb-3">
+            <div><h2 id="heading-gym" class="font-serif-editorial text-xl text-primary">Gym</h2><p class="text-xs text-secondary">Counted on its own. It does not change your study hours.</p></div>
+            <div class="flex items-center gap-2"><button type="button" onclick="gymShiftMonth(-1)" aria-label="Previous month" class="btn-secondary px-2.5 py-1 text-xs">&larr;</button><span class="text-sm text-primary text-center gym-month">${label(month)}</span><button type="button" onclick="gymShiftMonth(1)" aria-label="Next month" class="btn-secondary px-2.5 py-1 text-xs">&rarr;</button></div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gym-cols pt-3">
+            <div class="gym-half min-w-0">
+              <p class="text-primary"><span class="font-serif-editorial gym-big tabular-nums">${n}</span> ${n === 1 ? 'day' : 'days'} trained${mine.length ? ` of ${byDate.size} planned` : ''}</p>
+              <p class="text-xs text-secondary mb-3">Best streak: ${gymStreak().best}. ${label(prev).split(' ')[0]}: ${before} ${before === 1 ? 'day' : 'days'}</p>
+              ${rows.length ? `<div class="space-y-2">${rows.map(k => `<div class="gym-kind"><span class="text-sm text-primary truncate">${escapeHtml(k.name)}</span><span class="gym-kind-track"><span style="width:${Math.round(k.n / top * 100)}%;background:${gymColor(k.type)}"></span></span><span class="text-sm text-primary tabular-nums">${k.n}</span></div>`).join('')}</div>` : '<p class="text-sm text-secondary">No workouts ticked off this month yet.</p>'}
+              ${lifts.length ? `<h3 class="text-sm font-semibold text-primary mt-5 mb-1">Your heaviest so far</h3><ul>${lifts.map(l => `<li class="gym-lift"><span class="truncate">${escapeHtml(l.n)}</span><span class="tabular-nums shrink-0"><strong>${l.kg} kg</strong> <span class="text-xs text-secondary">${DateUtils.formatShortDate(l.date)}</span></span></li>`).join('')}</ul>` : ''}
+            </div>
+            <div class="gym-half min-w-0 gym-side-plain">
+              <div class="gym-grid">${gymWeekdays().map(d => `<div class="gym-dow">${names[d]}</div>`).join('')}${DateUtils.getMonthMatrix(y, m - 1, Store.data.settings.weekStartDay ?? 1).map(c => { const a = c.inCurrentMonth && byDate.get(c.dateKey), did = a && gymTrained(a); return `<div class="gym-cell gym-cell-sm ${c.inCurrentMonth ? '' : 'is-out'} ${c.dateKey === today ? 'is-today' : ''} ${did ? 'is-done' : a ? 'is-planned' : ''}" ${did ? `style="--gc:${gymColor(a.gym.type)}"` : ''}><b>${c.dayNumber}</b>${a ? gymLabel(a.gym.type, a.gym.name) : ''}</div>`; }).join('')}</div>
+              <p class="text-xs text-secondary mt-2">Filled days are done. Outlined days are planned.</p>
+            </div>
+          </div>
+        </section>`;
+    }
+
     /* 14. NAVIGATION, MODALS, GLOBAL SEARCH & EVENT HANDLERS */
     let activeConfirmCallback = null;
 
@@ -19252,7 +19994,7 @@
     }
 
     function navigateTo(viewName) {
-      const validViews = ['today', 'calendar', 'tasks', 'study', 'reviews', 'insights', 'cafe', 'settings'];
+      const validViews = ['today', 'calendar', 'tasks', 'gym', 'study', 'reviews', 'insights', 'cafe', 'settings'];
       const target = validViews.includes(viewName) ? viewName : 'today';
       AppState.currentView = target;
 
@@ -19300,6 +20042,7 @@
         case 'today': renderTodayView(); break;
         case 'calendar': renderCalendarView(); break;
         case 'tasks': renderTasksView(); break;
+        case 'gym': renderGymView(); break;
         case 'study': renderStudyView(); break;
         case 'reviews': renderReviewsView(); break;
         case 'insights': renderInsightsView(); break;
@@ -19703,7 +20446,7 @@ window.addEventListener("pagehide", () => {
 
       isAtomic(kind, path) {
         if (kind !== 'space') return path[0] === 'studyLog';
-        return path[0] === 'timerState' || (path.length === 2 && (path[0] === 'dailyNotes' || path[0] === 'dailyPriorities'));
+        return path[0] === 'timerState' || (path[0] === 'settings' && path[1] === 'gymPlan') || (path.length === 2 && (path[0] === 'dailyNotes' || path[0] === 'dailyPriorities'));
       },
 
       // The seconds left on a running timer are only a clock ticking, not a change
