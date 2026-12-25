@@ -105,8 +105,8 @@ function draw(){
   if(!n)cx.fillRect(0,-1.5,488,3);
   else{const t=ar?n:n.toUpperCase();cx.textBaseline='alphabetic';cx.textAlign=ar?'right':'left';cx.direction=ar?'rtl':'ltr'; // Arabic starts at the right edge
    
-    let z=ar?62:78;const f=()=>cx.font=ar?`900 ${z}px Cairo, Arial, sans-serif`:`${z}px Anton, Impact, sans-serif`;f();while(cx.measureText(t).width>478&&z>20){z--;f()}
-    cx.fillText(t,ar?486:4,-6)}
+    let z=ar?62:78;const f=()=>cx.font=ar?`900 ${z}px Cairo, Arial, sans-serif`:`${z}px Anton, Impact, sans-serif`;f();while(cx.measureText(t).width>(ar?412:478)&&z>20){z--;f()}
+    cx.fillText(t,ar?424:4,-6)}
   cx.restore();
 }
 function zoom(k,px=F.w/2,py=F.h/2){const o=view.s,c=cover();view.s=Math.min(Math.max(o*k,c),c*6);k=view.s/o;view.x=px-(px-view.x)*k;view.y=py-(py-view.y)*k;clamp();draw()}
