@@ -1960,6 +1960,12 @@
     // 2. STATE & PERSISTENCE (localStorage + BroadcastChannel for Friends)
     // =========================================================================
     const STORAGE_KEY = "honest-cafe:state:v1";
+    // Honest Space (the page around the café) knows which account this tab belongs to,
+    // and joins changes made in another tab. Alone, the café simply keeps its own data.
+    const HonestTab = (() => {
+      try { if (window.parent !== window && window.parent.HonestTab) return window.parent.HonestTab; } catch {}
+      return { ok: () => true, tag: () => "", mergeCafe: null };
+    })();
     const DEFAULT_STATE = {
       version: 2,
       guestName: "You",
@@ -1993,6 +1999,8 @@
         if (!raw) return structuredClone(DEFAULT_STATE);
         const parsed = JSON.parse(raw);
         if (parsed.version !== 2) return structuredClone(DEFAULT_STATE);
+        if (parsed._owner && parsed._owner !== HonestTab.tag()) return structuredClone(DEFAULT_STATE); // another account's café
+        delete parsed._owner;
         return {
           ...structuredClone(DEFAULT_STATE),
           ...parsed,
@@ -2012,6 +2020,43 @@
     }
 
     let state = loadState();
+    let _storedRaw = null; // the saved copy this tab last read or wrote
+    try { _storedRaw = window.localStorage.getItem(STORAGE_KEY); } catch {}
+    let _lastAgreed = JSON.stringify({ ...state, friends: [] });
+
+    // Another tab, or the cloud, saved the café since we last looked: join it with ours.
+    function joinStoredState() {
+      if (!HonestTab.ok()) return false;
+      let raw = null;
+      try { raw = window.localStorage.getItem(STORAGE_KEY); } catch {}
+      if (!raw || raw === _storedRaw) return false;
+      let theirs = null;
+      try { theirs = JSON.parse(raw); } catch {}
+      if (!theirs || typeof theirs !== "object" || (theirs._owner && theirs._owner !== HonestTab.tag())) return false;
+      delete theirs._owner;
+      const joined = HonestTab.mergeCafe ? HonestTab.mergeCafe(JSON.parse(_lastAgreed), { ...state, friends: [] }, theirs) : theirs;
+      state = {
+        ...state, ...joined, version: 2,
+        friends: Array.isArray(state.friends) ? state.friends : [],
+        avatar: { ...DEFAULT_AVATAR, ...(joined.avatar || state.avatar || {}) },
+        achievements: { ...(state.achievements || {}), ...(joined.achievements || {}) },
+      };
+      if (typeof normalizeLivingWorld === "function") state.livingWorld = normalizeLivingWorld(state.livingWorld, state.achievements);
+      _storedRaw = raw;
+      _lastAgreed = JSON.stringify({ ...theirs, friends: [] });
+      return true;
+    }
+
+    function writeState() { // every save of the café goes through here
+      if (!HonestTab.ok()) return null;
+      joinStoredState();
+      const persistable = { ...state, friends: [] };
+      const raw = JSON.stringify({ ...persistable, _owner: HonestTab.tag() });
+      window.localStorage.setItem(STORAGE_KEY, raw);
+      _storedRaw = raw;
+      _lastAgreed = JSON.stringify(persistable);
+      return persistable;
+    }
     let currentRoute = parseRoute();
     let wardrobeStanding = true;
     let friendsModalOpen = false;
@@ -3795,12 +3840,10 @@
     function renderBabyPigeonSVG(stage) { return `<g transform="scale(.8)">${LifeArt.chick(Math.min(3, Math.max(1, stage)), "stand")}</g>`; }
     function renderNestStageSVG(stage, opts = {}) { return `<g transform="translate(0,8) scale(${(opts.scale || 1) * 0.8})">${LifeArt.nestBack(stage)}${LifeArt.nest(stage)}</g>`; }
 
-    let _applyingRemoteCafeState = false;
     let _lastParentNotifyMs = 0;
     let _parentNotifyTimer = null;
 
     function notifyParentStateChanged(persistable, urgent = false) {
-      if (_applyingRemoteCafeState) return;
       try {
         if (!window.parent || window.parent === window) return;
         const send = () => {
@@ -3830,11 +3873,32 @@
       } catch {}
     }
 
+    // Draw what another device or tab changed. Study time alone only moves the small counters.
+    function showStoredState() {
+      const viewKey = (st) => {
+        const { achievements, livingWorld, friends, studyLog, ...rest } = st;
+        return JSON.stringify([Object.keys(rest).sort().map((k) => [k, rest[k]]), Object.keys(achievements?.events || {}).sort()]);
+      };
+      const before = viewKey(state);
+      if (!joinStoredState()) return;
+      if (viewKey(state) !== before) {
+        render();
+        if (typeof broadcastPresence === "function") broadcastPresence();
+      } else {
+        updateAchievementCountdownDOM();
+      }
+    }
+    window.addEventListener("storage", (ev) => {
+      try {
+        if (ev.key === STORAGE_KEY) showStoredState();
+        else if (ev.key === CAFE_TIMER_KEY) followCafeTimer();
+      } catch {}
+    });
+
     function saveStateSilent() {
       try {
-        const persistable = { ...state, friends: [] };
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(persistable));
-        notifyParentStateChanged(persistable, false);
+        const persistable = writeState();
+        if (persistable) notifyParentStateChanged(persistable, false);
       } catch {}
     }
 
@@ -4113,34 +4177,70 @@
     }
 
 
-    // One shared study clock: remembers which minutes were already counted, so time is
-    // measured by the real clock (never by ticks) and no minute can count twice.
-    const StudyClock = {
-      KEY: "honest-cafe:study-clock:v1",
-      add(fromMs, toMs) { // returns whole new seconds
-        const from = Math.round(Number(fromMs)), to = Math.min(Math.round(Number(toMs)), Date.now());
-        if (!(from > 0) || !(to > from)) return 0;
-        let saved = null;
-        try { saved = JSON.parse(window.localStorage.getItem(this.KEY) || "null"); } catch {}
-        const list = (Array.isArray(saved?.iv) ? saved.iv : []).filter((x) => Array.isArray(x) && x[1] > x[0] && x[1] > Date.now() - 14 * 86400000);
-        const len = (l) => l.reduce((sum, x) => sum + x[1] - x[0], 0);
-        const merged = [];
-        [...list, [from, to]].sort((a, b) => a[0] - b[0]).forEach((x) => {
-          const last = merged[merged.length - 1];
+    // Study time is kept as real stretches of the clock (from, to), per day, not as a number that goes up.
+    // Joining two copies is then always safe: the same minute seen by two tabs, two devices or a
+    // repeated upload counts once, and no copy can make another one lose time.
+    // (The same code is in the café and in Honest Space. Keep both alike.)
+    const StudyLog = {
+      DAY: 86400000,
+      OLD_KEY: "honest-cafe:study-clock:v1", // minutes this device counted before the log existed
+      union(list) {
+        const out = [];
+        list.filter((x) => Array.isArray(x) && x[1] > x[0]).map((x) => [Number(x[0]), Number(x[1])]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach((x) => {
+          const last = out[out.length - 1];
           if (last && x[0] <= last[1] + 1) last[1] = Math.max(last[1], x[1]);
-          else merged.push([x[0], x[1]]);
+          else out.push(x);
         });
-        const ms = Math.max(0, len(merged) - len(list)) + (Number(saved?.carry) || 0);
-        try { window.localStorage.setItem(this.KEY, JSON.stringify({ iv: merged.slice(-300), carry: ms % 1000 })); } catch { return 0; }
-        return Math.floor(ms / 1000);
+        return out;
+      },
+      len(v) { return Array.isArray(v) ? v.reduce((sum, x) => sum + x[1] - x[0], 0) : (Number(v) || 0); },
+      seconds(days) { return Math.floor(Object.values(days || {}).reduce((sum, v) => sum + this.len(v), 0) / 1000); },
+      total(cafe) { return Number(cafe?.achievements?.activeStudySeconds) || 0; },
+      has(cafe) { const l = cafe?.studyLog; return Boolean(l && typeof l === "object" && l.days && typeof l.days === "object" && !Array.isArray(l.days)); },
+      of(cafe) { // start = hours from before the log
+        if (!this.has(cafe)) return { start: this.total(cafe), days: {} };
+        return { start: Math.max(Number(cafe.studyLog.start) || 0, this.total(cafe) - this.seconds(cafe.studyLog.days)), days: cafe.studyLog.days };
+      },
+      put(cafe, log) {
+        return { ...cafe, studyLog: log, achievements: { ...(cafe.achievements || {}), activeStudySeconds: Math.max(0, log.start + this.seconds(log.days)) } };
+      },
+      join(a, b) {
+        const days = {};
+        [...new Set([...Object.keys(a.days), ...Object.keys(b.days)])].sort().forEach((d) => {
+          const x = a.days[d], y = b.days[d];
+          days[d] = Array.isArray(x ?? []) && Array.isArray(y ?? []) ? this.union([...(x || []), ...(y || [])]) : Math.max(this.len(x), this.len(y));
+        });
+        return { start: Math.max(a.start, b.start), days };
+      },
+      add(cafe, fromMs, toMs) { // gives back the café record with that stretch counted
+        const from = Math.round(Number(fromMs)), to = Math.min(Math.round(Number(toMs)), Date.now());
+        if (!(from > 0) || !(to > from)) return cafe;
+        let parts = [[from, to]];
+        try {
+          (JSON.parse(window.localStorage.getItem(this.OLD_KEY) || "null")?.iv || []).forEach(([a, b]) => {
+            parts = parts.flatMap(([x, y]) => (b <= x || a >= y ? [[x, y]] : [[x, Math.min(a, y)], [Math.max(b, x), y]])).filter(([x, y]) => y > x);
+          });
+        } catch {}
+        const log = this.of(cafe), days = { ...log.days };
+        parts.forEach(([x, y]) => {
+          for (let t = x; t < y;) {
+            const d = Math.floor(t / this.DAY), end = Math.min(y, (d + 1) * this.DAY);
+            if (typeof days[d] !== "number") days[d] = this.union([...(days[d] || []), [t, end]]);
+            t = end;
+          }
+        });
+        const old = Math.floor(Date.now() / this.DAY) - 14; // older days keep only their length
+        Object.keys(days).forEach((d) => { if (Number(d) < old && Array.isArray(days[d])) days[d] = this.len(days[d]); });
+        return this.put(cafe, { start: log.start, days });
       },
     };
 
     function countStudyTime(fromMs, toMs) {
-      const gained = StudyClock.add(fromMs, toMs);
-      if (gained > 0) {
-        const nextSec = (Number(state.achievements?.activeStudySeconds) || 0) + gained;
-        state = { ...state, achievements: { ...state.achievements, activeStudySeconds: nextSec } };
+      if (!HonestTab.ok()) return;
+      const before = Number(state.achievements?.activeStudySeconds) || 0;
+      state = StudyLog.add(state, fromMs, toMs);
+      const nextSec = state.achievements.activeStudySeconds;
+      if (nextSec !== before) {
         if (nextSec - achievementRuntime.lastSaveSec >= 5 || nextSec < achievementRuntime.lastSaveSec) {
           achievementRuntime.lastSaveSec = nextSec;
           saveStateSilent();
@@ -4159,7 +4259,7 @@
     const CAFE_TIMER_KEY = "honest-cafe:timer:v1";
     let _cafeTimerRestored = false; // the first draw must not erase a timer we are about to restore
     function persistCafeTimer() {
-      if (!_cafeTimerRestored) return;
+      if (!_cafeTimerRestored || !HonestTab.ok()) return;
       try {
         if (!timer.running && !timer.sessionStartMs) { window.localStorage.removeItem(CAFE_TIMER_KEY); return; }
         const { intervalId, ...snap } = timer;
@@ -4190,6 +4290,21 @@
         timer.secondsLeft = Math.round((timer.endsAtMs - now) / 1000);
         startTimer(true, timer.runStartMs);
       }
+    }
+
+    // Paused, stopped or started in another tab of this browser: do the same here
+    function followCafeTimer() {
+      if (!_cafeTimerRestored || p2pRoom.code || !HonestTab.ok()) return;
+      let t = null;
+      try { t = JSON.parse(window.localStorage.getItem(CAFE_TIMER_KEY) || "null"); } catch {}
+      if (!t && !timer.running && !timer.sessionStartMs) return;
+      const same = t && Boolean(t.running) === timer.running && t.mode === timer.mode && t.focusMin === timer.focusMin && t.breakMin === timer.breakMin
+        && (timer.running ? Math.abs((Number(t.endsAtMs) || 0) - timer.endsAtMs) < 1500 : Math.abs((Number(t.secondsLeft) || 0) - timer.secondsLeft) < 2);
+      if (same) return;
+      if (timer.intervalId) clearInterval(timer.intervalId);
+      Object.assign(timer, { running: false, intervalId: null, endsAtMs: null, runStartMs: null, sessionStartMs: null, secondsLeft: (timer.mode === "focus" ? timer.focusMin : timer.breakMin) * 60 });
+      if (t) restoreCafeTimer();
+      else { _cafeTimerRestored = false; render(); _cafeTimerRestored = true; }
     }
 
     let myAccountUsername = ""; // set by Honest Space when signed in
@@ -4307,6 +4422,7 @@
     window.addEventListener("message", (ev) => {
       if (ev.source !== window.parent) return;
       if (ev.data && ev.data.type === "honest-space:timer-status") {
+        if (beenTogether.parentTimerRunning && !ev.data.running) saveStateSilent(); // keep the last seconds too
         beenTogether.parentTimerRunning = Boolean(ev.data.running);
         if (beenTogether.parentTimerRunning) {
           beenTogether.overlapDetected = true;
@@ -4330,9 +4446,8 @@
 
     function saveState() {
       try {
-        const persistable = { ...state, friends: [] };
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(persistable));
-        notifyParentStateChanged(persistable, true);
+        const persistable = writeState();
+        if (persistable) notifyParentStateChanged(persistable, true);
       } catch {}
       broadcastPresence();
     }
@@ -4344,7 +4459,16 @@
       render();
     }
 
-    const peerChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("honest-cafe:room:v1") : null;
+    // Tabs of this browser that are in the SAME room. Two cafés that merely are open on one
+    // device (maybe two accounts) must never see each other, share a timer or earn time together.
+    const peerChannel = typeof BroadcastChannel !== "undefined" ? (() => {
+      const wire = new BroadcastChannel("honest-cafe:room:v2");
+      const here = () => String(p2pRoom.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      return {
+        postMessage(m) { if (here()) wire.postMessage({ ...m, room: here() }); },
+        set onmessage(fn) { wire.onmessage = (ev) => { if (here() && ev.data?.room === here()) fn(ev); }; },
+      };
+    })() : null;
     const tabId = Math.random().toString(36).slice(2, 9);
 
     const p2pRoom = {
@@ -6742,58 +6866,7 @@
       if (ev.source !== window.parent) return;
       const d = ev && ev.data;
       if (!d || typeof d !== "object") return;
-      if (d.type === "honest-space:apply-cafe-state" && d.state && typeof d.state === "object") {
-        try {
-          _applyingRemoteCafeState = true;
-          const incoming = d.state;
-          const viewKey = (st) => {
-            const { achievements, livingWorld, friends, ...rest } = st;
-            return JSON.stringify([Object.keys(rest).sort().map((k) => [k, rest[k]]), Object.keys(achievements?.events || {}).sort()]);
-          };
-          const beforeKey = viewKey(state);
-          const liveFriends = Array.isArray(state.friends) ? state.friends : [];
-          const mergedAvatar = {
-            ...DEFAULT_AVATAR,
-            ...(state.avatar || {}),
-            ...(incoming.avatar || {}),
-          };
-          const localStudySec = Number(state.achievements?.activeStudySeconds) || 0;
-          const remoteStudySec = Number(incoming.achievements?.activeStudySeconds) || 0;
-          const mergedEvents = {
-            ...(state.achievements?.events || {}),
-            ...(incoming.achievements?.events || {}),
-          };
-          const mergedAchievements = {
-            ...(state.achievements || {}),
-            ...(incoming.achievements || {}),
-            activeStudySeconds: Math.max(localStudySec, remoteStudySec),
-            events: mergedEvents,
-          };
-          const mergedLiving = (typeof normalizeLivingWorld === "function")
-            ? normalizeLivingWorld(incoming.livingWorld || state.livingWorld, mergedAchievements)
-            : (incoming.livingWorld || state.livingWorld);
-          state = {
-            ...state,
-            ...incoming,
-            avatar: mergedAvatar,
-            achievements: mergedAchievements,
-            livingWorld: mergedLiving,
-            friends: liveFriends,
-          };
-          try {
-            window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, friends: [] }));
-          } catch {}
-          if (viewKey(state) !== beforeKey) {
-            render();
-            if (typeof broadcastPresence === "function") broadcastPresence();
-          } else {
-            updateAchievementCountdownDOM();
-          }
-        } catch {} finally {
-          _applyingRemoteCafeState = false;
-        }
-        return;
-      }
+      if (d.type === "honest-space:apply-cafe-state") { showStoredState(); return; }
       if (d.type === "honest-space:page-url" && typeof d.baseUrl === "string" && d.baseUrl) {
         _hostPageBaseUrl = d.baseUrl;
         const linkInp = document.getElementById("room-link-display");
@@ -11997,6 +12070,7 @@
     window.addEventListener("message", (ev) => {
       if (ev.source !== window.parent) return;
       if (ev.data && ev.data.type === "honest-space:visibility") {
+        if (ev.data.hidden) saveStateSilent(); // the phone may close us any moment
         audioMixer.setBackgrounded(!!ev.data.hidden);
       }
     });
@@ -12797,16 +12871,58 @@
         .replace(/'/g, '&#39;');
     }
 
+    // Which account the data in THIS tab belongs to ('' = nobody signed in).
+    // The browser shares one storage and one sign-in between all its tabs and the installed app, so
+    // every save first checks that the account was not changed somewhere else. If it was, this tab
+    // writes nothing any more and opens again with the right account.
+    const TAB_OWNER_KEY = 'honest_sync_owner_v1';
+    const HonestTab = window.HonestTab = {
+      owner: (() => { try { return localStorage.getItem(TAB_OWNER_KEY) || ''; } catch { return ''; } })(),
+      leaving: false,
+      tag() { return this.owner || 'guest'; },
+      ok() {
+        if (this.leaving) return false;
+        let now = this.owner;
+        try { now = localStorage.getItem(TAB_OWNER_KEY) || ''; } catch {}
+        if (now === this.owner) return true;
+        this.leaving = true;
+        try { if (typeof SupabaseSync !== 'undefined') SupabaseSync.detachUser(true); } catch {}
+        setTimeout(() => window.location.reload(), 60);
+        return false;
+      },
+      setOwner(uid) { // the other tabs stop writing from this moment
+        if (uid) localStorage.setItem(TAB_OWNER_KEY, uid); else localStorage.removeItem(TAB_OWNER_KEY);
+        this.owner = uid;
+      },
+      mergeCafe(base, mine, theirs) { return SyncMerge.merge('cafe', SyncMerge.fingerprints('cafe', base || {}), mine, theirs); },
+      // One tab at a time. A sleeping tab must not block the others for ever.
+      async alone(name, fn, waitMs) {
+        if (!navigator.locks?.request) return fn();
+        const ctl = new AbortController();
+        let started = false;
+        const t = setTimeout(() => ctl.abort(), waitMs);
+        try { return await navigator.locks.request(name, { signal: ctl.signal }, () => { started = true; clearTimeout(t); return fn(); }); }
+        catch (err) { if (started) throw err; return fn(); }
+        finally { clearTimeout(t); }
+      }
+    };
+
     const Store = {
       data: createDefaultData(),
       storageFailed: false,
+      _raw: null,     // the saved copy this tab last read or wrote
+      _timerFp: '',
 
       init() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
-            this.data = this.migrateAndSanitize(parsed);
+            this._raw = raw;
+            // Data of another account (a switch that was cut short): never show or upload it here
+            const foreign = parsed && parsed._owner && parsed._owner !== HonestTab.tag();
+            this.data = foreign ? createDefaultData() : this.migrateAndSanitize(parsed);
+            this._timerFp = this.timerFp();
             this.save();
           } else {
             this.data = createDefaultData();
@@ -12961,10 +13077,42 @@
         return out;
       },
 
+      timerFp() { return typeof SyncMerge === 'undefined' ? '' : SyncMerge.fingerprint(SyncMerge.steadyTimer(this.data.timerState)); },
+
+      // Another tab of this account saved since we last looked: join its changes with ours
+      join() {
+        let raw = null;
+        try { raw = localStorage.getItem(STORAGE_KEY); } catch {}
+        if (!raw || raw === this._raw || typeof SyncMerge === 'undefined') return false;
+        try {
+          const theirs = JSON.parse(raw);
+          if (!theirs || (theirs._owner && theirs._owner !== HonestTab.tag())) return false;
+          const base = this._raw ? SyncMerge.fingerprints('space', JSON.parse(this._raw)) : null;
+          const before = SyncMerge.fingerprints('space', this.data);
+          const joined = SyncMerge.merge('space', base, this.data, theirs);
+          this._raw = raw;
+          if (SyncMerge.same(before, SyncMerge.fingerprints('space', joined))) return false;
+          this.data = this.migrateAndSanitize({ ...joined, schemaVersion: Math.max(CURRENT_SCHEMA_VERSION, Number(theirs.schemaVersion) || 0) });
+          this._timerFp = this.timerFp();
+          return true;
+        } catch { return false; }
+      },
+
+      // Put this tab's data in storage. Throws when storage is full.
+      write() {
+        const raw = JSON.stringify({ ...this.data, _owner: HonestTab.tag() });
+        localStorage.setItem(STORAGE_KEY, raw);
+        this._raw = raw;
+      },
+
       save() {
+        if (!HonestTab.ok()) return false;
+        const fp = this.timerFp();
+        if (fp !== this._timerFp) { this.data.timerState.changedAt = Date.now(); this._timerFp = this.timerFp(); }
+        this.join();
         this.data.metadata.updatedAt = new Date().toISOString();
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
+          this.write();
           this.storageFailed = false;
           if (typeof SupabaseSync !== 'undefined') SupabaseSync.schedulePush();
           return true;
@@ -13416,36 +13564,73 @@
       return { remaining, elapsed: totalElapsed };
     }
 
-    // One shared study clock: remembers which minutes were already counted, so time is
-    // measured by the real clock (never by ticks) and no minute can count twice.
-    const StudyClock = {
-      KEY: "honest-cafe:study-clock:v1",
-      add(fromMs, toMs) { // returns whole new seconds
-        const from = Math.round(Number(fromMs)), to = Math.min(Math.round(Number(toMs)), Date.now());
-        if (!(from > 0) || !(to > from)) return 0;
-        let saved = null;
-        try { saved = JSON.parse(window.localStorage.getItem(this.KEY) || "null"); } catch {}
-        const list = (Array.isArray(saved?.iv) ? saved.iv : []).filter((x) => Array.isArray(x) && x[1] > x[0] && x[1] > Date.now() - 14 * 86400000);
-        const len = (l) => l.reduce((sum, x) => sum + x[1] - x[0], 0);
-        const merged = [];
-        [...list, [from, to]].sort((a, b) => a[0] - b[0]).forEach((x) => {
-          const last = merged[merged.length - 1];
+    // Study time is kept as real stretches of the clock (from, to), per day, not as a number that goes up.
+    // Joining two copies is then always safe: the same minute seen by two tabs, two devices or a
+    // repeated upload counts once, and no copy can make another one lose time.
+    // (The same code is in the café and in Honest Space. Keep both alike.)
+    const StudyLog = {
+      DAY: 86400000,
+      OLD_KEY: "honest-cafe:study-clock:v1", // minutes this device counted before the log existed
+      union(list) {
+        const out = [];
+        list.filter((x) => Array.isArray(x) && x[1] > x[0]).map((x) => [Number(x[0]), Number(x[1])]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach((x) => {
+          const last = out[out.length - 1];
           if (last && x[0] <= last[1] + 1) last[1] = Math.max(last[1], x[1]);
-          else merged.push([x[0], x[1]]);
+          else out.push(x);
         });
-        const ms = Math.max(0, len(merged) - len(list)) + (Number(saved?.carry) || 0);
-        try { window.localStorage.setItem(this.KEY, JSON.stringify({ iv: merged.slice(-300), carry: ms % 1000 })); } catch { return 0; }
-        return Math.floor(ms / 1000);
+        return out;
+      },
+      len(v) { return Array.isArray(v) ? v.reduce((sum, x) => sum + x[1] - x[0], 0) : (Number(v) || 0); },
+      seconds(days) { return Math.floor(Object.values(days || {}).reduce((sum, v) => sum + this.len(v), 0) / 1000); },
+      total(cafe) { return Number(cafe?.achievements?.activeStudySeconds) || 0; },
+      has(cafe) { const l = cafe?.studyLog; return Boolean(l && typeof l === "object" && l.days && typeof l.days === "object" && !Array.isArray(l.days)); },
+      of(cafe) { // start = hours from before the log
+        if (!this.has(cafe)) return { start: this.total(cafe), days: {} };
+        return { start: Math.max(Number(cafe.studyLog.start) || 0, this.total(cafe) - this.seconds(cafe.studyLog.days)), days: cafe.studyLog.days };
+      },
+      put(cafe, log) {
+        return { ...cafe, studyLog: log, achievements: { ...(cafe.achievements || {}), activeStudySeconds: Math.max(0, log.start + this.seconds(log.days)) } };
+      },
+      join(a, b) {
+        const days = {};
+        [...new Set([...Object.keys(a.days), ...Object.keys(b.days)])].sort().forEach((d) => {
+          const x = a.days[d], y = b.days[d];
+          days[d] = Array.isArray(x ?? []) && Array.isArray(y ?? []) ? this.union([...(x || []), ...(y || [])]) : Math.max(this.len(x), this.len(y));
+        });
+        return { start: Math.max(a.start, b.start), days };
+      },
+      add(cafe, fromMs, toMs) { // gives back the café record with that stretch counted
+        const from = Math.round(Number(fromMs)), to = Math.min(Math.round(Number(toMs)), Date.now());
+        if (!(from > 0) || !(to > from)) return cafe;
+        let parts = [[from, to]];
+        try {
+          (JSON.parse(window.localStorage.getItem(this.OLD_KEY) || "null")?.iv || []).forEach(([a, b]) => {
+            parts = parts.flatMap(([x, y]) => (b <= x || a >= y ? [[x, y]] : [[x, Math.min(a, y)], [Math.max(b, x), y]])).filter(([x, y]) => y > x);
+          });
+        } catch {}
+        const log = this.of(cafe), days = { ...log.days };
+        parts.forEach(([x, y]) => {
+          for (let t = x; t < y;) {
+            const d = Math.floor(t / this.DAY), end = Math.min(y, (d + 1) * this.DAY);
+            if (typeof days[d] !== "number") days[d] = this.union([...(days[d] || []), [t, end]]);
+            t = end;
+          }
+        });
+        const old = Math.floor(Date.now() / this.DAY) - 14; // older days keep only their length
+        Object.keys(days).forEach((d) => { if (Number(d) < old && Array.isArray(days[d])) days[d] = this.len(days[d]); });
+        return this.put(cafe, { start: log.start, days });
       },
     };
 
-    // Focus time on this timer also moves the café story forward (only on the device that started it)
+    // Focus time on this timer also moves the café story forward
     let _lastStudyCreditMs = 0;
     function creditStudyTimer(force = false) {
       const ts = Store.data.timerState;
       if (ts.status !== 'running' || !ts.startedAtMs) return;
       if (ts.timerType !== 'countup' && ts.mode !== 'focus') return;
-      if (ts.startedBy && ts.startedBy !== SupabaseSync.deviceId) return;
+      if (!HonestTab.ok()) return;
+      // While it runs, the device that started it counts. Paused or finished on another one? That one counts the whole stretch.
+      if (!force && ts.startedBy && ts.startedBy !== SupabaseSync.deviceId) return;
       const nowMs = Date.now();
       const frame = document.getElementById('cafe-frame');
       const cafeOpen = Boolean(frame && frame.srcdoc);
@@ -13458,11 +13643,9 @@
         try { frame.contentWindow.postMessage({ type: 'honest-space:study-credit', from, to }, '*'); } catch {}
         return;
       }
-      const gained = StudyClock.add(from, to);
-      if (gained <= 0) return;
       const cafe = SupabaseSync.getCafeDataSafe() || { version: 2 };
-      const ach = cafe.achievements || {};
-      const next = { ...cafe, achievements: { weatherState: 'rain', events: {}, ...ach, activeStudySeconds: (Number(ach.activeStudySeconds) || 0) + gained } };
+      const next = StudyLog.add({ ...cafe, achievements: { weatherState: 'rain', events: {}, ...(cafe.achievements || {}) } }, from, to);
+      if (StudyLog.total(next) === StudyLog.total(cafe)) return;
       SupabaseSync.setCafeDataSafe(next);
       SupabaseSync.scheduleCafePush(next);
     }
@@ -13582,7 +13765,7 @@
       const now = new Date();
       const startDt = new Date(now.getTime() - elapsed * 1000);
       const sessionRecord = {
-        id: generateId('sess'),
+        id: `sess_${sessionRunId}`, // the same run saved on two devices is one record
         focusRunId: sessionRunId,
         subjectId: ts.subjectId || (Store.getActiveSubjects()[0]?.id || 'subj_usmle'),
         date: DateUtils.toDateKey(now),
@@ -18910,8 +19093,7 @@
       if (data.type === 'honest-cafe:state-changed' && data.state && typeof data.state === 'object') {
         try {
           if (typeof SupabaseSync !== 'undefined' && !SupabaseSync.applyingRemote) {
-            SupabaseSync.setCafeDataSafe(data.state);
-            SupabaseSync.scheduleCafePush(data.state);
+            SupabaseSync.scheduleCafePush(SupabaseSync.getCafeDataSafe() || data.state);
           }
         } catch {}
         return;
@@ -18923,7 +19105,10 @@
           const dur = Math.max(1, Math.round(Number(entry.durationMinutes) || 0));
           if (!dur) return;
           const runId = entry.cafeSessionId ? `cafe_${entry.cafeSessionId}` : null;
-          if (!runId || Store.data.studySessions.some(s => s.focusRunId === runId)) return;
+          if (!runId || Store.data.recurringSpawnLog[runId]) return;
+          Store.data.recurringSpawnLog[runId] = true;
+          added += 1;
+          if (Store.data.studySessions.some(s => s.focusRunId === runId)) return;
           const dateKey = DateUtils.isValidDateKey(entry.date) ? entry.date : DateUtils.todayKey();
           Store.data.studySessions.unshift({
             id: `sess_${runId}`,
@@ -18938,7 +19123,6 @@
             notes: entry.notes ? String(entry.notes).trim() : 'Honest Café study session',
             createdAt: new Date().toISOString()
           });
-          added += 1;
         });
         if (added > 0) {
           Store.save();
@@ -18953,7 +19137,8 @@
       const dur = Math.max(1, Math.round(Number(data.durationMinutes) || 0));
       if (!dur) return;
       const runId = data.cafeSessionId ? `cafe_${data.cafeSessionId}` : generateId('caferun');
-      if (Store.data.studySessions.some(s => s.focusRunId === runId)) return;
+      if (Store.data.studySessions.some(s => s.focusRunId === runId) || !HonestTab.ok()) return;
+      Store.data.recurringSpawnLog[runId] = true;
 
       const dateKey = DateUtils.isValidDateKey(data.date) ? data.date : DateUtils.todayKey();
       const ts = Store.data.timerState;
@@ -19034,16 +19219,27 @@
   window.addEventListener("visibilitychange", () => {
   const f = document.getElementById("cafe-frame");
   if (f && f.contentWindow) f.contentWindow.postMessage({ type: "honest-space:visibility", hidden: document.hidden }, "*");
+  if (!document.hidden && HonestTab.ok() && Store.join()) { updateSidebarIndicators(); renderAfterRemoteChange(); }
   if (!document.hidden && typeof SupabaseSync !== 'undefined' && SupabaseSync.user) {
     SupabaseSync.pullLatestFromCloud(true);
   }
   if (document.hidden && typeof SupabaseSync !== 'undefined') SupabaseSync.flushPending();
 });
-["online", "focus"].forEach((name) => window.addEventListener(name, () => {
-  if (typeof SupabaseSync !== 'undefined' && SupabaseSync.user) {
-    SupabaseSync.pullLatestFromCloud(true);
+["online", "focus", "pageshow"].forEach((name) => window.addEventListener(name, () => {
+  if (HonestTab.ok() && typeof SupabaseSync !== 'undefined' && SupabaseSync.user) {
+    SupabaseSync.pullLatestFromCloud(true).then(() => { if (name === "online") SupabaseSync.flushPending(); });
   }
 }));
+// Another tab, or the installed app, changed something in this browser
+window.addEventListener("storage", (ev) => {
+  if (ev.key === TAB_OWNER_KEY || ev.key === null) HonestTab.ok();
+  else if (ev.key === STORAGE_KEY && HonestTab.ok() && Store.join()) {
+    updateSidebarIndicators();
+    if (Store.data.timerState.status === "running" && !AppState.timerIntervalId) startTimerLoop();
+    updateTimerDOMDisplays();
+    renderAfterRemoteChange();
+  }
+});
 // Safety net if a live update was missed (version check only, a few bytes)
 setInterval(() => {
   if (!document.hidden && typeof SupabaseSync !== 'undefined' && SupabaseSync.user) SupabaseSync.pullLatestFromCloud(true);
@@ -19083,7 +19279,8 @@ window.addEventListener("pagehide", () => {
     // can tell "edited here" from "edited there" and "deleted" from "never had it".
     // -------------------------------------------------------------------------
     const SYNC_BASE_KEY = 'honest_sync_base_v2';
-    const SYNC_OWNER_KEY = 'honest_sync_owner_v1';
+    const SYNC_LINK_KEY = 'honest_sync_linking_v1';   // a first sign-in here is not finished yet
+    const SYNC_PENDING_KEY = 'honest_sync_pending_v1'; // an upload whose answer did not arrive yet
     const SYNC_STASH_PREFIX = 'honest_sync_stash_v1:';
 
     const SyncMerge = {
@@ -19092,8 +19289,8 @@ window.addEventListener("pagehide", () => {
         cafe: new Set(['tasks', 'sessions'])
       },
       SKIP: {
-        space: new Set(['schemaVersion', 'metadata']),
-        cafe: new Set(['friends', 'version'])
+        space: new Set(['schemaVersion', 'metadata', '_owner']),
+        cafe: new Set(['friends', 'version', '_owner'])
       },
 
       isPlain(v) { return Boolean(v) && typeof v === 'object' && !Array.isArray(v); },
@@ -19121,8 +19318,13 @@ window.addEventListener("pagehide", () => {
       },
 
       isAtomic(kind, path) {
-        if (kind !== 'space') return false;
+        if (kind !== 'space') return path[0] === 'studyLog';
         return path[0] === 'timerState' || (path.length === 2 && (path[0] === 'dailyNotes' || path[0] === 'dailyPriorities'));
+      },
+
+      // The seconds left on a running timer are only a clock ticking, not a change
+      steadyTimer(ts) {
+        return this.isPlain(ts) && ts.status === 'running' ? { ...ts, remainingSeconds: Number(ts.durationSeconds) || 0 } : ts;
       },
 
       flatten(kind, obj) {
@@ -19143,7 +19345,7 @@ window.addEventListener("pagehide", () => {
             Object.keys(value).forEach((k) => { if (k !== '__proto__') walk(value[k], [...path, k]); });
             return;
           }
-          out.set(JSON.stringify(path), value);
+          out.set(JSON.stringify(path), kind === 'space' && path[0] === 'timerState' ? this.steadyTimer(value) : value);
         };
         Object.keys(obj || {}).forEach((k) => { if (!this.SKIP[kind].has(k)) walk(obj[k], [k]); });
         return out;
@@ -19180,7 +19382,10 @@ window.addEventListener("pagehide", () => {
         }
         if (l === undefined) return r;
         if (r === undefined) return l; // an edit beats a delete
-        if (path[0] === 'timerState') return l && l.status === 'running' ? l : r;
+        if (path[0] === 'timerState') { // the last button pressed wins
+          const a = Number(l.changedAt) || 0, b = Number(r.changedAt) || 0;
+          return a !== b ? (a > b ? l : r) : (l.status === 'running' ? l : r);
+        }
         const tl = this.stamp(l), tr = this.stamp(r);
         if (tl !== tr) return tl > tr ? l : r;
         return baseFp === undefined ? r : l;
@@ -19208,7 +19413,16 @@ window.addEventListener("pagehide", () => {
           }
           if (v !== undefined) out.set(key, v);
         });
-        return this.rebuild(kind, out);
+        const result = this.rebuild(kind, out);
+        return kind === 'cafe' ? this.settleStudyTime(result, local, remote) : result;
+      },
+
+      settleStudyTime(result, local, remote) {
+        const l = StudyLog.has(local), r = StudyLog.has(remote);
+        if (!l && !r) return result;
+        if (l && r) return StudyLog.put(result, StudyLog.join(StudyLog.of(local), StudyLog.of(remote)));
+        const days = (l ? local : remote).studyLog.days; // the other side is from before the log
+        return StudyLog.put(result, { start: StudyLog.total(result) - StudyLog.seconds(days), days });
       },
 
       rebuild(kind, map) {
@@ -19331,9 +19545,16 @@ window.addEventListener("pagehide", () => {
           return;
         }
 
+        this._signingInHere = true; // a session that is already here when the page opens
+        // Signing in on this tab? Then this tab links the account; other tabs only follow.
+        ['signInWithPassword', 'signUp'].forEach((name) => {
+          const original = this.client.auth[name];
+          if (typeof original === 'function') this.client.auth[name] = (...args) => { this._signingInHere = true; return original.apply(this.client.auth, args); };
+        });
+
         this.client.auth.getSession().then(({ data }) => {
-          if (data?.session?.user) this.handleUser(data.session.user, !this._hadSession);
-          else this.renderUI();
+          if (data?.session?.user) { this._signingInHere = true; this.handleUser(data.session.user, !this._hadSession); this._signingInHere = false; }
+          else { this._signingInHere = false; this.renderUI(); }
         }).catch(() => {
           this.renderUI();
         });
@@ -19451,7 +19672,7 @@ window.addEventListener("pagehide", () => {
           }
           if (session?.user) {
             const isNew = this.handleUser(session.user, event === 'SIGNED_IN' && !this._hadSession);
-            if (isNew && event === 'SIGNED_IN') {
+            if (isNew && event === 'SIGNED_IN' && this._signingInHere) {
               closeAuthModal();
               showToast(`Signed in as ${session.user.email || 'user'}!`, 'success');
             }
@@ -19468,7 +19689,9 @@ window.addEventListener("pagehide", () => {
         this.status = 'syncing';
         this.renderUI();
         // Run outside the auth callback (supabase-js holds a lock while it runs)
-        setTimeout(() => { this.startAccount(user.id, Boolean(explicit)); }, 0);
+        const here = Boolean(this._signingInHere);
+        this._signingInHere = false;
+        setTimeout(() => { this.startAccount(user.id, Boolean(explicit), here); }, 0);
         return true;
       },
 
@@ -19495,35 +19718,18 @@ window.addEventListener("pagehide", () => {
       },
 
       // Link this device's data to the account that just signed in — never mix two accounts
-      async startAccount(uid, explicit) {
+      async startAccount(uid, explicit, here = true) {
         if (this.user?.id !== uid) return;
         const epoch = this._epoch;
+        // Another tab is signing in: let it finish. When it does, HonestTab opens this tab again.
+        for (let i = 0; !here && HonestTab.owner !== uid; i++) {
+          await new Promise((r) => setTimeout(r, 400));
+          if (epoch !== this._epoch || !HonestTab.ok()) return;
+          if (i > 15 && document.hasFocus()) break;
+        }
         try {
-          const owner = localStorage.getItem(SYNC_OWNER_KEY) || '';
-          if (owner && owner !== uid) {
-            this.stashLocal(owner);
-            this.loadLocal(uid);
-          } else if (!owner && explicit && this.hasMeaningfulLocalData()) {
-            while (document.getElementById('hs-new-password-modal')) await new Promise((r) => setTimeout(r, 300)); // one question at a time
-            if (epoch !== this._epoch) return;
-            const choice = await askAboutUnlinkedData(this.user?.email || 'this account');
-            if (epoch !== this._epoch) return;
-            if (choice !== 'add') {
-              this.stashLocal('guest');
-              this.loadLocal(uid);
-            } else if (localStorage.getItem(SYNC_STASH_PREFIX + uid)) {
-              // This account also left unsaved changes here earlier: keep both
-              const guestSpace = Store.data, guestCafe = this.getCafeDataSafe();
-              this.loadLocal(uid);
-              Store.data = Store.migrateAndSanitize({ ...SyncMerge.merge('space', null, guestSpace, Store.data), schemaVersion: CURRENT_SCHEMA_VERSION });
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(Store.data));
-              const ownCafe = this.getCafeDataSafe();
-              if (guestCafe) this.setCafeDataSafe(ownCafe ? { ...SyncMerge.merge('cafe', null, guestCafe, ownCafe), version: 2 } : guestCafe);
-            }
-          } else if (!owner && localStorage.getItem(SYNC_STASH_PREFIX + uid)) {
-            this.loadLocal(uid); // changes that could not upload before signing out
-          }
-          localStorage.setItem(SYNC_OWNER_KEY, uid);
+          const linked = HonestTab.owner === uid || await HonestTab.alone('honest-space-account', () => this.linkAccount(uid, explicit, epoch), 120000);
+          if (!linked || epoch !== this._epoch || !HonestTab.ok()) return;
         } catch (err) {
           this.status = 'error';
           this.lastError = 'This browser is out of storage, so your data was left untouched. Export a backup in Settings, then try again.';
@@ -19535,10 +19741,52 @@ window.addEventListener("pagehide", () => {
         this.fresh = !this.base && !this.hasMeaningfulLocalData();
         this.ready = true;
         this.subscribeUserRealtime();
+        this.renderUI();
         const ok = await this.sync({ forcePull: true });
         if (epoch !== this._epoch) return;
         if (typeof FriendHub !== 'undefined') FriendHub.onAccountReady();
         if (ok && explicit) showToast('Your account is synced on this device.', 'success');
+      },
+
+      // Runs in one tab at a time
+      async linkAccount(uid, explicit, epoch) {
+        if (epoch !== this._epoch || !HonestTab.ok()) return false;
+        const owner = HonestTab.owner;
+        const unfinished = localStorage.getItem(SYNC_LINK_KEY) === uid; // closed in the middle of the question below
+        if (owner && owner !== uid) {
+          this.stashLocal(owner);
+          this.loadLocal(uid);
+        } else if (!owner && (explicit || unfinished) && this.hasMeaningfulLocalData()) {
+          localStorage.setItem(SYNC_LINK_KEY, uid);
+          while (document.getElementById('hs-new-password-modal')) await new Promise((r) => setTimeout(r, 300)); // one question at a time
+          if (epoch !== this._epoch) return false;
+          const choice = await askAboutUnlinkedData(this.user?.email || 'this account');
+          if (epoch !== this._epoch || !HonestTab.ok()) return false;
+          if (choice !== 'add') {
+            this.stashLocal('guest');
+            this.loadLocal(uid);
+          } else if (localStorage.getItem(SYNC_STASH_PREFIX + uid)) {
+            // This account also left unsaved changes here earlier: keep both
+            const guestSpace = Store.data, guestCafe = this.getCafeDataSafe();
+            this.loadLocal(uid);
+            Store.data = Store.migrateAndSanitize({ ...SyncMerge.merge('space', null, guestSpace, Store.data), schemaVersion: CURRENT_SCHEMA_VERSION });
+            Store.write();
+            const ownCafe = this.getCafeDataSafe();
+            if (guestCafe) this.setCafeDataSafe(ownCafe ? { ...SyncMerge.merge('cafe', null, guestCafe, ownCafe), version: 2 } : guestCafe);
+          } else this.takeLocal(uid);
+        } else if (!owner && localStorage.getItem(SYNC_STASH_PREFIX + uid)) {
+          this.loadLocal(uid); // changes that could not upload before signing out
+        } else if (!owner) this.takeLocal(uid);
+        localStorage.removeItem(SYNC_LINK_KEY);
+        return true;
+      },
+
+      // What is on this device now belongs to this account
+      takeLocal(uid) {
+        const cafe = this.getCafeDataSafe();
+        HonestTab.setOwner(uid);
+        Store.write();
+        if (cafe) this.setCafeDataSafe(cafe);
       },
 
       readBase(uid) {
@@ -19549,7 +19797,7 @@ window.addEventListener("pagehide", () => {
       },
 
       setBase(space, cafe) {
-        this.base = { owner: this.user.id, space, cafe };
+        this.base = { owner: this.user.id, version: this.version, space, cafe };
         try { localStorage.setItem(SYNC_BASE_KEY, JSON.stringify(this.base)); }
         catch { try { localStorage.removeItem(SYNC_BASE_KEY); } catch {} } // no base is safe, a stale base is not
       },
@@ -19562,15 +19810,18 @@ window.addEventListener("pagehide", () => {
 
       // Replace what is on screen with one owner's stashed data (or a clean slate)
       loadLocal(owner) {
+        HonestTab.setOwner(owner === 'guest' ? '' : owner); // first of all: older tabs may not write any more
         let stash = null;
         try { stash = JSON.parse(localStorage.getItem(SYNC_STASH_PREFIX + owner) || 'null'); } catch {}
         const theme = Store.data?.settings?.theme;
-        stopTimerLoop();
+        if (AppState.timerIntervalId) { clearInterval(AppState.timerIntervalId); AppState.timerIntervalId = null; } // time of the one who leaves is not counted here
+        clearTimeout(AppState.noteAutosaveTimer); clearTimeout(AppState.intentionAutosaveTimer);
         this.applyingRemote = true;
         try {
           Store.data = stash && stash.space ? Store.migrateAndSanitize(stash.space) : createDefaultData();
           if (theme) Store.data.settings.theme = theme;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(Store.data));
+          Store._timerFp = Store.timerFp();
+          Store.write();
           // Swap the café frame out first so the old one cannot write its state back
           const frame = document.getElementById('cafe-frame');
           if (frame && frame.srcdoc) {
@@ -19580,7 +19831,8 @@ window.addEventListener("pagehide", () => {
             frame.replaceWith(clean);
           }
           localStorage.removeItem('honest-cafe:timer:v1');
-          localStorage.removeItem(StudyClock.KEY);
+          localStorage.removeItem(StudyLog.OLD_KEY);
+          localStorage.removeItem(SYNC_PENDING_KEY);
           if (stash && stash.cafe) this.setCafeDataSafe(stash.cafe);
           else localStorage.removeItem(CAFE_STORAGE_KEY);
           if (stash && stash.base) localStorage.setItem(SYNC_BASE_KEY, JSON.stringify(stash.base));
@@ -19601,7 +19853,8 @@ window.addEventListener("pagehide", () => {
           const raw = localStorage.getItem(CAFE_STORAGE_KEY);
           if (!raw) return null;
           const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') {
+          if (parsed && typeof parsed === 'object' && (!parsed._owner || parsed._owner === HonestTab.tag())) {
+            delete parsed._owner;
             return { ...parsed, friends: [] };
           }
         } catch {}
@@ -19609,20 +19862,15 @@ window.addEventListener("pagehide", () => {
       },
 
       setCafeDataSafe(cafeData) {
-        if (!cafeData || typeof cafeData !== 'object') return;
+        if (!cafeData || typeof cafeData !== 'object' || !HonestTab.ok()) return;
         try {
-          localStorage.setItem(CAFE_STORAGE_KEY, JSON.stringify({ ...cafeData, friends: [] }));
+          localStorage.setItem(CAFE_STORAGE_KEY, JSON.stringify({ ...cafeData, friends: [], _owner: HonestTab.tag() }));
         } catch {}
       },
 
-      pushCafeStateToIframe(cafeData) {
-        if (!cafeData || typeof cafeData !== 'object') return;
-        try {
-          const iframe = document.getElementById('cafe-frame');
-          if (iframe && iframe.contentWindow) {
-            iframe.contentWindow.postMessage({ type: 'honest-space:apply-cafe-state', state: { ...cafeData, friends: [] } }, '*');
-          }
-        } catch {}
+      // The café reads the saved copy itself; this only tells it to look
+      nudgeCafe() {
+        try { document.getElementById('cafe-frame')?.contentWindow?.postMessage({ type: 'honest-space:apply-cafe-state' }, '*'); } catch {}
       },
 
       hasMeaningfulLocalData() {
@@ -19641,6 +19889,12 @@ window.addEventListener("pagehide", () => {
         const remoteSpace = SyncMerge.isPlain(row.space_data) ? row.space_data : null;
         const remoteCafe = SyncMerge.isPlain(row.cafe_data) ? row.cafe_data : null;
         const localCafe = this.getCafeDataSafe();
+        // Our own last upload did arrive, only its answer got lost: that is what both sides share
+        try {
+          const sent = JSON.parse(localStorage.getItem(SYNC_PENDING_KEY) || 'null');
+          if (sent && sent.owner === this.user.id && Date.parse(sent.version) === Date.parse(row.updated_at)) this.base = sent;
+          localStorage.removeItem(SYNC_PENDING_KEY);
+        } catch {}
         const space = !remoteSpace ? Store.data
           : this.fresh ? remoteSpace
           : SyncMerge.merge('space', this.base ? this.base.space : null, Store.data, remoteSpace);
@@ -19655,17 +19909,18 @@ window.addEventListener("pagehide", () => {
         try {
           if (spaceChanged) {
             const next = Store.migrateAndSanitize({ ...space, schemaVersion: Math.max(7, Number(remoteSpace?.schemaVersion) || CURRENT_SCHEMA_VERSION) });
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
             Store.data = next;
+            Store._timerFp = Store.timerFp();
+            Store.write();
           }
           if (cafeChanged) {
-            const nextCafe = { ...cafe, version: remoteCafe?.version || localCafe?.version || 2, friends: [] };
-            localStorage.setItem(CAFE_STORAGE_KEY, JSON.stringify(nextCafe));
-            this.pushCafeStateToIframe(nextCafe);
+            localStorage.setItem(CAFE_STORAGE_KEY, JSON.stringify({ ...cafe, version: remoteCafe?.version || localCafe?.version || 2, friends: [], _owner: HonestTab.tag() }));
+            this.nudgeCafe();
           }
         } finally {
           this.applyingRemote = false;
         }
+        this.version = row.updated_at;
         this.setBase(SyncMerge.fingerprints('space', remoteSpace || {}), SyncMerge.fingerprints('cafe', remoteCafe || {}));
 
         if (spaceChanged) {
@@ -19705,7 +19960,7 @@ window.addEventListener("pagehide", () => {
 
       // Cheap check (version only); downloads the full data only when another device saved
       async pullLatestFromCloud() {
-        if (!this.client || !this.user || !this.ready || this._inFlight) return;
+        if (!HonestTab.ok() || !this.client || !this.user || !this.ready || this._inFlight) return;
         const epoch = this._epoch;
         try {
           const { data, error } = await this.client
@@ -19733,7 +19988,7 @@ window.addEventListener("pagehide", () => {
       // a ticking clock only once a minute.
       scheduleCafePush(cafeState) {
         if (!this.client || !this.user || !this.ready || this.applyingRemote) return;
-        const { achievements, livingWorld, friends, ...rest } = cafeState || {};
+        const { achievements, livingWorld, friends, studyLog, ...rest } = cafeState || {};
         const fp = SyncMerge.fingerprint([rest, achievements?.events || {}]);
         const changed = fp !== this._lastCafeFp;
         this._lastCafeFp = fp;
@@ -19757,15 +20012,16 @@ window.addEventListener("pagehide", () => {
       },
 
       async sync(opts = {}) {
-        if (!this.client || !this.user || !this.ready) return false;
+        if (!HonestTab.ok() || !this.client || !this.user || !this.ready) return false;
         if (this._inFlight) {
           this._again = { manual: Boolean(this._again?.manual || opts.manual), forcePull: Boolean(this._again?.forcePull || opts.forcePull) };
           return this._inFlight;
         }
         const epoch = this._epoch;
-        const run = this._syncOnce(opts, epoch).then((ok) => {
+        const run = HonestTab.alone('honest-space-sync', () => this._syncOnce(opts, epoch), 10000).then((ok) => {
           if (epoch !== this._epoch) return ok;
           this._inFlight = null;
+          if (HonestTab.leaving) return ok;
           const next = this._again;
           this._again = null;
           return next ? this.sync(next) : ok;
@@ -19775,24 +20031,43 @@ window.addEventListener("pagehide", () => {
       },
 
       async _syncOnce({ manual = false, forcePull = false }, epoch) {
+        if (epoch !== this._epoch || !HonestTab.ok()) return false;
         const uid = this.user.id;
+        // A request that never answers (phone fell asleep) must not stop syncing for good
+        const answer = (q) => {
+          let t;
+          return Promise.race([Promise.resolve(q), new Promise((_, no) => { t = setTimeout(() => no(new Error('The connection is slow. Your changes are safe here and will sync shortly.')), 25000); })]).finally(() => clearTimeout(t));
+        };
         const table = () => this.client.from('user_workspace_data');
         this.status = 'syncing';
         this.lastError = '';
         this.renderUI();
         try {
+          // The sign-in is shared by the whole browser: only talk to the cloud as the owner of this data
+          const { data: auth } = await answer(this.client.auth.getSession());
+          if (epoch !== this._epoch || !HonestTab.ok()) return false;
+          if (auth?.session?.user?.id !== uid) { this.status = 'idle'; return false; }
+          // Another tab may have synced meanwhile: start from what it stored
+          if (Store.join()) { updateSidebarIndicators(); renderAfterRemoteChange(); }
+          const stored = this.readBase(uid);
+          if (stored) {
+            this.base = stored;
+            if (stored.version) { this.version = stored.version; this.rowExists = true; }
+          }
           let needPull = forcePull || this.rowExists === null;
           for (let attempt = 0; attempt < 6; attempt++) {
             if (needPull) {
-              const { data, error } = await table().select('space_data, cafe_data, updated_at').eq('user_id', uid).maybeSingle();
-              if (epoch !== this._epoch) return false;
+              const { data, error } = await answer(table().select('space_data, cafe_data, updated_at').eq('user_id', uid).maybeSingle());
+              if (epoch !== this._epoch || !HonestTab.ok()) return false;
               if (error) throw error;
               if (data) this.mergeRow(data);
+              this.fresh = false; // from now on this device has work of its own: never replace it, only join
               this.rowExists = Boolean(data);
               this.version = data ? data.updated_at : null;
               needPull = false;
             }
 
+            Store.write(); // what goes up is always saved here as well
             const snap = { space: JSON.parse(JSON.stringify(Store.data)), cafe: this.getCafeDataSafe() };
             const fpSpace = SyncMerge.fingerprints('space', snap.space);
             const fpCafe = SyncMerge.fingerprints('cafe', snap.cafe || {});
@@ -19801,15 +20076,16 @@ window.addEventListener("pagehide", () => {
               const stampMs = Math.max(Date.now(), (Date.parse(this.version || '') || 0) + 1);
               const payload = { user_id: uid, space_data: snap.space, cafe_data: snap.cafe, updated_at: new Date(stampMs).toISOString() };
               let saved = null;
+              try { localStorage.setItem(SYNC_PENDING_KEY, JSON.stringify({ owner: uid, version: payload.updated_at, space: fpSpace, cafe: fpCafe })); } catch { try { localStorage.removeItem(SYNC_PENDING_KEY); } catch {} }
               if (!this.rowExists) {
-                const { data, error } = await table().insert(payload).select('updated_at');
+                const { data, error } = await answer(table().insert(payload).select('updated_at'));
                 if (epoch !== this._epoch) return false;
                 if (error && error.code !== '23505') throw error; // 23505: another device created it first
                 saved = !error && data && data[0];
               } else {
                 // Save only if nobody else saved since we last looked
                 const q = table().update(payload).eq('user_id', uid);
-                const { data, error } = await (this.version === null ? q.is('updated_at', null) : q.eq('updated_at', this.version)).select('updated_at');
+                const { data, error } = await answer((this.version === null ? q.is('updated_at', null) : q.eq('updated_at', this.version)).select('updated_at'));
                 if (epoch !== this._epoch) return false;
                 if (error) throw error;
                 saved = data && data[0];
@@ -19821,8 +20097,10 @@ window.addEventListener("pagehide", () => {
                 continue;
               }
               this.rowExists = true;
+              if (!HonestTab.ok()) return false;
               this.version = saved.updated_at;
               this.setBase(fpSpace, fpCafe);
+              try { localStorage.removeItem(SYNC_PENDING_KEY); } catch {}
               if (this.userSyncChannel) {
                 try {
                   this.userSyncChannel.send({ type: 'broadcast', event: 'workspace-updated', payload: { deviceId: this.deviceId, updated_at: saved.updated_at } });
@@ -19830,6 +20108,7 @@ window.addEventListener("pagehide", () => {
               }
             }
             this.status = 'synced';
+            this._fails = 0;
             this.renderUI();
             if (manual) showToast('Account synced across your devices!', 'success');
             return true;
@@ -19844,6 +20123,10 @@ window.addEventListener("pagehide", () => {
             : (msg || 'Cloud save failed.');
           this.renderUI();
           if (manual) showToast(this.lastError, 'error');
+          // Try again soon by itself: after 4, 8, 16… seconds, at most once a minute
+          this._fails = (this._fails || 0) + 1;
+          clearTimeout(this.pushTimer);
+          this.pushTimer = setTimeout(() => { this.pushTimer = null; this.sync({ forcePull: true }); }, Math.min(60000, 2000 * 2 ** Math.min(this._fails, 5)));
           return false;
         }
       },
@@ -19864,7 +20147,9 @@ window.addEventListener("pagehide", () => {
             if (this._inFlight) await this._inFlight;
             return this.sync();
           };
+          creditStudyTimer(true);
           const saved = await Promise.race([upload(), new Promise((r) => setTimeout(() => r(false), 8000))]);
+          if (!HonestTab.ok()) return; // another tab signed out first
           // Not uploaded? Keep it on this device, hidden, until the same account signs in again
           if (!saved || this._again) {
             try { this.stashLocal(uid); }
@@ -19876,7 +20161,6 @@ window.addEventListener("pagehide", () => {
           this.detachUser(true);
           try { await this.client.auth.signOut({ scope: 'local' }); } catch {}
           try { Object.keys(localStorage).filter((k) => /^sb-.*-auth-token/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch {}
-          localStorage.removeItem(SYNC_OWNER_KEY);
           this.loadLocal('guest');
           closeProfileModal();
           this.renderUI();
