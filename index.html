@@ -104,7 +104,7 @@
       --bg-hover: #E2DAC9;
       --text-primary: #161715;
       --text-secondary: #45443E;
-      --text-muted: #66645C;
+      --text-muted: #636159;
 
       --accent: #EA580C;
       --accent-hover: #C2410C;
@@ -288,6 +288,25 @@
       border: 1.5px solid rgba(255, 255, 255, 0.22);
     }
 
+    /* Orange dark enough for white text */
+    .accent-fill { background-color: var(--sec-coral-bg); color: #fff; }
+
+    /* Small controls: at least 24px tall for a finger */
+    .tap-24 { display: inline-flex; align-items: center; min-height: 24px; }
+
+    /* The button inside covers the whole card; .card-extra stays clickable above it */
+    .card-main { text-transform: inherit; letter-spacing: inherit; }
+    .card-main::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+    .card-main:focus-visible { outline: none; }
+    .card-main:focus-visible::after { border-radius: 8px; outline: 2px solid var(--accent); outline-offset: 2px; }
+    .card-extra { position: relative; z-index: 1; }
+
+    /* row-reverse: on narrow screens the scroll starts at the latest week */
+    .heat-scroll { display: flex; flex-direction: row-reverse; overflow-x: auto; padding: 3px 3px 8px; }
+    .heat-weeks { display: flex; gap: 4px; margin-right: auto; }
+    .heat-week { display: flex; flex-direction: column; gap: 4px; }
+    .heat-day { width: 24px; height: 24px; flex: none; }
+
     .pop-card {
       transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
       cursor: pointer;
@@ -329,7 +348,8 @@
     .gym-cell[style] { color: #fff; }
     .gym-cell b { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
     .gym-cell span { font-size: 11px; line-height: 1.15; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .gym-cell.is-out { opacity: .4; }
+    .gym-cell.is-out { background: transparent; }
+    .gym-cell.is-out:where([style]) { color: var(--text-secondary); border-color: var(--gc); }
     .gym-cell.is-today { border-color: var(--accent); }
     .gym-cell.is-open { border-color: var(--text-primary); }
     .gym-cell.is-done b::after { content: ' ✓'; }
@@ -584,6 +604,17 @@
     .heat-cell-2 { background-color: var(--heat-2); }
     .heat-cell-3 { background-color: var(--heat-3); }
     .heat-cell-4 { background-color: var(--heat-4); }
+    /* Calendar days: text that reads on each heat colour, and a ring so the dots never blend in */
+    .cal-day.heat-cell-2 { --text-primary: #fff; --text-secondary: #fff; }
+    .cal-day:is(.heat-cell-3, .heat-cell-4), [data-theme="light"] .cal-day.heat-cell-1 { --text-primary: #111215; --text-secondary: #111215; }
+    .cal-day:not(.heat-cell-0) .w-1\.5 { box-shadow: 0 0 0 1.5px var(--text-primary); }
+    .cal-day.is-out-month { border-style: dashed; }
+    /* Phones: the study time goes under the day number when both do not fit */
+    @media (max-width: 639px) {
+      .cal-day { padding: 5px 4px; }
+      .cal-day > div:first-child { flex-wrap: wrap; column-gap: 2px; }
+    }
+    .cal-day.is-out-month.heat-cell-0 { --text-primary: var(--text-muted); }
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -764,7 +795,7 @@
           type="button"
           id="sidebar-install-app-btn"
           onclick="triggerPwaInstall()"
-          class="w-full py-2 px-3 rounded-md bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
+          class="w-full py-2 px-3 rounded-md accent-fill font-semibold text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>Install Honest Space App</span>
@@ -15539,11 +15570,11 @@
         <!-- Vibrant Full-Opacity Multi-Hue Interactive Bento Strip (Click any block for Quick Popups!) -->
         <div class="py-5 border-b border-subtle grid grid-cols-2 lg:grid-cols-12 gap-2.5 sm:gap-4 items-stretch">
           <!-- 1. Solid Forest Emerald Study Time Block -->
-          <div onclick="openQuickStudyPopup('${dateKey}')" role="button" tabindex="0" class="col-span-2 lg:col-span-4 p-3 sm:p-4 rounded-lg sec-card-coral pop-card flex flex-col justify-between">
+          <div class="relative col-span-2 lg:col-span-4 p-3 sm:p-4 rounded-lg sec-card-coral pop-card flex flex-col justify-between">
             <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider opacity-95">
-              <span>Study Time</span>
+              <button type="button" onclick="openQuickStudyPopup('${dateKey}')" class="card-main">Study Time</button>
               <div class="flex items-center gap-1.5">
-                <button type="button" onclick="event.stopPropagation(); openDailyGoalModal('${dateKey}')" title="Customize daily study goal" class="px-2 py-0.5 rounded bg-black/25 hover:bg-black/40 text-white text-[11px] font-medium transition-colors">
+                <button type="button" onclick="event.stopPropagation(); openDailyGoalModal('${dateKey}')" title="Customize daily study goal" class="card-extra tap-24 px-2 py-0.5 rounded bg-black/25 hover:bg-black/40 text-white text-[11px] font-medium transition-colors">
                   Goal: ${DateUtils.formatMinutes(dailyTargetMins)}${isCustomDailyGoal ? '*' : ''} ✎
                 </button>
                 <span class="px-2 py-0.5 rounded bg-black/25 text-white tabular-nums">${studyGoalPct}%</span>
@@ -15586,7 +15617,7 @@
               <div class="p-3 rounded-lg sec-card-amber pop-card flex flex-col justify-between">
                 <div class="flex items-center justify-between">
                   <span class="text-[11px] font-semibold uppercase tracking-wider">MCQs</span>
-                  <button type="button" onclick="event.stopPropagation(); openQuickMcqPopup('${dateKey}')" class="px-1.5 py-0.5 rounded bg-black/25 text-[11px] font-semibold">Edit</button>
+                  <button type="button" onclick="event.stopPropagation(); openQuickMcqPopup('${dateKey}')" class="tap-24 px-1.5 py-0.5 rounded bg-black/25 text-[11px] font-semibold">Edit</button>
                 </div>
                 <div class="flex items-baseline justify-between mt-1">
                   <button type="button" onclick="event.stopPropagation(); openQuickMcqPopup('${dateKey}')" title="Edit completed MCQs" class="font-serif-editorial text-2xl tabular-nums hover:underline">${mcqDone}<span class="text-sm">/${mcqTarget}</span></button>
@@ -15794,7 +15825,7 @@
                     }).join('')}
                   </select>
                 </div>
-                <button type="button" onclick="openScheduleActivityModal(null, '${dateKey}', '09:00')" class="text-accent hover:underline font-medium">+ Custom time</button>
+                <button type="button" onclick="openScheduleActivityModal(null, '${dateKey}', '09:00')" class="tap-24 text-accent hover:underline font-medium">+ Custom time</button>
               </div>
 
               ${renderDailyScheduleContent(dateKey, dayActivitySegments)}
@@ -15949,7 +15980,7 @@
             ${showNowLine ? `
               <div class="absolute inset-x-0 top-1/2 border-t border-[var(--secondary-accent)] z-10 pointer-events-none flex items-center">
                 <span class="w-2 h-2 rounded-full bg-[var(--secondary-accent)] -ml-1"></span>
-                <span class="text-[10px] font-mono px-1 bg-main text-terracotta ml-1">Now</span>
+                <span class="text-[10px] font-mono px-1 rounded-sm ml-1" style="background:var(--secondary-accent);color:#fff">Now</span>
               </div>
             ` : ''}
 
@@ -16156,7 +16187,7 @@
                         : isToday
                           ? 'border-[var(--secondary-accent)]'
                           : 'border-subtle hover:border-strong'
-                    } ${cell.inCurrentMonth ? 'opacity-100' : 'opacity-40'}"
+                    }  cal-day ${cell.inCurrentMonth ? '' : 'is-out-month'}"
                   >
                     <div class="flex items-center justify-between w-full">
                       <span class="text-xs font-medium tabular-nums ${
@@ -16734,15 +16765,15 @@
           <div class="lg:col-span-5">
             <div class="p-6 rounded-lg bg-secondary border border-subtle flex flex-col items-center text-center space-y-5">
               <div class="inline-flex rounded-md bg-surface border border-strong p-0.5 w-full max-w-xs justify-between" role="group" aria-label="Timer Type Selector">
-                <button type="button" id="timer-type-countdown-btn" onclick="switchTimerType('countdown')" class="flex-1 py-1.5 px-2 rounded text-xs font-medium transition-colors ${!countUp ? 'bg-[var(--accent)] text-[var(--accent-text)]' : 'text-secondary hover:text-primary'}">Countdown (Pomodoro)</button>
-                <button type="button" id="timer-type-countup-btn" onclick="switchTimerType('countup')" class="flex-1 py-1.5 px-2 rounded text-xs font-medium transition-colors ${countUp ? 'bg-[var(--accent)] text-[var(--accent-text)]' : 'text-secondary hover:text-primary'}">Count-Up (Stopwatch)</button>
+                <button type="button" id="timer-type-countdown-btn" onclick="switchTimerType('countdown')" class="flex-1 py-1.5 px-2 rounded text-xs font-medium transition-colors ${!countUp ? 'accent-fill' : 'text-secondary hover:text-primary'}">Countdown (Pomodoro)</button>
+                <button type="button" id="timer-type-countup-btn" onclick="switchTimerType('countup')" class="flex-1 py-1.5 px-2 rounded text-xs font-medium transition-colors ${countUp ? 'accent-fill' : 'text-secondary hover:text-primary'}">Count-Up (Stopwatch)</button>
               </div>
 
               ${!countUp ? `
                 <div class="inline-flex rounded-md bg-surface border border-strong p-0.5 w-full max-w-xs justify-between">
-                  <button type="button" onclick="switchTimerMode('focus')" class="flex-1 py-1.5 px-2 rounded text-xs font-medium transition-colors ${ts.mode === 'focus' ? 'bg-[var(--accent)] text-[var(--accent-text)]' : 'text-secondary hover:text-primary'}">Focus</button>
-                  <button type="button" onclick="switchTimerMode('shortBreak')" class="flex-1 py-1.5 px-2 rounded text-xs font-medium transition-colors ${ts.mode === 'shortBreak' ? 'bg-[var(--accent)] text-[var(--accent-text)]' : 'text-secondary hover:text-primary'}">Short Break</button>
-                  <button type="button" onclick="switchTimerMode('longBreak')" class="flex-1 py-1.5 px-2 rounded text-xs font-medium transition-colors ${ts.mode === 'longBreak' ? 'bg-[var(--accent)] text-[var(--accent-text)]' : 'text-secondary hover:text-primary'}">Long Break</button>
+                  <button type="button" onclick="switchTimerMode('focus')" class="flex-1 py-1.5 px-2 rounded text-xs font-medium transition-colors ${ts.mode === 'focus' ? 'accent-fill' : 'text-secondary hover:text-primary'}">Focus</button>
+                  <button type="button" onclick="switchTimerMode('shortBreak')" class="flex-1 py-1.5 px-2 rounded text-xs font-medium transition-colors ${ts.mode === 'shortBreak' ? 'accent-fill' : 'text-secondary hover:text-primary'}">Short Break</button>
+                  <button type="button" onclick="switchTimerMode('longBreak')" class="flex-1 py-1.5 px-2 rounded text-xs font-medium transition-colors ${ts.mode === 'longBreak' ? 'accent-fill' : 'text-secondary hover:text-primary'}">Long Break</button>
                 </div>
               ` : `
                 <div class="w-full max-w-xs py-1 px-2.5 rounded bg-surface/60 border border-subtle text-[11px] text-secondary">
@@ -16753,7 +16784,7 @@
               <div class="w-full max-w-xs text-left">
                 <div class="flex items-center justify-between text-xs mb-1">
                   <label for="study-timer-subject-select" class="text-secondary">Subject / Category</label>
-                  <button type="button" onclick="navigateTo('settings')" class="text-accent hover:underline text-[11px]">Manage subjects</button>
+                  <button type="button" onclick="navigateTo('settings')" class="tap-24 text-accent hover:underline text-[11px]">Manage subjects</button>
                 </div>
                 <select id="study-timer-subject-select" onchange="updateTimerSubject(this.value)" class="input-editorial text-sm py-1.5">
                   ${subjects.map(s => `<option value="${s.id}" ${ts.subjectId === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}
@@ -17245,17 +17276,17 @@
               </div>
             </div>
 
-            <div class="overflow-x-auto pb-2">
-              <div class="inline-flex gap-1.5 min-w-max">
+            <div class="heat-scroll">
+              <div class="heat-weeks">
                 ${heatmapWeeks.map(weekCols => `
-                  <div class="flex flex-col gap-1.5">
+                  <div class="heat-week">
                     ${weekCols.map(cell => `
                       <button
                         type="button"
                         onclick="selectWorkspaceDate('${cell.dateKey}'); navigateTo('today')"
                         title="${DateUtils.formatFullDate(cell.dateKey)}: ${DateUtils.formatMinutes(cell.minutes)}"
                         aria-label="${DateUtils.formatFullDate(cell.dateKey)}: ${DateUtils.formatMinutes(cell.minutes)}"
-                        class="w-4 h-4 rounded-sm ${cell.heatClass} border border-subtle hover:border-[var(--accent)] transition-colors"
+                        class="heat-day rounded-sm ${cell.heatClass} border border-subtle hover:border-[var(--accent)] transition-colors"
                       ></button>
                     `).join('')}
                   </div>
@@ -21603,7 +21634,7 @@ window.addEventListener("pagehide", () => {
                   </div>
                 </button>
                 <div class="flex items-center gap-1">
-                  <button type="button" onclick="openProfileModal()" class="flex-1 py-1 rounded bg-[var(--menu-active-bg)] text-[10px] font-medium text-primary border border-subtle hover:opacity-90 inline-flex items-center justify-center gap-1">Profile<span class="hs-profile-req-badge hidden min-w-[14px] h-[14px] px-1 rounded-full bg-[var(--accent)] text-white text-[9px] font-bold leading-[14px] text-center">0</span></button>
+                  <button type="button" onclick="openProfileModal()" class="flex-1 py-1 rounded bg-[var(--menu-active-bg)] text-[10px] font-medium text-primary border border-subtle hover:opacity-90 inline-flex items-center justify-center gap-1">Profile<span class="hs-profile-req-badge hidden min-w-[14px] h-[14px] px-1 rounded-full accent-fill text-[9px] font-bold leading-[14px] text-center">0</span></button>
                   <button type="button" onclick="SupabaseSync.pushNow(true)" class="flex-1 py-1 rounded text-[10px] font-medium text-secondary border border-subtle hover:text-primary">Sync</button>
                   <button type="button" onclick="SupabaseSync.signOut()" class="flex-1 py-1 rounded text-[10px] font-medium text-secondary border border-subtle hover:text-primary">Out</button>
                 </div>
@@ -21920,8 +21951,8 @@ window.addEventListener("pagehide", () => {
       _selectedProfileGender = (g === 'male' || g === 'female') ? g : '';
       const mBtn = document.getElementById('profile-gender-male');
       const fBtn = document.getElementById('profile-gender-female');
-      if (mBtn) mBtn.className = `py-1.5 rounded-md font-medium transition-colors ${_selectedProfileGender === 'male' ? 'bg-[var(--accent)] text-white' : 'text-secondary hover:text-primary'}`;
-      if (fBtn) fBtn.className = `py-1.5 rounded-md font-medium transition-colors ${_selectedProfileGender === 'female' ? 'bg-[var(--accent)] text-white' : 'text-secondary hover:text-primary'}`;
+      if (mBtn) mBtn.className = `py-1.5 rounded-md font-medium transition-colors ${_selectedProfileGender === 'male' ? 'accent-fill' : 'text-secondary hover:text-primary'}`;
+      if (fBtn) fBtn.className = `py-1.5 rounded-md font-medium transition-colors ${_selectedProfileGender === 'female' ? 'accent-fill' : 'text-secondary hover:text-primary'}`;
     }
 
     // Phone header: one tap to profile & friends (or sign in when signed out)
@@ -22085,7 +22116,7 @@ window.addEventListener("pagehide", () => {
             </div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button type="button" onclick="FriendHub.respond('${rid}', true)" class="text-[10.5px] font-semibold px-2.5 py-1 rounded-md bg-[var(--accent)] text-white hover:opacity-90">Accept</button>
+            <button type="button" onclick="FriendHub.respond('${rid}', true)" class="text-[10.5px] font-semibold px-2.5 py-1 rounded-md accent-fill hover:opacity-90">Accept</button>
             <button type="button" onclick="FriendHub.respond('${rid}', false)" class="text-[10.5px] font-medium px-2 py-1 rounded-md border border-subtle bg-surface text-secondary hover:text-primary">Decline</button>
           </div>
         </div>`;
@@ -22528,8 +22559,8 @@ window.addEventListener("pagehide", () => {
       if (btn) btn.textContent = isSignup ? 'Create account' : 'Sign in';
       document.getElementById('auth-forgot-btn')?.classList.toggle('hidden', isSignup);
       document.getElementById('auth-password-input')?.setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
-      if (tabIn) tabIn.className = `py-1.5 rounded-md font-medium ${!isSignup ? 'bg-[var(--accent)] text-white' : 'text-secondary hover:text-primary'}`;
-      if (tabUp) tabUp.className = `py-1.5 rounded-md font-medium ${isSignup ? 'bg-[var(--accent)] text-white' : 'text-secondary hover:text-primary'}`;
+      if (tabIn) tabIn.className = `py-1.5 rounded-md font-medium ${!isSignup ? 'accent-fill' : 'text-secondary hover:text-primary'}`;
+      if (tabUp) tabUp.className = `py-1.5 rounded-md font-medium ${isSignup ? 'accent-fill' : 'text-secondary hover:text-primary'}`;
       setAuthFeedback('', '');
     }
 
