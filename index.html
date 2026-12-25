@@ -103,9 +103,10 @@ function draw(){
   const n=$('name').value.trim(),ar=/[\u0600-\u06ff]/.test(n);
   cx.save();cx.translate(706,1449);cx.rotate(-.0279);cx.fillStyle='#430e1e';
   if(!n)cx.fillRect(0,-1.5,488,3);
-  else{const t=ar?n:n.toUpperCase();cx.textBaseline='alphabetic';cx.textAlign='left';cx.direction=ar?'rtl':'ltr';
-    let z=ar?70:78;const f=()=>cx.font=ar?`900 ${z}px Cairo, Arial, sans-serif`:`${z}px Anton, Impact, sans-serif`;f();while(cx.measureText(t).width>478&&z>20){z--;f()}
-    cx.fillText(t,4,-6)}
+  else{const t=ar?n:n.toUpperCase();cx.textBaseline='alphabetic';cx.textAlign=ar?'right':'left';cx.direction=ar?'rtl':'ltr'; // Arabic starts at the right edge
+   
+    let z=ar?62:78;const f=()=>cx.font=ar?`900 ${z}px Cairo, Arial, sans-serif`:`${z}px Anton, Impact, sans-serif`;f();while(cx.measureText(t).width>478&&z>20){z--;f()}
+    cx.fillText(t,ar?486:4,-6)}
   cx.restore();
 }
 function zoom(k,px=F.w/2,py=F.h/2){const o=view.s,c=cover();view.s=Math.min(Math.max(o*k,c),c*6);k=view.s/o;view.x=px-(px-view.x)*k;view.y=py-(py-view.y)*k;clamp();draw()}
