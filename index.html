@@ -7,6 +7,7 @@
   <title>Honest Space — Personal Productivity &amp; Study Companion</title>
   <meta name="description" content="A quiet, personal space to plan your days, study with intention, track progress honestly, and start again without guilt." />
   <meta name="theme-color" content="#146e48" />
+  <link rel="canonical" href="https://honestspace.vercel.app/" />
   <link rel="manifest" href="manifest.json" />
   <script>addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__installPrompt=e})</script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='655 267 780 780'%3E%3Ccircle cx='965' cy='720' r='291' fill='%23feb57f'/%3E%3Cpath d='M676 590H1254V630a15 15 0 0 1-15 15H691a15 15 0 0 1-15-15Z' fill='%233d1f13'/%3E%3Cpath d='M669 594C660 410 790 305 965 305S1262 410 1262 594Z' fill='%23e25b2a'/%3E%3Cpath d='M669 543H1395a25.500 25.500 0 0 1 0 51H670Q668 568 669 543Z' fill='%23bf4316'/%3E%3Ccircle cx='858' cy='721' r='33' fill='%231d1010'/%3E%3Ccircle cx='1070' cy='721' r='33' fill='%231d1010'/%3E%3Ccircle cx='793' cy='823' r='50' fill='%23ff9770'/%3E%3Ccircle cx='1134' cy='823' r='50' fill='%23ff9770'/%3E%3Cpath d='M899 849Q965 910 1031 849' fill='none' stroke='%231d1010' stroke-width='27' stroke-linecap='round'/%3E%3C/svg%3E" />
@@ -48,6 +49,7 @@
       --accent-hover: #F97316;
       --accent-subtle: #3B2114;
       --accent-text: #FFFFFF;
+      --accent-on-bg: #F0651A; /* accent as small text: 4.5:1 on every surface */
       --secondary-accent: #6E65E2;
       --secondary-subtle: #252347;
       --warning: #F59E0B;
@@ -102,12 +104,13 @@
       --bg-hover: #E2DAC9;
       --text-primary: #161715;
       --text-secondary: #45443E;
-      --text-muted: #6E6C64;
+      --text-muted: #66645C;
 
       --accent: #EA580C;
       --accent-hover: #C2410C;
       --accent-subtle: #FFEDD5;
       --accent-text: #FFFFFF;
+      --accent-on-bg: #AE3A08; /* accent as small text: 4.5:1 on every surface */
       --secondary-accent: #584CE0;
       --secondary-subtle: #EBE9FE;
       --warning: #D97706;
@@ -180,7 +183,7 @@
     .text-primary { color: var(--text-primary); }
     .text-secondary { color: var(--text-secondary); }
     .text-muted { color: var(--text-muted); }
-    .text-accent { color: var(--accent); }
+    .text-accent { color: var(--accent-on-bg); }
     .text-terracotta { color: var(--secondary-accent); }
     .text-danger { color: var(--danger); }
     .text-warning { color: var(--warning); }
@@ -247,6 +250,8 @@
     }
 
     /* Full-Opacity Multi-Hue Section Cards & Interactive Neo-Editorial Pop */
+    /* Faded white drops below 4.5:1 on these colours; size and weight carry the hierarchy instead */
+    [class*="sec-card-"] :is(.opacity-75, .opacity-90, .opacity-95) { opacity: 1; }
     .sec-card-coral {
       background-color: var(--sec-coral-bg) !important;
       color: var(--sec-coral-text) !important;
@@ -908,7 +913,7 @@
     </div>
   </div>
 
-  <div id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" class="hidden fixed inset-0 z-40 bg-black/60 flex items-center justify-center p-4 overflow-y-auto">
+  <div id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto">
     <div id="modal-container" class="bg-surface border border-strong rounded-lg max-w-lg w-full p-5 sm:p-6 shadow-xl my-8">
       <div class="flex items-start justify-between gap-4 pb-3 border-b border-subtle">
         <h3 id="modal-title" class="font-serif-editorial text-xl text-primary">Modal Title</h3>
@@ -14610,7 +14615,9 @@
     function openFocusOverlay() {
       const overlay = document.getElementById('focus-mode-overlay');
       if (!overlay) return;
+      rememberDialogOpener(overlay);
       overlay.classList.remove('hidden');
+      document.getElementById('focus-overlay-primary-btn')?.focus({ preventScroll: true });
       const overlayInput = document.getElementById('focus-overlay-intention');
       if (overlayInput) overlayInput.value = Store.data.timerState.intention || '';
       updateTimerDOMDisplays();
@@ -14618,7 +14625,10 @@
 
     function exitFocusOverlay() {
       const overlay = document.getElementById('focus-mode-overlay');
-      if (overlay) overlay.classList.add('hidden');
+      if (overlay) {
+        overlay.classList.add('hidden');
+        restoreDialogOpener(overlay);
+      }
       if (document.fullscreenElement && document.exitFullscreen) {
         document.exitFullscreen().catch(() => {});
       }
@@ -14628,8 +14638,9 @@
       const overlay = document.getElementById('focus-mode-overlay');
       if (!overlay) return;
       if (!document.fullscreenElement) {
-        if (overlay.requestFullscreen) {
-          overlay.requestFullscreen().catch(() => {
+        // The whole page, not only the overlay: otherwise questions and toasts cannot show over it
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {
             showToast('Fullscreen is restricted by this browser container.', 'info');
           });
         }
@@ -18642,12 +18653,52 @@
     /* 14. NAVIGATION, MODALS, GLOBAL SEARCH & EVENT HANDLERS */
     let activeConfirmCallback = null;
 
+    // The visible dialog on top (highest z-index; the later one in the page wins a tie)
+    function getTopDialog() {
+      return [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')]
+        .filter((el) => el.getClientRects().length)
+        .reduce((top, el) => (!top || Number(getComputedStyle(el).zIndex) >= Number(getComputedStyle(top).zIndex) ? el : top), null);
+    }
+
+    function getFocusableIn(root) {
+      return [...root.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')]
+        .filter((el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+    }
+
+    // Remember what opened a dialog, so focus can go back there when it closes
+    const dialogOpeners = new Map();
+    function rememberDialogOpener(dialog) {
+      if (dialog.classList.contains('hidden')) dialogOpeners.set(dialog, document.activeElement);
+    }
+    function restoreDialogOpener(dialog) {
+      const opener = dialogOpeners.get(dialog);
+      dialogOpeners.delete(dialog);
+      if (!opener || opener === document.body) return;
+      // Wait for any re-render that follows closing
+      setTimeout(() => {
+        const active = document.activeElement;
+        const top = getTopDialog();
+        if (top && top.contains(active)) return;
+        if (active && active !== document.body && active.getClientRects().length) return;
+        let target = opener;
+        if (!opener.isConnected) {
+          // The view was drawn again: find the same control in the new markup
+          const action = opener.getAttribute('onclick');
+          target = (opener.id && document.getElementById(opener.id))
+            || (action && [...document.querySelectorAll('[onclick]')].find((el) => el.getAttribute('onclick') === action && el.getClientRects().length));
+        }
+        // Not into text fields: that would open the keyboard on phones
+        if (target && !isTypingInEditable(target) && (!top || top.contains(target))) target.focus({ preventScroll: true });
+      }, 0);
+    }
+
     function openModal(title, bodyHtml) {
       const backdrop = document.getElementById('modal-backdrop');
       const titleEl = document.getElementById('modal-title');
       const bodyEl = document.getElementById('modal-body');
       if (!backdrop || !titleEl || !bodyEl) return;
       titleEl.textContent = title;
+      rememberDialogOpener(backdrop);
       bodyEl.innerHTML = bodyHtml;
       backdrop.classList.remove('hidden');
       const firstInput = bodyEl.querySelector('input, select, textarea, button');
@@ -18656,7 +18707,10 @@
 
     function closeModal() {
       const backdrop = document.getElementById('modal-backdrop');
-      if (backdrop) backdrop.classList.add('hidden');
+      if (backdrop) {
+        backdrop.classList.add('hidden');
+        restoreDialogOpener(backdrop);
+      }
       activeConfirmCallback = null;
     }
 
@@ -19177,6 +19231,7 @@
       const backdrop = document.getElementById('search-backdrop');
       const input = document.getElementById('global-search-input');
       if (!backdrop || !input) return;
+      rememberDialogOpener(backdrop);
       backdrop.classList.remove('hidden');
       input.value = '';
       handleGlobalSearchInput('');
@@ -19185,7 +19240,9 @@
 
     function closeGlobalSearch() {
       const backdrop = document.getElementById('search-backdrop');
-      if (backdrop) backdrop.classList.add('hidden');
+      if (!backdrop) return;
+      backdrop.classList.add('hidden');
+      restoreDialogOpener(backdrop);
     }
 
     function handleGlobalSearchInput(rawQuery) {
@@ -20257,6 +20314,12 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        const topId = getTopDialog()?.id;
+        if (topId === 'hs-auth-modal' || topId === 'hs-profile-modal') {
+          e.preventDefault();
+          if (topId === 'hs-auth-modal') closeAuthModal(); else closeProfileModal();
+          return;
+        }
         const searchBackdrop = document.getElementById('search-backdrop');
         const modalBackdrop = document.getElementById('modal-backdrop');
         const focusOverlay = document.getElementById('focus-mode-overlay');
@@ -20277,7 +20340,24 @@
         }
       }
 
+      const topDialog = getTopDialog();
+
+      if (e.key === 'Tab' && topDialog) {
+        const items = getFocusableIn(topDialog);
+        if (!items.length) { e.preventDefault(); return; }
+        const first = items[0];
+        const last = items[items.length - 1];
+        const active = document.activeElement;
+        if (!topDialog.contains(active) || active === (e.shiftKey ? first : last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
+        return;
+      }
+
       if (isTypingInEditable(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      // Page shortcuts stay quiet behind a dialog; the focus overlay keeps Space for its timer
+      if (topDialog && !(topDialog.id === 'focus-mode-overlay' && e.code === 'Space')) return;
 
       if (e.key === 'n' || e.key === 'N') {
         e.preventDefault();
@@ -20292,6 +20372,8 @@
         e.preventDefault();
         openShortcutModal();
       } else if (e.code === 'Space') {
+        // Someone moving by keyboard is pressing this control, not the timer
+        if (e.target.matches?.('button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:focus-visible')) return;
         const focusOverlay = document.getElementById('focus-mode-overlay');
         const overlayOpen = focusOverlay && !focusOverlay.classList.contains('hidden');
         if (AppState.currentView === 'study' || overlayOpen) {
@@ -21727,6 +21809,7 @@ window.addEventListener("pagehide", () => {
       el = document.createElement('div');
       el.id = 'hs-profile-modal';
       el.className = 'fixed inset-0 z-[125] hidden items-center justify-center bg-black/65 p-4 overflow-y-auto';
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Your profile');
       el.innerHTML = `
         <div class="w-full max-w-md rounded-xl bg-secondary border border-subtle shadow-2xl p-6 space-y-4 my-auto">
           <div class="flex items-start justify-between gap-3">
@@ -21883,8 +21966,10 @@ window.addEventListener("pagehide", () => {
       renderProfilePendingRequests();
       renderProfileFriendsList();
       if (typeof FriendHub !== 'undefined') FriendHub.checkIncomingRequests(false);
+      rememberDialogOpener(el);
       el.classList.remove('hidden');
       el.classList.add('flex');
+      el.querySelector('[aria-label="Close"]')?.focus({ preventScroll: true });
     }
 
     function closeProfileModal() {
@@ -21892,6 +21977,7 @@ window.addEventListener("pagehide", () => {
       if (!el) return;
       el.classList.add('hidden');
       el.classList.remove('flex');
+      restoreDialogOpener(el);
     }
 
     function renderFriendMiniAvatar(avatarId, name) {
@@ -22376,6 +22462,7 @@ window.addEventListener("pagehide", () => {
       el = document.createElement('div');
       el.id = 'hs-auth-modal';
       el.className = 'fixed inset-0 z-[120] hidden items-center justify-center bg-black/65 p-4';
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Honest Space account');
       el.innerHTML = `
         <div class="w-full max-w-md rounded-xl bg-secondary border border-subtle shadow-2xl p-6 space-y-4">
           <div class="flex items-start justify-between gap-3">
@@ -22416,8 +22503,10 @@ window.addEventListener("pagehide", () => {
     function openAuthModal() {
       const el = ensureAuthModalDOM();
       setAuthFeedback('', '');
+      rememberDialogOpener(el);
       el.classList.remove('hidden');
       el.classList.add('flex');
+      el.querySelector('[aria-label="Close"]')?.focus({ preventScroll: true });
     }
 
     function closeAuthModal() {
@@ -22425,6 +22514,7 @@ window.addEventListener("pagehide", () => {
       if (!el) return;
       el.classList.add('hidden');
       el.classList.remove('flex');
+      restoreDialogOpener(el);
     }
 
     function setAuthMode(mode) {
