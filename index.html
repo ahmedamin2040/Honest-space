@@ -2122,9 +2122,9 @@
       { id: "swing", kind: "swing", name: "Hanging cloud swing", x: 425, floorY: 882, scale: 1.02, seats: [{ id: "swing-chair", label: "ceiling swing chair", dx: 0 }] },
       { id: "bookshelf-pouf", kind: "pouf-table", name: "Bookshelf pouf corner", x: 115, floorY: 742, scale: 0.96, seats: [{ id: "bookshelf-pouf-seat", label: "plush floor pouf", dx: 0 }] },
       { id: "rug", kind: "table-sofa", name: "Fireside rug table", x: 715, floorY: 878, scale: 1.04, seats: [{ id: "rug-left", label: "emerald velvet sofa", dx: -76, chairType: "sofa" }, { id: "rug-right", label: "classic wooden chair", dx: 76, chairType: "wood" }] },
-      { id: "lamp", kind: "table-fancy", name: "Warm lamp table", x: 1090, floorY: 874, scale: 1.02, seats: [{ id: "lamp-left", label: "mid-century lounge", dx: -74, chairType: "lounge" }, { id: "lamp-right", label: "swivel reading chair", dx: 74, chairType: "swivel" }] },
       { id: "fridge-spot", kind: "standing", name: "In front of Sweets Fridge", x: 1315, floorY: 744, scale: 0.92, seats: [{ id: "fridge-stand", label: "standing by the fridge", dx: 0 }] },
       { id: "barista-spot", kind: "standing", name: "In front of Barista Counter", x: 1435, floorY: 744, scale: 0.92, seats: [{ id: "barista-stand", label: "standing at the counter", dx: 0 }] },
+      { id: "lamp", kind: "table-fancy", name: "Warm lamp table", x: 1090, floorY: 874, scale: 1.02, seats: [{ id: "lamp-left", label: "mid-century lounge", dx: -74, chairType: "lounge" }, { id: "lamp-right", label: "swivel reading chair", dx: 74, chairType: "swivel" }] },
     ];
 
     const TIMER_PRESETS = [
@@ -6359,6 +6359,7 @@
         id: idPrefix + tabId,
         name: state.guestName || "Friend",
         seatId: state.seatId,
+        seatSince: mySeatSince(),
         avatar: state.avatar,
         drinkId: state.drinkId,
         dessertId: state.dessertId,
@@ -6402,6 +6403,7 @@
       const prev = idx !== -1 ? state.friends[idx] : null;
       const visuallySame = prev && JSON.stringify({
         seatId: prev.seatId,
+        seatSince: prev.seatSince,
         name: prev.name,
         drinkId: prev.drinkId,
         dessertId: prev.dessertId,
@@ -6410,6 +6412,7 @@
         avatar: prev.avatar,
       }) === JSON.stringify({
         seatId: g.seatId,
+        seatSince: g.seatSince,
         name: g.name,
         drinkId: g.drinkId,
         dessertId: g.dessertId,
@@ -8006,6 +8009,23 @@
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
+
+    // The fridge and the counter take any number of guests: whoever comes later stands behind, in line.
+    // The time of arrival travels with the guest, so everyone in the room sees the same order.
+    const LINE_PLACES = {
+      "fridge-stand": [[1253, 788], [1207, 832], [1236, 886], [1190, 930]],
+      "barista-stand": [[1373, 788], [1318, 834], [1330, 896], [1284, 940]],
+    };
+    const linePlace = (seatId, i) => {
+      const places = LINE_PLACES[seatId], [x, y] = places[Math.min(i, places.length - 1)], extra = Math.max(0, i - places.length + 1);
+      return { x: x - extra * 30, y: Math.min(972, y + extra * 8) };
+    };
+    const mySeat = { id: null, since: 0 };
+    function mySeatSince() {
+      if (mySeat.id !== state.seatId) { mySeat.id = state.seatId; mySeat.since = Date.now(); }
+      return mySeat.since;
+    }
+    const guestKey = (id) => String(id || "").replace(/^(tab|p2p)-/, "");
 
     function findSeat(seatId) {
       if (!seatId) return null;
@@ -10052,9 +10072,17 @@
       const BOOK_COLORS = ["#a05a4a", "#d9b25f", "#7f9b78", "#5f7896", "#e9d9bd", "#8a5a78", "#c9744a"];
 
       const occupants = new Map();
+      const lines = { "fridge-stand": [], "barista-stand": [] };
+      const seatGuest = (seatId, occ) => {
+        if (lines[seatId]) lines[seatId].push(occ);
+        else if (!occupants.has(seatId)) occupants.set(seatId, occ);
+      };
+      const myArrival = mySeatSince();
       if (state.seatId) {
-        occupants.set(state.seatId, {
+        seatGuest(state.seatId, {
           isSelf: true,
+          key: tabId,
+          since: myArrival,
           name: state.guestName || "You",
           avatar: state.avatar,
           drinkId: state.drinkId,
@@ -10064,9 +10092,11 @@
         });
       }
       state.friends.forEach((f) => {
-        if (f.seatId && !occupants.has(f.seatId)) {
-          occupants.set(f.seatId, {
+        if (f.seatId) {
+          seatGuest(f.seatId, {
             isSelf: false,
+            key: guestKey(f.id),
+            since: Number(f.seatSince) || 0,
             name: f.name || "Friend",
             avatar: f.avatar || DEFAULT_AVATAR,
             drinkId: f.drinkId || "latte",
@@ -10075,6 +10105,10 @@
             dessertStartedAt: f.dessertStartedAt || null,
           });
         }
+      });
+      Object.entries(lines).forEach(([seatId, line]) => {
+        line.sort((a, b) => a.since - b.since || (a.key < b.key ? -1 : 1));
+        if (line.length) occupants.set(seatId, line[0]);
       });
 
       // ---- Light in this room comes from above-left. Every object is built the same way:
@@ -10212,10 +10246,10 @@
         const label = isSelf
           ? (holdingOrder ? `Place your order at ${spot.name}` : `Stand up from ${spot.name}, ${seat.label}`)
           : occ
-          ? `${occ.name} is sitting at ${spot.name}`
+          ? (spot.kind === "standing" ? `${occ.name} is in line: ${spot.name}. Join the line` : `${occ.name} is sitting at ${spot.name}`)
           : `Sit at ${spot.name} (${seat.label})`;
         return `
-          <g role="button" tabindex="0" aria-label="${escapeHtml(label)}" data-seat-id="${seat.id}" class="seat-spot">
+          <g role="button" tabindex="0" aria-label="${escapeHtml(label)}" data-seat-id="${seat.id}" ${occ && !isSelf ? "data-seat-friend" : ""} class="seat-spot">
             <rect x="${seat.dx - 52}" y="-262" width="104" height="262" fill="transparent" />
             <rect class="seat-focus" x="${seat.dx - 50}" y="-258" width="100" height="254" rx="18" fill="none" stroke="#f1e4cb" stroke-width="2.5" />
             ${!occ ? `
@@ -10225,7 +10259,7 @@
                 <path d="M${seat.dx - 5.5},${ringY} h11 M${seat.dx},${ringY - 5.5} v11" stroke="#4a2d1c" stroke-width="2.6" stroke-linecap="round" />
               </g>
             ` : `
-              <g transform="translate(${seat.dx + (seat.tagDx || 0)}, -245)">
+              <g transform="translate(${seat.dx + (seat.tagDx || 0)}, ${seat.tagY || -245})">
                 <rect x="-44" y="-12" width="88" height="20" rx="4" fill="${isSelf ? "#ecb45f" : "#2a1b14"}" />
                 <text x="0" y="2" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="${isSelf ? "#2e180d" : "#f5ead6"}">${escapeHtml(occ.name.slice(0, 12))}</text>
               </g>
@@ -10291,6 +10325,23 @@
         if (spot.kind === "window-perch") return -212;
         if (spot.kind === "bar-stool") return -152;
         return { stool: -122, peacock: -150, wood: -212 }[seat?.chairType] || -212;
+      };
+
+      // Guests waiting behind the first one, the furthest from us drawn first. Names go at their feet, on top of
+      // everybody, so a name never covers a face.
+      const renderLines = () => {
+        const waiting = Object.entries(lines).flatMap(([seatId, line]) => {
+          const { spot, seat } = findSeat(seatId);
+          return line.slice(1).map((occ, i) => {
+            const { x, y } = linePlace(seatId, i);
+            return { occ, spot, seat: { ...seat, tagY: 20 }, y, at: `translate(${x},${y}) scale(${(spot.scale + (y - spot.floorY) * 0.001).toFixed(3)})` };
+          });
+        }).sort((a, b) => a.y - b.y);
+        return waiting.map(({ occ, spot, seat, at }) => `
+          <g data-line-guest="${escapeHtml(occ.key)}" transform="${at}">
+            <ellipse cx="0" cy="0" rx="34" ry="8" fill="#000" opacity="0.32" />
+            ${renderSpotOccMarkup(spot, seat, occ)}
+          </g>`).join("") + waiting.map(({ occ, spot, seat, at }) => `<g transform="${at}">${seatBtnSVG(seat, spot, occ, 0)}</g>`).join("");
       };
 
       const renderSpot = (spot) => {
@@ -10639,6 +10690,7 @@
       `;
 
       if (spotsOnly) {
+        setSvgMountContent("cafe-line-layer", renderLines());
         TABLE_SPOTS.forEach((spot) => {
           if (spot.kind === "swing") {
             const seat = spot.seats[0];
@@ -10965,7 +11017,7 @@
 
           ${plantSVG(308, 690, 0.8)}
           <g id="cafe-rat-mount">${renderAmbientRatSVG()}</g>
-          <g id="cafe-spots-layer">${TABLE_SPOTS.map((s) => s.kind === "swing" ? renderSpot(s) : `<g id="cafe-spot-${s.id}">${renderSpot(s)}</g>`).join("")}</g>
+          <g id="cafe-spots-layer">${TABLE_SPOTS.map((s) => s.kind === "swing" ? renderSpot(s) : `${s.id === "lamp" ? `<g id="cafe-line-layer">${renderLines()}</g>` : ""}<g id="cafe-spot-${s.id}">${renderSpot(s)}</g>`).join("")}</g>
           ${Life.svg().sill}
           ${Life.svg().floor}
           ${plantSVG(1465, 930, 1.25)}
@@ -12031,7 +12083,12 @@
         const seatId = el.getAttribute("data-seat-id");
         const handleSeat = () => {
           const takenByFriend = state.friends.find((f) => f.seatId === seatId);
-          if (takenByFriend) {
+          const isLine = Boolean(LINE_PLACES[seatId]);
+          if (isLine && state.seatId === seatId && el.hasAttribute("data-seat-friend")) {
+            showToast("You are already in line here.");
+            return;
+          }
+          if (takenByFriend && !isLine) {
             showToast(`${takenByFriend.name} is sitting here.`);
             return;
           }
