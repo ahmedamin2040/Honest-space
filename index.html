@@ -1043,10 +1043,12 @@
     body.room-still #cafe-scroller .anim-rise { animation: none !important; }
     body.room-still .fixed.inset-0 .anim-rise { animation: none !important; }
 
-    /* The whole room, wall to wall. The room is 1600 x 1000; what is left above it is the ceiling.
+    /* The whole room, wall to wall. The room is 1600 x 1000. Height that is left over is shared: half ceiling, half floor.
+       The room also always stands high enough for the cats and the mouse house to clear the menu bar at the bottom
+       (the bar takes 97px with its gap; the lowest paws are 5.9% of the room's width above the room's edge).
        Wide screens show all of it. Phones and upright tablets show a part, and a swipe reaches both ends. */
-    #cafe-scroller > .cafe-room-box { position: relative; overflow: hidden; height: 100%; width: auto; min-width: 100%; aspect-ratio: 1.6; }
-    #cafe-scroller .cafe-room-svg { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; aspect-ratio: 1.6; max-width: none; overflow: visible; }
+    #cafe-scroller > .cafe-room-box { position: relative; overflow: hidden; height: 100%; width: auto; min-width: 100%; aspect-ratio: 1.6; container-type: size; }
+    #cafe-scroller .cafe-room-svg { position: absolute; left: 0; bottom: 0; bottom: max(0px, (100cqh - max(62.5cqw, 60cqh)) / 2, 97px - 5.9cqw); width: 100%; height: auto; aspect-ratio: 1.6; max-width: none; overflow: visible; }
     @media (min-width: 520px) and (max-aspect-ratio: 1/1) {
       #cafe-scroller > .cafe-room-box { aspect-ratio: 1.15; }
     }
@@ -10031,7 +10033,7 @@
 
       const weather = state.achievements?.weatherState || "rain";
       const stormRoom = document.getElementById("cafe-storm-interior-layer");
-      if (stormRoom) stormRoom.innerHTML = isAmbientStormActive() ? `<rect width="1600" height="1000" fill="#e6f0ff" class="anim-lightning-room" opacity="0" pointer-events="none" />` : "";
+      if (stormRoom) stormRoom.innerHTML = isAmbientStormActive() ? `<rect width="1600" height="1700" fill="#e6f0ff" class="anim-lightning-room" opacity="0" pointer-events="none" />` : "";
 
       bindAchievementEvents();
     }
@@ -10727,7 +10729,7 @@
             <linearGradient id="sunnySky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4e89c8" /><stop offset="0.55" stop-color="#87bde8" /><stop offset="1" stop-color="#fbd290" /></linearGradient>
             <linearGradient id="sunbeamGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a3" stop-opacity="0.34" /><stop offset="1" stop-color="#ffd98a" stop-opacity="0" /></linearGradient>
             <radialGradient id="lampGlow"><stop offset="0" stop-color="#ffd98a" stop-opacity="0.55" /><stop offset="0.5" stop-color="#f2b45c" stop-opacity="0.16" /><stop offset="1" stop-color="#f2b45c" stop-opacity="0" /></radialGradient>
-            <radialGradient id="vignette" cx="0.5" cy="0.55" r="0.75"><stop offset="0.55" stop-color="#000" stop-opacity="0" /><stop offset="1" stop-color="#120a08" stop-opacity="0.7" /></radialGradient>
+            <radialGradient id="vignette" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(800 550) scale(1200 750)"><stop offset="0.55" stop-color="#000" stop-opacity="0" /><stop offset="1" stop-color="#120a08" stop-opacity="0.7" /></radialGradient>
             <clipPath id="panes">${WINDOW_X.map((x) => `<path d="${windowPath(x)}" />`).join("")}</clipPath>
           </defs>
 
@@ -10934,7 +10936,7 @@
             ${readyCounterItemsSVG}
           </g>
 
-          <rect y="660" width="1600" height="340" fill="url(#floor)" />
+          <rect y="660" width="1600" height="340" fill="url(#floor)" /><rect y="999" width="1600" height="701" fill="#472c1d" />
 
           <!-- Cozy Wooden Side Table by the Window + Vintage Café Radio (Single instance, moved here for easy reach) -->
           <g id="cafe-window-radio-station">
@@ -10988,7 +10990,7 @@
             </g>
           </g>
           <g id="cafe-floor-dressing" pointer-events="none">
-          ${[[660, 40, 48], [700, 48, 58], [748, 58, 70], [806, 70, 82], [876, 82, 60], [958, 42, 0]].map(([y, h], row) => `
+          ${[[660, 40, 48], [700, 48, 58], [748, 58, 70], [806, 70, 82], [876, 82, 60], [958, 94, 0], [1052, 108, 0], [1160, 124, 0], [1284, 142, 0], [1426, 162, 0], [1588, 112, 0]].map(([y, h], row) => `
             ${Array.from({ length: 9 }, (_, i) => { const n = noise(row * 17 + i + 60); return `<rect x="${i * 200 - (row % 2) * 100}" y="${y}" width="200" height="${h}" fill="${n > 0.5 ? "#c98f5f" : INK}" opacity="${(Math.abs(n - 0.5) * 0.24).toFixed(3)}" />${n > 0.62 ? `<path d="M${i * 200 - (row % 2) * 100 + 26},${y + h * 0.42} q50,${(n * 6).toFixed(1)} 104,0" fill="none" stroke="${INK}" stroke-width="1.300" opacity="0.13" />` : ""}`; }).join("")}
             ${row ? `<rect y="${y - 1}" width="1600" height="2.400" fill="${INK}" opacity="0.38" /><rect y="${y + 1.400}" width="1600" height="1.300" fill="#e0ab7c" opacity="0.16" />` : ""}
             ${Array.from({ length: 9 }, (_, i) => `<rect x="${i * 200 + ((row + 1) % 2 ? 0 : 100)}" y="${y}" width="2" height="${h}" fill="${INK}" opacity="0.26" />`).join("")}
@@ -11007,7 +11009,7 @@
           <!-- Daylight falls through the three windows and lands on the floor as window shapes -->
           <g id="cafe-sunny-floor-layer" data-dn="sunfloor" style="${skyStyle(_sky, "sunfloor")}" pointer-events="none">
             ${WINDOW_X.map((x) => [0, 1].map((c) => [0, 1].map((r) => { const y0 = 684 + r * 92, y1 = y0 + 82, sx = (yy) => x + 26 + (yy - 660) * 0.42, w = (yy) => 104 + (yy - 660) * 0.05; const p = (yy, k) => `${(sx(yy) + c * (w(yy) + 14) + k * w(yy)).toFixed(0)},${yy}`; return `<path d="M${p(y0, 0)} L${p(y0, 1)} L${p(y1, 1)} L${p(y1, 0)} Z" fill="#ffc877" opacity="${r ? 0.4 : 0.56}" />`; }).join("")).join("")).join("")}
-            <rect width="1600" height="1000" fill="#ffd98a" opacity="0.07" />
+            <rect width="1600" height="1700" fill="#ffd98a" opacity="0.07" />
           </g>
 
           ${pendantSVG(640, 170)}
@@ -11022,9 +11024,9 @@
           ${Life.svg().floor}
           ${plantSVG(1465, 930, 1.25)}
           <g id="cafe-storm-interior-layer" pointer-events="none">
-            ${isAmbientStormActive() ? `<rect width="1600" height="1000" fill="#e6f0ff" class="anim-lightning-room" opacity="0" pointer-events="none" />` : ""}
+            ${isAmbientStormActive() ? `<rect width="1600" height="1700" fill="#e6f0ff" class="anim-lightning-room" opacity="0" pointer-events="none" />` : ""}
           </g>
-          <rect width="1600" height="1000" fill="url(#vignette)" pointer-events="none" />
+          <rect width="1600" height="1700" fill="url(#vignette)" pointer-events="none" />
           ${Life.svg().top}
         </svg>
       `;
