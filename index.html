@@ -9501,6 +9501,19 @@
       return `<g transform="translate(${cx}, ${cy}) scale(${scale})">${make()}</g>`;
     }
 
+    // First Aid for the USMLE Step 1, standing open towards whoever is reading: we see its covers.
+    // Bottom middle of the spine is at 0,0.
+    const STUDY_BOOK = (() => {
+      const cover = (x) => `<rect x="${x}" y="-23" width="17" height="6.500" fill="#c9283a" /><rect x="${x}" y="-16.500" width="17" height="11" fill="#1f5f96" /><rect x="${x}" y="-5.500" width="17" height="5.500" fill="#e3ab50" />`;
+      const word = (t, x, y, size, w) => `<text x="${x}" y="${y}" font-family="Inter, Arial, sans-serif" font-size="${size}" font-weight="700" textLength="${w}" lengthAdjust="spacingAndGlyphs" fill="#fff">${t}</text>`;
+      return `
+        <ellipse cx="0" cy="1" rx="19" ry="2.200" fill="#000" opacity="0.22" />
+        <path d="M-17,-23.200 L0,-24.300 L17,-23.200 V-21 H-17 Z" fill="#fdf6e6" />
+        <g transform="skewY(3)">${cover(-17)}</g>
+        <g transform="skewY(-3)">${cover(0)}${word("FIRST AID", 2.2, -18.3, 3.6, 13)}${word("1", 6.5, -7.6, 9.5, 4.5)}</g>
+        <path d="M0,-23.500 V0" stroke="#8f1c2a" stroke-width="1.200" />`;
+    })();
+
     function renderTableOrder(dx, drinkId, dessertId, drinkStartedAt = null, dessertStartedAt = null, showBook = false) {
       const drinkFrac = getRemainingFraction(drinkStartedAt);
       const dessertFrac = getRemainingFraction(dessertStartedAt);
@@ -9517,7 +9530,8 @@
 
       return `
         <rect x="${dx - 34}" y="-135" width="30" height="6" rx="2" fill="#e9d9bd" />
-        ${(showBook && !dessert) ? `
+        ${(showBook && !drink) ? `<g data-prop="study-book" transform="translate(${dessert ? dx + 26 : dx}, ${y + 1})" pointer-events="none" aria-hidden="true">${STUDY_BOOK}</g>` : ""}
+        ${(showBook && drink && !dessert) ? `
         <g data-prop="open-book-pen" transform="translate(${x - 42}, ${y})" pointer-events="none">
           <!-- Open book soft shadow & leather cover edge -->
           <ellipse cx="0" cy="2" rx="18" ry="2.8" fill="#000" opacity="0.22" />
@@ -10747,10 +10761,10 @@
         }
         if (spot.kind === "armchair") {
           return occ
-            ? renderTableOrder(-34, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt).replace(/y="-135"/g, 'y="-104"').replace(/cy="-130"/g, 'cy="-99"')
+            ? renderTableOrder(-34, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true).replace(/y="-135"/g, 'y="-104"').replace(/cy="-130"/g, 'cy="-99"')
             : `<rect x="10" y="-110" width="22" height="12" rx="2" fill="#a05a4a" />`;
         }
-        if (spot.kind === "swing") return occ ? `<g transform="translate(-4, 58)">${renderTableOrder(0, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt)}</g>` : "";
+        if (spot.kind === "swing") return occ ? `<g transform="translate(-4, 58)">${renderTableOrder(0, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true)}</g>` : "";
         if (spot.kind === "window-perch") return occ ? `<g>${renderTableOrder(0, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true)}</g>` : "";
         if (spot.kind === "bar-stool") return occ ? `<g transform="translate(36, -110)">${renderTableOrder(0, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true)}</g>` : "";
         return occ ? renderTableOrder(seat.dx, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true) : "";
