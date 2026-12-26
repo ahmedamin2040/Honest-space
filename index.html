@@ -31,6 +31,11 @@
   <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.__supabaseLoaded &amp;&amp; window.__supabaseLoaded()"></script>
 
   <style>
+    /* Arabic and English mixed in one line: each text takes its direction from its own first letter,
+       so numbers and punctuation stay where they were typed. The layout itself stays left to right. */
+    :where(h1, h2, h3, h4, p, li, div, span, strong, b, label, button, a, td, th, option, input, textarea, text, tspan) { unicode-bidi: plaintext; }
+    :where(body) { text-align: left; }
+    :where(textarea) { text-align: start; }
     /* 2. THEME & DESIGN TOKENS — DEEP FOREST & LIME MENU (#146e48 / #BEF264) + TERRACOTTA (#EA580C) WORKSPACE */
     :root,
     [data-theme="dark"] {
@@ -984,6 +989,11 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"><\/script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>
   <style>
+    /* Arabic and English mixed in one line: each text takes its direction from its own first letter,
+       so numbers and punctuation stay where they were typed. The layout itself stays left to right. */
+    :where(h1, h2, h3, h4, p, li, div, span, strong, b, label, button, a, td, th, option, input, textarea, text, tspan) { unicode-bidi: plaintext; }
+    :where(body) { text-align: left; }
+    :where(textarea) { text-align: start; }
     :root {
       --lamp: #f2b45c;
       --background: #18110f;
@@ -4989,6 +4999,86 @@
       quickJoining: false, // peerId -> guest.id
     };
 
+    // Who is really speaking? Every tab signs what it sends through the room relay with its own key. The first key seen
+    // for a guest stays theirs, so nobody can speak, leave or throw people out in someone else's name.
+    const RoomId = (() => {
+      const subtle = window.crypto && window.crypto.subtle, text = new TextEncoder();
+      const algo = { name: "ECDSA", namedCurve: "P-256" }, how = { name: "ECDSA", hash: "SHA-256" };
+      const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+      const bytes = (str) => Uint8Array.from(atob(str), (c) => c.charCodeAt(0));
+      // The relay may reorder the keys of an object: always sign the same order
+      const stable = (v) => v && typeof v === "object"
+        ? (Array.isArray(v) ? `[${v.map(stable).join(",")}]` : `{${Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + stable(v[k])).join(",")}}`)
+        : JSON.stringify(v);
+      const known = new Map(); // guest id -> { pk, key, n }
+      let me = null, count = Date.now();
+      const ready = subtle ? (async () => {
+        const pair = await subtle.generateKey(algo, false, ["sign", "verify"]);
+        me = { key: pair.privateKey, pk: b64(await subtle.exportKey("raw", pair.publicKey)) };
+      })().catch(() => {}) : Promise.resolve();
+      return {
+        reset() { known.clear(); },
+        async seal(code, payload) {
+          await ready;
+          const body = JSON.parse(JSON.stringify(payload));
+          if (!me) return body;
+          const id = "p2p-" + tabId, n = ++count;
+          try { return { ...body, _s: { id, n, pk: me.pk, sig: b64(await subtle.sign(how, me.key, text.encode(stable([code, id, n, body])))) } }; } catch { return body; }
+        },
+        // Gives { from, msg }, or null when the message is not from who it says
+        async open(code, raw, claimed, direct = false) {
+          if (!raw || typeof raw !== "object") return null;
+          const { _s: s, ...msg } = raw;
+          if (!s || !subtle) return claimed && known.has(claimed) ? null : { from: claimed, msg, signed: false }; // a page opened before this version
+          try {
+            const id = String(s.id), n = Number(s.n), had = known.get(id);
+            if (!/^p2p-[a-z0-9]{1,24}$/.test(id) || id === "p2p-" + tabId || !Number.isSafeInteger(n)) return null;
+            if (had && (had.pk !== s.pk || (!direct && n <= had.n))) return null;
+            const key = had ? had.key : await subtle.importKey("raw", bytes(s.pk), algo, false, ["verify"]);
+            if (!await subtle.verify(how, key, bytes(s.sig), text.encode(stable([code, id, n, msg])))) return null;
+            if (had) { if (!direct) had.n = n; }
+            else {
+              if (known.size >= 300) known.delete(known.keys().next().value);
+              known.set(id, { pk: s.pk, key, n: direct ? 0 : n });
+            }
+            return { from: id, msg, signed: true };
+          } catch { return null; }
+        },
+      };
+    })();
+
+    // What a guest may do in the room. The host alone sends people out and lists who is here.
+    function roomAllows(msg, from, isHost) {
+      const pid = (x) => "p2p-" + normalizePlayerTabId(x), p = msg.payload || {};
+      switch (msg.type) {
+        case "kicked": case "room-sync": return isHost && p2pRoom.role === "guest";
+        case "leave": return msg.id === from || isHost;
+        case "heartbeat": return msg.id === from;
+        case "presence": return Boolean(msg.guest) && msg.guest.id === from;
+        case "chat": return Boolean(msg.message) && msg.message.senderId === from && !talksTooMuch(from);
+        case "friend-request": return p.fromId === from;
+        case "friend-request-response": return p.toId === from;
+        case "game-challenge": case "game-challenge-response": return pid(p.fromId) === from;
+        case "timer-sync": return Boolean(msg.timer) && pid(msg.timer.byId) === from;
+        default: return true;
+      }
+    }
+
+    const _chatTimes = new Map();
+    function talksTooMuch(id) { // more than 12 messages in 10 seconds
+      const now = Date.now(), times = (_chatTimes.get(id) || []).filter((t) => now - t < 10000);
+      if (times.length < 12) times.push(now), _chatTimes.set(id, times);
+      else return true;
+      return false;
+    }
+
+    // Shown under the name that guest has in the room, whatever the message says
+    function nameSender(msg) {
+      const f = msg.type === "chat" && msg.message && state.friends.find((x) => x.id === msg.message.senderId);
+      if (f) msg.message.senderName = f.name || "Friend";
+      return msg;
+    }
+
     const chatState = {
       open: false,
       unread: 0,
@@ -5273,7 +5363,7 @@
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const mime = pickSupportedAudioMime();
-        const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        const rec = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 32000 }) : new MediaRecorder(stream, { audioBitsPerSecond: 32000 }); // small enough for the relay
         voiceNoteState.stream = stream;
         voiceNoteState.recorder = rec;
         voiceNoteState.chunks = [];
@@ -6360,6 +6450,7 @@
       return {
         id: idPrefix + tabId,
         name: state.guestName || "Friend",
+        host: idPrefix === "p2p-" && p2pRoom.role === "host",
         seatId: state.seatId,
         seatSince: mySeatSince(),
         avatar: state.avatar,
@@ -6428,6 +6519,7 @@
       state.friends = nextFriends;
       syncBeenTogetherLifecycle();
       if (visuallySame) return;
+      if (g.seatId && g.seatId === state.seatId) { clearTimeout(_yieldT); _yieldT = setTimeout(yieldChair, 200); } // after everybody's seat is known
       if (refreshRoomInPlace()) return;
       render();
     }
@@ -6474,7 +6566,8 @@
         p2pRoom.status = "connected";
         p2pRoom.errorMsg = "";
         try {
-          conn.send({ type: "presence", guest: buildMyGuestPayload("p2p-"), quickJoin: Boolean(p2pRoom._pendingQuickJoin) });
+          const hello = { type: "presence", guest: buildMyGuestPayload("p2p-"), quickJoin: Boolean(p2pRoom._pendingQuickJoin) };
+          RoomId.seal(p2pRoom.code, hello).then((m) => { try { conn.send(m); } catch {} });
           p2pRoom._pendingQuickJoin = false;
         } catch {}
         if (p2pRoom.role === "host") {
@@ -6489,12 +6582,34 @@
         refreshRoomUI();
       });
 
+      let incoming = Promise.resolve();
       conn.on("data", (rawMsg) => {
-        const msg = cleanRoomMessage(rawMsg);
         p2pPresence.lastSeen.set(remotePeerId, Date.now());
-        if (msg && msg.type === "heartbeat") return;
+        incoming = incoming.then(() => receive(rawMsg)).catch(() => {});
+      });
+      const receive = async (rawMsg) => {
+        const isHost = p2pRoom.role === "host", code = p2pRoom.code;
+        const claimed = p2pRoom.peerToGuestId.get(remotePeerId) || (rawMsg && rawMsg.type === "presence" && rawMsg.guest ? String(rawMsg.guest.id) : "");
+        // As host: this line belongs to one guest. As guest: this line is the host, who also passes on the others.
+        const opened = isHost && !p2pRoom.peerToGuestId.has(remotePeerId) ? await RoomId.open(code, rawMsg, claimed, true) : { from: claimed, msg: rawMsg };
+        if (!opened || p2pRoom.code !== code || p2pRoom.conns.get(remotePeerId) !== conn) return;
+        const msg = cleanRoomMessage(opened.msg);
         if (!msg || typeof msg !== "object") return;
+        delete msg._s;
+        if (isHost) {
+          if (!opened.from || !roomAllows(msg, opened.from, false)) return;
+          if (msg.type === "presence") {
+            if (opened.from === "p2p-" + tabId) return;
+            let taken = false; // the same guest on another open line
+            p2pRoom.peerToGuestId.forEach((gId, peerId) => { if (gId === opened.from && peerId !== remotePeerId && p2pRoom.conns.get(peerId)?.open) taken = true; });
+            if (taken) return;
+            delete msg.guest.host;
+          }
+        } else if (msg.type === "presence" && msg.guest && msg.guest.host) rtRoom.hostId = msg.guest.id;
+        nameSender(msg);
+        if (msg.type === "heartbeat") { noteHeartbeat(msg, !isHost || opened.from); return; }
         if (msg.type === "presence" && msg.guest) {
+          if (msg.guest.id === "p2p-" + tabId) return;
           const g = { ...msg.guest, avatar: { ...DEFAULT_AVATAR, ...(msg.guest.avatar || {}) } };
           if (p2pRoom.role === "host" && (p2pRoom.kickedIds.has(g.id) || p2pRoom.kickedIds.has(remotePeerId))) {
             try { conn.send({ type: "kicked", id: g.id }); } catch {}
@@ -6506,7 +6621,13 @@
             setTimeout(() => { try { conn.close(); } catch {} }, 80);
             return;
           }
-          p2pRoom.peerToGuestId.set(remotePeerId, g.id);
+          if (isHost && roomIsFullFor(g.id)) {
+            try { conn.send({ type: "kicked", id: g.id, reason: "This room is full." }); } catch {}
+            setTimeout(() => { try { conn.close(); } catch {} }, 80);
+            return;
+          }
+          if (isHost || g.host || !p2pRoom.peerToGuestId.has(remotePeerId)) p2pRoom.peerToGuestId.set(remotePeerId, g.id);
+          rtRoom.guestLastSeen.set(g.id, Date.now());
           const isNew = !state.friends.some((f) => f.id === g.id);
           applyLiveFriendUpdate(g, true);
           if (isNew) showToast(`${g.name || "A friend"} joined the café live!`);
@@ -6619,7 +6740,7 @@
             });
           }
         }
-      });
+      };
 
       const handleDisconnect = () => {
         autoLogBeenTogetherOnEnd("room disconnected");
@@ -6689,13 +6810,44 @@
         if (!p2pRoom || (!p2pRoom.code && p2pRoom.conns.size === 0)) return;
         const myId = "p2p-" + tabId;
         const now = Date.now();
-        if (p2pRoom.code) supabaseRoomSend({ type: "heartbeat", id: myId, ts: now });
+        const guests = state.friends.filter((f) => String(f.id).startsWith("p2p-")).map((f) => f.id);
+        const beat = { type: "heartbeat", id: myId, ts: now, ...(p2pRoom.role === "host" ? { ids: guests } : {}) };
+        const direct = [...p2pRoom.conns.values()].some((c) => c && c.open);
+        // The relay counts every message once per listener: speak there every 30 seconds, and only if it tells somebody something
+        const needed = p2pRoom.role === "host" ? guests.length > 0 : !(direct && rtRoom.hostLists);
+        if (p2pRoom.code && needed && now - rtRoom.lastBeat >= 29000) { rtRoom.lastBeat = now; supabaseRoomSend(beat); }
         p2pRoom.conns.forEach((conn) => {
           if (conn && conn.open) {
-            try { conn.send({ type: "heartbeat", id: myId, ts: now }); } catch {}
+            try { conn.send(beat); } catch {}
           }
         });
       }, 10000);
+
+      // Guests on the relay who went silent (no internet, closed browser) do not stay sitting in the room
+      let lastLook = Date.now();
+      setInterval(() => {
+        const now = Date.now(), slept = now - lastLook > 45000;
+        lastLook = now;
+        if (!p2pRoom.code) return;
+        if (slept || navigator.onLine === false) { // it was us who was away: give everybody time to be heard
+          state.friends.forEach((f) => rtRoom.guestLastSeen.set(f.id, now));
+          return;
+        }
+        const lines = new Set([...p2pRoom.peerToGuestId].filter(([peerId]) => p2pRoom.conns.get(peerId)?.open).map(([, id]) => id));
+        state.friends.filter((f) => String(f.id).startsWith("p2p-") && !lines.has(f.id)).forEach((f) => {
+          if (!rtRoom.guestLastSeen.has(f.id)) rtRoom.guestLastSeen.set(f.id, now);
+          const canTell = p2pRoom.role === "host" || rtRoom.hostLists || rtRoom.beats.has(f.id);
+          if (!canTell || now - rtRoom.guestLastSeen.get(f.id) < 150000) return;
+          rtRoom.guestLastSeen.delete(f.id);
+          rtRoom.beats.delete(f.id);
+          removeLiveFriendById(f.id);
+          if (p2pRoom.role === "host") { // the others hear it from the host at once
+            supabaseRoomSend({ type: "leave", id: f.id });
+            p2pRoom.conns.forEach((c) => { if (c && c.open) { try { c.send({ type: "leave", id: f.id }); } catch {} } });
+          }
+          showToast(`${f.name || "A friend"} went offline.`);
+        });
+      }, 15000);
 
       // Watchdog: remove ONLY peers silent for > 60s (dead internet / killed browser)
       p2pPresence.watchTimerId = setInterval(() => {
@@ -6848,6 +7000,7 @@
       const room = {
         code: p2pRoom.code,
         hostName: state.guestName || "Host",
+        hostId: "p2p-" + tabId,
         count: 1 + state.friends.filter((f) => f.id && f.id.startsWith("p2p-")).length,
         max: MAX_ROOM_SIZE,
         updatedAt: Date.now(),
@@ -6968,16 +7121,14 @@
     }
 
     function quickJoinPublicRoom() {
-      if (typeof Peer === "undefined") {
-        showToast("Peer-to-peer library is still loading or requires internet.");
-        return;
-      }
       p2pRoom.quickJoining = true;
       requestLobbyRefresh();
       showToast("Looking for an open public room...");
-      setTimeout(() => {
-        p2pRoom.quickJoining = false;
+      const startedAt = Date.now();
+      const pick = () => {
         const rooms = getAvailablePublicRooms();
+        if (!rooms.length && Date.now() - startedAt < 4000) { setTimeout(pick, 300); return; } // the list is still arriving
+        p2pRoom.quickJoining = false;
         if (rooms.length === 0) {
           showToast("No public rooms open right now. Create one or join with a code!");
           return;
@@ -6986,7 +7137,9 @@
         const chosen = rooms[Math.floor(Math.random() * rooms.length)];
         showToast(`Quick joining ${chosen.hostName || "a"}'s public room (${chosen.code})...`);
         joinP2PRoom(chosen.code, true);
-      }, 450);
+        if (chosen.hostId) rtRoom.hostId = String(chosen.hostId);
+      };
+      setTimeout(pick, 450);
     }
 
     // --- Dual-Transport Relay: Supabase Realtime (WSS 443, works across ALL networks/NATs/mobile data) + PeerJS (direct WebRTC) ---
@@ -7007,25 +7160,54 @@
       code: "",
       joinTimerId: null,
       guestLastSeen: new Map(), // guestId -> ts
+      beats: new Set(),         // guests heard on the relay
+      out: new Set(),           // guests the host sent out
+      hostId: "",
+      hostLists: false,         // the host tells who is here
+      lastBeat: 0,
+      lastAsk: 0,
     };
+
+    // from: whose heartbeat this is (true: the host's, on a direct line)
+    function noteHeartbeat(msg, from) {
+      const now = Date.now(), hostSpeaks = from === true || (rtRoom.hostId && from === rtRoom.hostId);
+      const seen = new Set([from === true ? msg.id : from]);
+      if (hostSpeaks && Array.isArray(msg.ids)) { rtRoom.hostLists = true; msg.ids.forEach((id) => seen.add(String(id))); }
+      if (from !== true) rtRoom.beats.add(from);
+      let missing = "";
+      seen.forEach((id) => {
+        if (id === "p2p-" + tabId || !id) return;
+        rtRoom.guestLastSeen.set(id, now);
+        if (!state.friends.some((f) => f.id === id) && !rtRoom.out.has(id) && !p2pRoom.kickedIds.has(id)) missing = id;
+      });
+      // Somebody is here whom we do not see: ask them to say hello again
+      if (missing && now - rtRoom.lastAsk > 20000) { rtRoom.lastAsk = now; supabaseRoomSend({ type: "who", id: missing }); }
+    }
+
+    function roomIsFullFor(id) {
+      const here = state.friends.filter((f) => String(f.id).startsWith("p2p-"));
+      return here.length >= MAX_ROOM_SIZE - 1 && !here.some((f) => f.id === id);
+    }
+
+    // Everything to the relay goes out one after the other: signing takes a moment and must not change the order
+    let _relayOut = Promise.resolve();
+    function relayPost(make) {
+      _relayOut = _relayOut.then(make).then((m) => {
+        if (m && window.parent && window.parent !== window) window.parent.postMessage(m, "*");
+      }).catch(() => {});
+    }
 
     function supabaseRoomJoin(code) {
       rtRoom.ready = false;
       rtRoom.code = code || "";
-      try {
-        if (window.parent && window.parent !== window && code) {
-          window.parent.postMessage({ type: "honest-cafe:room-join", code, role: p2pRoom.role, tabId }, "*");
-        }
-      } catch {}
+      const role = p2pRoom.role;
+      if (code) relayPost(() => ({ type: "honest-cafe:room-join", code, role, tabId }));
     }
 
     function supabaseRoomSend(payload) {
       if (!p2pRoom.code || !payload) return;
-      try {
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: "honest-cafe:room-send", code: p2pRoom.code, fromTabId: tabId, payload }, "*");
-        }
-      } catch {}
+      const code = p2pRoom.code;
+      relayPost(async () => ({ type: "honest-cafe:room-send", code, fromTabId: tabId, payload: await RoomId.seal(code, payload) }));
     }
 
     function supabaseRoomLeave() {
@@ -7033,11 +7215,11 @@
       rtRoom.ready = false;
       rtRoom.code = "";
       rtRoom.guestLastSeen.clear();
-      try {
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: "honest-cafe:room-leave" }, "*");
-        }
-      } catch {}
+      rtRoom.beats.clear();
+      rtRoom.out.clear();
+      Object.assign(rtRoom, { hostId: "", hostLists: false, lastBeat: 0, lastAsk: 0 });
+      RoomId.reset();
+      relayPost(() => ({ type: "honest-cafe:room-leave" }));
     }
 
     // --- Click-Character Add Friend System (Synced to Profile Friends List) ---
@@ -7247,13 +7429,34 @@
       return clean;
     }
 
+    let _relayIn = Promise.resolve();
     function handleIncomingRoomPayload(rawMsg, sourceId) {
-      const msg = cleanRoomMessage(rawMsg);
+      if (sourceId && sourceId === tabId) return _relayIn;
+      const code = p2pRoom.code;
+      _relayIn = _relayIn.then(() => RoomId.open(code, rawMsg, "p2p-" + String(sourceId || ""))).then((opened) => {
+        if (opened && code && code === p2pRoom.code) takeRoomMessage(opened);
+      }).catch(() => {});
+      return _relayIn;
+    }
+
+    function takeRoomMessage({ from, msg: raw, signed }) {
+      const msg = cleanRoomMessage(raw);
       if (!msg) return;
       const myId = "p2p-" + tabId;
-      if (sourceId && sourceId === tabId) return;
+      if (from === myId) return;
+      if (signed && p2pRoom.role === "guest" && !rtRoom.hostId && msg.type === "presence" && msg.guest && msg.guest.host) rtRoom.hostId = from;
+      const fromHost = signed && from === rtRoom.hostId;
+      // A host whose page is older than this version cannot sign: their guest list is still welcome
+      if (!(msg.type === "room-sync" && !signed && !rtRoom.hostId) && !roomAllows(msg, from, fromHost)) return;
+      if (rtRoom.out.has(from)) return;
+      if (msg.type === "presence" && !fromHost) delete msg.guest.host;
+      nameSender(msg);
+      if (msg.type === "who") {
+        if (msg.id === myId) supabaseRoomSend({ type: "presence", guest: buildMyGuestPayload("p2p-") });
+        return;
+      }
       if (msg.type === "heartbeat") {
-        if (msg.id && msg.id !== myId) rtRoom.guestLastSeen.set(msg.id, Date.now());
+        noteHeartbeat(msg, from);
         if (p2pRoom.role === "guest" && p2pRoom.status === "joining") {
           p2pRoom.status = "connected";
           p2pRoom.errorMsg = "";
@@ -7284,6 +7487,10 @@
           supabaseRoomSend({ type: "kicked", id: g.id, reason: "This room is private." });
           return;
         }
+        if (p2pRoom.role === "host" && roomIsFullFor(g.id)) {
+          supabaseRoomSend({ type: "kicked", id: g.id, reason: "This room is full." });
+          return;
+        }
         rtRoom.guestLastSeen.set(g.id, Date.now());
         const isNew = !state.friends.some((f) => f.id === g.id);
         applyLiveFriendUpdate(g, true);
@@ -7308,6 +7515,7 @@
         msg.friends.forEach((fg) => {
           if (fg && fg.id && fg.id !== myId) {
             rtRoom.guestLastSeen.set(fg.id, Date.now());
+            rtRoom.out.delete(fg.id);
             applyLiveFriendUpdate({ ...fg, avatar: { ...DEFAULT_AVATAR, ...(fg.avatar || {}) } }, true);
           }
         });
@@ -7346,6 +7554,11 @@
         return;
       }
       if (msg.type === "kicked") {
+        if (msg.id && msg.id !== myId) {
+          rtRoom.out.add(msg.id);
+          removeLiveFriendById(msg.id);
+          return;
+        }
         if (!msg.id || msg.id === myId) {
           leaveP2PRoom(true);
           showToast(msg.reason || "You were removed from the room by the host.");
@@ -7604,6 +7817,10 @@
 
     window.addEventListener("pagehide", () => {
       if (p2pRoom.role) leaveP2PRoom(true);
+    });
+    // Back after the phone slept: others may have taken us for gone
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && p2pRoom.code) broadcastPresence();
     });
 
     function broadcastPresence() {
@@ -8022,6 +8239,31 @@
       const places = LINE_PLACES[seatId], [x, y] = places[Math.min(i, places.length - 1)], extra = Math.max(0, i - places.length + 1);
       return { x: x - extra * 30, y: Math.min(972, y + extra * 8) };
     };
+    const besideChair = (seatId, i) => {
+      const { spot, seat } = findSeat(seatId), side = seat.dx < 0 ? -1 : 1;
+      return { x: spot.x + seat.dx * spot.scale + side * (92 + i * 46), y: Math.min(972, Math.max(790, spot.floorY + 14) + i * 26) };
+    };
+    const freeChairs = () => {
+      const taken = new Set(state.friends.map((f) => f.seatId));
+      return TABLE_SPOTS.filter((s) => s.kind !== "standing").flatMap((spot) => spot.seats.map((seat) => ({ id: seat.id, x: spot.x + seat.dx, y: spot.floorY })))
+        .filter((c) => !taken.has(c.id) && c.id !== state.seatId);
+    };
+    // Two people chose the same chair: whoever came later moves to the nearest free one
+    let _yieldT = 0;
+    function yieldChair() {
+      const mine = state.seatId, found = findSeat(mine);
+      if (!found || LINE_PLACES[mine]) return;
+      const since = mySeatSince();
+      const first = state.friends.find((f) => f.seatId === mine && String(f.id).startsWith("p2p-")
+        && ((Number(f.seatSince) || 0) < since || ((Number(f.seatSince) || 0) === since && guestKey(f.id) < tabId)));
+      if (!first) return;
+      const x = found.spot.x + found.seat.dx, y = found.spot.floorY;
+      const next = freeChairs().sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+      if (!next) return; // every chair is taken: stay standing beside it
+      state = { ...state, seatId: next.id };
+      saveState();
+      showToast(`${first.name || "A friend"} was already there, so you moved to ${seatTitle(next.id)}.`);
+    }
     const mySeat = { id: null, since: 0 };
     function mySeatSince() {
       if (mySeat.id !== state.seatId) { mySeat.id = state.seatId; mySeat.since = Date.now(); }
@@ -10075,10 +10317,7 @@
 
       const occupants = new Map();
       const lines = { "fridge-stand": [], "barista-stand": [] };
-      const seatGuest = (seatId, occ) => {
-        if (lines[seatId]) lines[seatId].push(occ);
-        else if (!occupants.has(seatId)) occupants.set(seatId, occ);
-      };
+      const seatGuest = (seatId, occ) => { if (findSeat(seatId)) (lines[seatId] = lines[seatId] || []).push(occ); };
       const myArrival = mySeatSince();
       if (state.seatId) {
         seatGuest(state.seatId, {
@@ -10093,10 +10332,14 @@
           dessertStartedAt: state.dessertStartedAt || null,
         });
       }
+      const drawn = new Set([tabId]);
       state.friends.forEach((f) => {
-        if (f.seatId) {
+        const isMyOtherTab = String(f.id).startsWith("tab-") && f.seatId === state.seatId;
+        if (f.seatId && !isMyOtherTab && !drawn.has(guestKey(f.id))) {
+          drawn.add(guestKey(f.id));
           seatGuest(f.seatId, {
             isSelf: false,
+            id: f.id,
             key: guestKey(f.id),
             since: Number(f.seatSince) || 0,
             name: f.name || "Friend",
@@ -10248,10 +10491,10 @@
         const label = isSelf
           ? (holdingOrder ? `Place your order at ${spot.name}` : `Stand up from ${spot.name}, ${seat.label}`)
           : occ
-          ? (spot.kind === "standing" ? `${occ.name} is in line: ${spot.name}. Join the line` : `${occ.name} is sitting at ${spot.name}`)
+          ? (spot.kind === "standing" ? `${occ.name} is in line: ${spot.name}` : `${occ.name} is sitting at ${spot.name}`)
           : `Sit at ${spot.name} (${seat.label})`;
         return `
-          <g role="button" tabindex="0" aria-label="${escapeHtml(label)}" data-seat-id="${seat.id}" ${occ && !isSelf ? "data-seat-friend" : ""} class="seat-spot">
+          <g role="button" tabindex="0" aria-label="${escapeHtml(label)}" data-seat-id="${seat.id}" ${occ && !isSelf ? `data-seat-friend="${escapeHtml(occ.id || "")}"` : ""} class="seat-spot">
             <rect x="${seat.dx - 52}" y="-262" width="104" height="262" fill="transparent" />
             <rect class="seat-focus" x="${seat.dx - 50}" y="-258" width="100" height="254" rx="18" fill="none" stroke="#f1e4cb" stroke-width="2.5" />
             ${!occ ? `
@@ -10333,9 +10576,12 @@
       // everybody, so a name never covers a face.
       const renderLines = () => {
         const waiting = Object.entries(lines).flatMap(([seatId, line]) => {
-          const { spot, seat } = findSeat(seatId);
+          const found = findSeat(seatId), isLine = Boolean(LINE_PLACES[seatId]);
+          // Two on one chair for a moment: the second stands beside it
+          const spot = isLine ? found.spot : { ...found.spot, kind: "standing", scale: 0.92, floorY: 744 };
+          const seat = isLine ? found.seat : { ...found.seat, dx: 0, tagDx: 0 };
           return line.slice(1).map((occ, i) => {
-            const { x, y } = linePlace(seatId, i);
+            const { x, y } = isLine ? linePlace(seatId, i) : besideChair(seatId, i);
             return { occ, spot, seat: { ...seat, tagY: 20 }, y, at: `translate(${x},${y}) scale(${(spot.scale + (y - spot.floorY) * 0.001).toFixed(3)})` };
           });
         }).sort((a, b) => a.y - b.y);
@@ -12086,11 +12332,18 @@
         const handleSeat = () => {
           const takenByFriend = state.friends.find((f) => f.seatId === seatId);
           const isLine = Boolean(LINE_PLACES[seatId]);
-          if (isLine && state.seatId === seatId && el.hasAttribute("data-seat-friend")) {
+          const tapped = state.friends.find((f) => f.id === el.getAttribute("data-seat-friend"));
+          const carrying = baristaState.holdingDrinkId || baristaState.holdingDessertId;
+          const noChairLeft = !isLine && !state.seatId && !freeChairs().length;
+          if (tapped && String(tapped.id).startsWith("p2p-") && !carrying && !noChairLeft) {
+            showFriendActionCard(tapped.id, tapped.name || "Friend");
+            return;
+          }
+          if (isLine && state.seatId === seatId && tapped) {
             showToast("You are already in line here.");
             return;
           }
-          if (takenByFriend && !isLine) {
+          if (takenByFriend && !isLine && state.seatId !== seatId && !noChairLeft) {
             showToast(`${takenByFriend.name} is sitting here.`);
             return;
           }
@@ -13761,6 +14014,8 @@
         sortBy: 'priority'
       },
       studyFilters: { subjectId: 'all', range: 'all' },
+      tasksShown: 60,
+      studyShown: 40, // sessions listed on the Study page; "Show more" adds to it
       reviewTab: 'due',
       noteAutosaveTimer: null,
       intentionAutosaveTimer: null,
@@ -16527,6 +16782,13 @@
       `;
     }
     /* VIEW RENDERERS: TASKS, STUDY, REVIEWS & INSIGHTS */
+    function showMoreTasks() {
+      const y = window.scrollY;
+      AppState.tasksShown += 100;
+      renderTasksView();
+      window.scrollTo(0, y);
+    }
+
     function renderTasksView() {
       const container = document.getElementById('view-tasks');
       if (!container) return;
@@ -16536,6 +16798,8 @@
       ensureRecurringOccurrencesForDate(selectedDate);
 
       const f = AppState.taskFilters;
+      const listKey = JSON.stringify([f, AppState.selectedDate]);
+      if (listKey !== AppState.tasksShownFor) { AppState.tasksShownFor = listKey; AppState.tasksShown = 60; } // another list starts short again
       const allTasks = Store.data.tasks;
 
       const dayTasks = allTasks.filter(t => t.dueDate === selectedDate);
@@ -16731,7 +16995,7 @@
             </div>
           ` : `
             <div class="divide-y divide-[var(--border-color)] border-t border-b border-subtle">
-              ${filtered.map(t => `
+              ${filtered.slice(0, AppState.tasksShown).map(t => `
                 <div class="relative">
                   ${renderTaskRowHTML(t, { isPinned: priorityIds.has(t.id), dateKey: t.dueDate || selectedDate })}
                   ${f.dateFilter !== 'selected' ? `
@@ -16741,10 +17005,22 @@
                   ` : ''}
                 </div>
               `).join('')}
+              ${filtered.length > AppState.tasksShown ? `
+                <button type="button" onclick="showMoreTasks()" class="btn-secondary w-full justify-center">Show more (${filtered.length - AppState.tasksShown} left)</button>
+              ` : ''}
             </div>
           `}
         </div>
       `;
+    }
+
+    function showMoreStudySessions() {
+      const y = window.scrollY, first = AppState.studyShown;
+      AppState.studyShown += 60;
+      renderStudyView();
+      window.scrollTo(0, y);
+      const row = document.querySelectorAll('#view-study [data-study-row]')[first];
+      row?.querySelector('button')?.focus({ preventScroll: true });
     }
 
     function renderStudyView() {
@@ -17039,7 +17315,7 @@
                 <h2 class="font-serif-editorial text-xl text-primary">Study Session History (${filteredSessions.length})</h2>
                 <div class="flex flex-wrap items-center gap-2">
                   <label for="study-log-range-filter" class="sr-only">Filter logs by date range</label>
-                  <select id="study-log-range-filter" onchange="AppState.studyFilters.range = this.value; renderStudyView()" class="input-editorial py-1 px-2 text-xs w-auto">
+                  <select id="study-log-range-filter" onchange="AppState.studyFilters.range = this.value; AppState.studyShown = 40; renderStudyView()" class="input-editorial py-1 px-2 text-xs w-auto">
                     <option value="all" ${sf.range === 'all' ? 'selected' : ''}>All dates</option>
                     <option value="today" ${sf.range === 'today' ? 'selected' : ''}>Today</option>
                     <option value="week" ${sf.range === 'week' ? 'selected' : ''}>This week</option>
@@ -17047,7 +17323,7 @@
                   </select>
 
                   <label for="study-log-subject-filter" class="sr-only">Filter logs by subject</label>
-                  <select id="study-log-subject-filter" onchange="AppState.studyFilters.subjectId = this.value; renderStudyView()" class="input-editorial py-1 px-2 text-xs w-auto">
+                  <select id="study-log-subject-filter" onchange="AppState.studyFilters.subjectId = this.value; AppState.studyShown = 40; renderStudyView()" class="input-editorial py-1 px-2 text-xs w-auto">
                     <option value="all" ${sf.subjectId === 'all' ? 'selected' : ''}>All subjects</option>
                     ${allSubjects.map(s => `<option value="${s.id}" ${sf.subjectId === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}
                   </select>
@@ -17061,10 +17337,10 @@
                 </div>
               ` : `
                 <div class="divide-y divide-[var(--border-color)] border-t border-b border-subtle">
-                  ${filteredSessions.map(sess => {
+                  ${filteredSessions.slice(0, AppState.studyShown).map(sess => {
                     const subj = Store.getSubject(sess.subjectId);
                     return `
-                      <div class="py-3 px-2 flex items-start justify-between gap-3 hover:bg-[var(--bg-hover)] rounded transition-colors">
+                      <div data-study-row class="py-3 px-2 flex items-start justify-between gap-3 hover:bg-[var(--bg-hover)] rounded transition-colors">
                         <div class="space-y-0.5 min-w-0">
                           <div class="flex flex-wrap items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${escapeHtml(subj.color)}"></span>
@@ -17095,6 +17371,9 @@
                     `;
                   }).join('')}
                 </div>
+                ${filteredSessions.length > AppState.studyShown ? `
+                  <button type="button" id="study-show-more" onclick="showMoreStudySessions()" class="btn-secondary w-full justify-center">Show more (${filteredSessions.length - AppState.studyShown} older)</button>
+                ` : ''}
               `}
             </div>
           </div>
@@ -21045,15 +21324,13 @@ window.addEventListener("pagehide", () => {
           this.renderUI();
         });
 
-        // Initialize global Public Café Rooms lobby via Supabase Realtime Presence (zero SQL tables required)
+        // List of public café rooms (Supabase Realtime Presence, no tables). Every open connection counts, so it
+        // opens only when somebody looks for a room or offers one.
         try {
-          const lobbyCh = this.client.channel('honest-cafe-public-lobby-v1', {
-            config: { presence: { key: 'tab-' + Math.random().toString(36).slice(2, 10) } }
-          });
-          this.lobbyChannel = lobbyCh;
+          let lobbyCh = null, lobbyUp = false, offered = null;
           const sendLobbyToCafe = () => {
             try {
-              const stateObj = lobbyCh.presenceState ? lobbyCh.presenceState() : {};
+              const stateObj = lobbyCh && lobbyCh.presenceState ? lobbyCh.presenceState() : {};
               const rooms = [];
               Object.values(stateObj).forEach((entries) => {
                 if (Array.isArray(entries) && entries[0] && entries[0].code) {
@@ -21066,15 +21343,29 @@ window.addEventListener("pagehide", () => {
               }
             } catch {}
           };
-          lobbyCh.on('presence', { event: 'sync' }, sendLobbyToCafe).subscribe();
+          const openLobby = () => {
+            if (lobbyCh) return;
+            lobbyCh = this.client.channel('honest-cafe-public-lobby-v1', {
+              config: { presence: { key: 'tab-' + Math.random().toString(36).slice(2, 10) } }
+            });
+            this.lobbyChannel = lobbyCh;
+            lobbyCh.on('presence', { event: 'sync' }, sendLobbyToCafe).subscribe((status) => {
+              lobbyUp = status === 'SUBSCRIBED';
+              if (lobbyUp && offered) { try { lobbyCh.track(offered); } catch {} }
+            });
+          };
           window.addEventListener('message', (ev) => {
             const d = ev && ev.data;
             if (!d || typeof d !== 'object' || !isFromCafeFrame(ev)) return;
             if (d.type === 'honest-cafe:lobby-publish' && d.room && d.room.code) {
-              try { lobbyCh.track(d.room); } catch {}
+              offered = d.room;
+              openLobby();
+              if (lobbyUp) { try { lobbyCh.track(d.room); } catch {} }
             } else if (d.type === 'honest-cafe:lobby-unpublish') {
-              try { lobbyCh.untrack(); } catch {}
+              offered = null;
+              if (lobbyUp) { try { lobbyCh.untrack(); } catch {} }
             } else if (d.type === 'honest-cafe:lobby-query') {
+              openLobby();
               sendLobbyToCafe();
             } else if (d.type === 'honest-cafe:room-join' && d.code) {
               try {
