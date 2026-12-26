@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy — Honest Space</title>
+  <meta name="description" content="What Honest Space saves, where it is kept, who can see it, and how to delete it." />
+  <link rel="icon" type="image/png" href="./logo-192.png" />
+  <link rel="canonical" href="https://honestspace.vercel.app/privacy.html" />
+  <meta name="theme-color" content="#146e48" />
+  <style>
+    :root { color-scheme: light dark; --bg: #faf6ee; --card: #fffdf8; --text: #241b17; --soft: #5b4d44; --line: #e2d8c6; --accent: #146e48; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #15110f; --card: #1f1916; --text: #f3eadb; --soft: #c6b9a8; --line: #3a302a; --accent: #7fd3a8; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1, h2 { font-family: Georgia, "Times New Roman", serif; line-height: 1.25; }
+    h1 { font-size: 2rem; margin: 20px 0 6px; } h2 { font-size: 1.25rem; margin: 0 0 6px; }
+    section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-top: 14px; }
+    p { margin: 0 0 8px; } ul { margin: 0; padding-inline-start: 20px; } li { margin: 4px 0; }
+    a { color: var(--accent); } .soft { color: var(--soft); }
+    nav { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; } nav a { padding: 4px 0; }
+    [dir="rtl"] h1, [dir="rtl"] h2 { font-family: inherit; }
+  </style>
+</head>
+<body>
+<main>
+  <nav aria-label="Page"><a href="./">← Back to Honest Space</a><a href="#ar" lang="ar">بالعربي</a></nav>
+  <h1>Privacy</h1>
+  <p class="soft">What Honest Space saves, and who can see it. Last updated: 26 December 2026.</p>
+
+  <section><h2>Without an account</h2>
+    <p>Everything you write stays in this browser only. Clearing the browser's site data deletes it.</p></section>
+  <section><h2>With an account</h2>
+    <p>So your work follows you between devices, these are kept in our database, hosted by Supabase:</p>
+    <ul><li>your email, and your password in a scrambled form nobody can read back</li>
+      <li>your tasks, calendar, gym plan, study logs, notes, settings and café progress</li>
+      <li>your profile: name, @username, picture, and gender and bio if you add them</li>
+      <li>your friends and friend requests</li></ul></section>
+  <section><h2>Who can see it</h2>
+    <ul><li>Other people cannot open your tasks, logs or notes.</li>
+      <li>People you send a friend request to, and your friends, see your name, @username and picture.</li>
+      <li>In a shared café room, everyone in it sees your name, character, seat, order, timer, chat and voice messages. Public rooms are open to anyone.</li>
+      <li>The person who runs this site manages the database, so they are technically able to reach what is in it.</li></ul></section>
+  <section><h2>Other services</h2>
+    <p>There are no ads and no visitor tracking of our own, and your data is not sold. Some parts come from other companies, which receive your internet address when they load and follow their own privacy rules:</p>
+    <ul><li>Vercel (the site), Supabase (accounts and rooms), Google Fonts, jsDelivr and unpkg (fonts and code)</li>
+      <li>PeerJS and connection servers, only in shared rooms. People in the same room may connect directly, which can show them your internet address.</li>
+      <li>YouTube, only when you open a TV channel, and Spotify, only when you open the radio</li></ul></section>
+  <section><h2>Take it or delete it</h2>
+    <ul><li><strong>Take a copy:</strong> Settings → Export full backup.</li>
+      <li><strong>Delete everything:</strong> Settings → Delete my account. It is removed from the live database at once. Our host may keep its own safety backups for a short time.</li>
+      <li>Other devices where you were signed in keep their own copy until you clear the site's data there.</li></ul></section>
+
+  <div id="ar" lang="ar" dir="rtl">
+    <h1>الخصوصية</h1>
+    <p class="soft">إيه اللي بيتحفظ، ومين يقدر يشوفه.</p>
+    <section><h2>من غير حساب</h2><p>كل اللي بتكتبه بيفضل في المتصفح ده بس. لو مسحت بيانات الموقع من المتصفح، هيتمسح.</p></section>
+    <section><h2>بحساب</h2><p>عشان شغلك يبقى معاك على كل أجهزتك، بنحفظ في قاعدة بيانات عند Supabase:</p>
+      <ul><li>إيميلك، وكلمة السر بشكل مشفر محدش يقدر يقراه</li><li>المهام والتقويم والجيم وسجل المذاكرة والملاحظات والإعدادات وتقدمك في الكافيه</li>
+        <li>البروفايل: الاسم واليوزرنيم والصورة، والنوع والنبذة لو كتبتهم</li><li>أصحابك وطلبات الصداقة</li></ul></section>
+    <section><h2>مين يقدر يشوفه</h2>
+      <ul><li>محدش من المستخدمين يقدر يفتح مهامك أو سجلك أو ملاحظاتك.</li><li>أصحابك، واللي بتبعتلهم طلب صداقة، بيشوفوا اسمك ويوزرنيمك وصورتك.</li>
+        <li>في غرفة الكافيه، كل اللي فيها بيشوفوا اسمك وشخصيتك ومكانك وطلبك والتايمر ورسايلك المكتوبة والصوتية. الغرف العامة مفتوحة لأي حد.</li>
+        <li>اللي بيدير الموقع هو اللي بيدير قاعدة البيانات، فتقنيًا يقدر يوصل للي فيها.</li></ul></section>
+    <section><h2>خدمات تانية</h2><p>مفيش إعلانات ولا تتبع للزوار من عندنا، وبياناتك مش بتتباع. فيه أجزاء جاية من شركات تانية بيوصلها عنوان الإنترنت بتاعك وليها قواعدها: Vercel وSupabase وGoogle Fonts وjsDelivr وunpkg، وPeerJS في الغرف المشتركة بس (واللي معاك في الغرفة ممكن يوصلوا لعنوان الإنترنت بتاعك)، وYouTube لما تفتح قناة، وSpotify لما تفتح الراديو.</p></section>
+    <section><h2>خد نسخة أو امسح</h2>
+      <ul><li><strong>نسخة:</strong> من الإعدادات، Export full backup.</li><li><strong>مسح كل حاجة:</strong> من الإعدادات، Delete my account. بيتمسح من قاعدة البيانات فورًا، وممكن شركة الاستضافة تحتفظ بنسخ أمان عندها لفترة قصيرة.</li>
+        <li>أي جهاز تاني كنت داخل منه بيفضل عليه نسخته لحد ما تمسح بيانات الموقع من عليه.</li></ul></section>
+  </div>
+</main>
+</body>
+</html>

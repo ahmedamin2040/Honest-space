@@ -8529,7 +8529,8 @@
         timer.sessionStartMs = Date.now();
       }
       if (timer.intervalId) clearInterval(timer.intervalId);
-      timer.intervalId = setInterval(() => {
+      const tick = () => {
+        if (!timer.running) return;
         countCafeTimer();
         const remaining = timer.endsAtMs
           ? Math.max(0, Math.round((timer.endsAtMs - Date.now()) / 1000))
@@ -8541,7 +8542,9 @@
           timer.secondsLeft = 0;
           completeTimerPhase();
         }
-      }, 1000);
+      };
+      timer.intervalId = setInterval(tick, 1000);
+      try { window.parent.TimerAlarm?.arm("cafe", timer.endsAtMs, tick); } catch {}
       if (!isRemote) broadcastTimerSync("start");
       render();
     }
@@ -8550,6 +8553,7 @@
       const isRemote = fromRemote === true;
       countCafeTimer();
       timer.running = false;
+      try { window.parent.TimerAlarm?.disarm("cafe"); } catch {}
       timer.runStartMs = null;
       if (timer.endsAtMs) {
         timer.secondsLeft = Math.max(0, Math.round((timer.endsAtMs - Date.now()) / 1000));
@@ -8912,6 +8916,10 @@
       const endedAt = Math.min(Date.now(), timer.endsAtMs || Date.now()); // the real end, even if the phone was locked
       pauseTimer();
       audioMixer.playChime();
+      try {
+        if (timer.mode === "focus") window.parent.TimerAlarm?.done("Café focus session complete", `${timer.focusMin} min of study. Time for a break.`, endedAt);
+        else window.parent.TimerAlarm?.done("Café break finished", "Ready when you are.", endedAt);
+      } catch {}
       if (timer.mode === "focus") {
         logSession(timer.focusMin, endedAt);
         timer.mode = "break";
@@ -15034,6 +15042,8 @@
     }
 
     function startTimerLoop() {
+      const running = Store.data.timerState;
+      if (running.status === 'running' && running.timerType !== 'countup') TimerAlarm.arm('study', Date.now() + computeCurrentTimerSeconds().remaining * 1000, tickTimer);
       setTimeout(notifyCafeTimerStatus, 0);
       if (AppState.timerIntervalId) {
         clearInterval(AppState.timerIntervalId);
@@ -15045,6 +15055,7 @@
     }
 
     function stopTimerLoop() {
+      TimerAlarm.disarm('study');
       creditStudyTimer(true);
       setTimeout(notifyCafeTimerStatus, 0);
       if (AppState.timerIntervalId) {
@@ -15229,12 +15240,14 @@
         ts.remainingSeconds = ts.durationSeconds;
         Store.save();
         showToast(`Focus session complete (${totalDurationMins}m logged). Time to rest your eyes.`, 'success');
+        TimerAlarm.done('Focus session complete', `${totalDurationMins} min logged. Time to rest your eyes.`, endedAtMs);
       } else {
         ts.mode = 'focus';
         ts.durationSeconds = getModeDefaultSeconds('focus');
         ts.remainingSeconds = ts.durationSeconds;
         Store.save();
         showToast('Break complete. Ready whenever you are.', 'info');
+        TimerAlarm.done('Break complete', 'Ready whenever you are.', endedAtMs);
       }
 
       updateTimerDOMDisplays();
@@ -15859,6 +15872,56 @@
     }
     registerHonestSpaceServiceWorker();
     updatePwaInstallButtonsVisibility();
+
+    /* A finished timer calls you back when you are looking at something else.
+       Permission belongs to one browser, so the choice is kept on this device and not synced. */
+    const TimerAlarm = window.TimerAlarm = {
+      KEY: 'honest_timer_notify_v1',
+      worker: null,
+      due: {},
+      supported() { return 'Notification' in window; },
+      on() {
+        try { return this.supported() && Notification.permission === 'granted' && localStorage.getItem(this.KEY) === '1'; } catch { return false; }
+      },
+      async set(want) {
+        if (want && this.supported()) {
+          let answer = Notification.permission;
+          if (answer === 'default') { try { answer = await Notification.requestPermission(); } catch {} }
+          if (answer !== 'granted') showToast('Notifications are blocked for this site. Allow them in your browser settings, then try again.', 'error');
+        }
+        try { if (want) localStorage.setItem(this.KEY, '1'); else localStorage.removeItem(this.KEY); } catch {}
+        if (want && this.on()) showToast('You will get a notification when the timer ends.', 'success');
+        renderActiveView();
+      },
+      // Browsers slow down the clock of a page in the background; a worker keeps the right time.
+      arm(name, endsAtMs, check) {
+        this.due[name] = check;
+        try {
+          if (!this.worker) {
+            const code = 'const t={};onmessage=e=>{const{name,ms}=e.data;clearTimeout(t[name]);if(ms!=null)t[name]=setTimeout(()=>postMessage(name),ms)}';
+            const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+            this.worker = new Worker(url);
+            this.worker.onmessage = (e) => { try { this.due[e.data]?.(); } catch {} };
+          }
+          this.worker.postMessage({ name, ms: Math.max(0, endsAtMs - Date.now()) + 60 });
+        } catch {}
+      },
+      disarm(name) {
+        if (!this.due[name]) return;
+        delete this.due[name];
+        try { this.worker?.postMessage({ name, ms: null }); } catch {}
+      },
+      async done(title, body, endedAtMs = Date.now()) {
+        if (!this.on() || Date.now() - endedAtMs > 600000) return;
+        if (!document.hidden && document.hasFocus()) return; // you are here: the chime and the message on the page are enough
+        const options = { body, icon: './logo-192.png', badge: './logo-192.png', tag: 'honest-timer', renotify: true };
+        try {
+          const reg = await navigator.serviceWorker?.getRegistration();
+          if (reg?.active) { await reg.showNotification(title, options); return; }
+        } catch {}
+        try { const n = new Notification(title, options); n.onclick = () => { window.focus(); n.close(); }; } catch {}
+      }
+    };
 
     function playGentleChime() {
       if (!Store.data.settings.soundNotifications) return;
@@ -18358,6 +18421,10 @@
                 <label class="flex items-center justify-between cursor-pointer py-1">
                   <span class="text-primary">Gentle sound chime when timer completes</span>
                   <input type="checkbox" ${s.soundNotifications ? 'checked' : ''} onchange="updateSetting('soundNotifications', this.checked)" class="honest-check" />
+                </label>
+                <label class="flex items-center justify-between cursor-pointer py-1">
+                  <span class="text-primary">Notify me when the timer ends and I am on another page<span id="timer-notify-help" class="block text-[11px] text-secondary mt-0.5">${TimerAlarm.supported() ? 'For this device. The site has to stay open, and phones may pause it when locked.' : 'This browser cannot do it here. On iPhone, add Honest Space to your home screen first.'}</span></span>
+                  <input type="checkbox" id="timer-notify-toggle" aria-describedby="timer-notify-help" ${TimerAlarm.on() ? 'checked' : ''} ${TimerAlarm.supported() ? '' : 'disabled'} onchange="TimerAlarm.set(this.checked)" class="honest-check" />
                 </label>
                 <label class="flex items-center justify-between cursor-pointer py-1">
                   <span class="text-primary">Subtle completion &amp; view transitions</span>
@@ -22057,8 +22124,9 @@ window.addEventListener("pagehide", () => {
             setTimeout(openNewPasswordModal, 0);
           }
           if (session?.user) {
+            const here = this._signingInHere; // handleUser clears it
             const isNew = this.handleUser(session.user, event === 'SIGNED_IN' && !this._hadSession);
-            if (isNew && event === 'SIGNED_IN' && this._signingInHere) {
+            if (isNew && event === 'SIGNED_IN' && here) {
               closeAuthModal();
               showToast(`Signed in as ${session.user.email || 'user'}!`, 'success');
             }
@@ -22657,7 +22725,8 @@ window.addEventListener("pagehide", () => {
               <p class="text-xs text-secondary mt-0.5">Sign in with your email and password to sync your tasks, study logs, and Honest Café across devices.</p>
             </div>
             <button type="button" onclick="openAuthModal()" class="btn-primary text-xs shrink-0">Sign in / Create account</button>
-          </div>`;
+          </div>
+          <a href="./privacy.html" class="inline-block mt-3 text-xs text-secondary hover:text-primary underline underline-offset-2 py-1">Privacy: what is saved and who sees it</a>`;
       } else {
         const prof = getUserProfileSafe();
         const email = SupabaseSync.user.email || 'Account';
@@ -22681,8 +22750,71 @@ window.addEventListener("pagehide", () => {
               <button type="button" onclick="SupabaseSync.pushNow(true)" class="btn-secondary text-xs">Sync now</button>
               <button type="button" onclick="SupabaseSync.signOut()" class="btn-ghost text-xs border border-subtle">Sign out</button>
             </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-subtle text-xs" style="margin-top:16px">
+            <a href="./privacy.html" class="text-secondary hover:text-primary underline underline-offset-2 py-1">Privacy: what is saved and who sees it</a>
+            <button type="button" onclick="openDeleteAccount()" class="btn-ghost text-xs text-danger">Delete my account…</button>
           </div>`;
       }
+    }
+
+    function openDeleteAccount() {
+      if (!SupabaseSync.user) return;
+      openModal('Delete your account?', `
+        <form onsubmit="submitDeleteAccount(event)" class="space-y-4">
+          <p class="text-secondary leading-relaxed">This permanently deletes the account <strong class="text-primary">${escapeHtml(SupabaseSync.user.email || '')}</strong>: your tasks, study logs, streak, café progress, profile and friends. It cannot be undone.</p>
+          <p class="text-secondary leading-relaxed">Want to keep a copy? <button type="button" onclick="exportAllDataJSON()" class="underline underline-offset-2 text-primary">Export a backup first</button>.</p>
+          <input type="text" autocomplete="username" value="${escapeHtml(SupabaseSync.user.email || '')}" class="hidden" readonly tabindex="-1" aria-hidden="true" />
+          <div>
+            <label for="delete-account-password" class="block text-xs text-secondary mb-1">Your password, to be sure it is you</label>
+            <input id="delete-account-password" type="password" required autocomplete="current-password" class="input-editorial text-sm w-full" />
+          </div>
+          <p id="delete-account-feedback" role="alert" class="hidden text-xs text-danger"></p>
+          <div class="flex items-center justify-end gap-2 pt-2 border-t border-subtle">
+            <button type="button" onclick="closeModal()" class="btn-ghost">Cancel</button>
+            <button type="submit" id="delete-account-btn" class="btn-danger">Delete my account</button>
+          </div>
+        </form>`);
+      setTimeout(() => document.getElementById('delete-account-password')?.focus(), 60);
+    }
+
+    async function submitDeleteAccount(ev) {
+      ev.preventDefault();
+      const sync = SupabaseSync, user = sync.user, btn = document.getElementById('delete-account-btn');
+      const password = document.getElementById('delete-account-password')?.value || '';
+      if (!user || !password || btn.disabled) return;
+      const fail = (msg) => {
+        btn.disabled = false; btn.textContent = 'Delete my account';
+        const el = document.getElementById('delete-account-feedback');
+        if (el) { el.textContent = msg; el.classList.remove('hidden'); }
+      };
+      btn.disabled = true; btn.textContent = 'Deleting…';
+      try {
+        const check = await sync.client.auth.signInWithPassword({ email: user.email, password });
+        sync._signingInHere = false;
+        if (check.error) return fail(authErrorText(check.error));
+        if (check.data?.user?.id !== user.id || sync.user?.id !== user.id) return fail('You signed in with another account meanwhile. Nothing was deleted.');
+        const { data, error } = await sync.client.rpc('hs_delete_account');
+        if (error || !data?.ok) {
+          const missing = error && (error.code === 'PGRST202' || error.code === '42883');
+          return fail(missing ? 'Deleting accounts is not switched on for this site yet. Nothing was deleted.' : 'The account could not be deleted. Nothing was changed. Please try again.');
+        }
+      } catch (err) {
+        sync._signingInHere = false;
+        return fail(authErrorText(err));
+      }
+      // The account is gone: leave nothing of it in this browser
+      sync.detachUser(true);
+      try { await sync.client.auth.signOut({ scope: 'local' }); } catch {}
+      try {
+        Object.keys(localStorage).filter((k) => /^sb-.*-auth-token/.test(k)).forEach((k) => localStorage.removeItem(k));
+        localStorage.removeItem(SYNC_STASH_PREFIX + user.id);
+      } catch {}
+      closeModal();
+      closeProfileModal();
+      sync.loadLocal('guest');
+      sync.renderUI();
+      showToast('Your account and everything in it was deleted.', 'success');
     }
 
     const PROFILE_AVATARS = [
@@ -23490,6 +23622,7 @@ window.addEventListener("pagehide", () => {
             <button id="auth-submit-btn" type="submit" class="btn-primary justify-center w-full text-sm py-2.5">Sign in</button>
             <button id="auth-forgot-btn" type="button" onclick="requestPasswordReset()" class="block mx-auto text-xs text-secondary hover:text-primary underline underline-offset-2 py-2">Forgot your password?</button>
           </form>
+          <p class="text-xs text-center text-secondary"><a href="./privacy.html" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-primary">What is saved, and who sees it</a></p>
         </div>`;
       el.addEventListener('click', (ev) => {
         if (ev.target === el) closeAuthModal();

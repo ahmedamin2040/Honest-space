@@ -1,0 +1,11 @@
+{
+  "name": "honest-space-tests",
+  "private": true,
+  "scripts": { "test": "node --test" },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "lucide": "0.460.0",
+    "peerjs": "1.5.4",
+    "playwright": "1.63.0"
+  }
+}

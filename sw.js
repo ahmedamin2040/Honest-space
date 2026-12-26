@@ -80,3 +80,12 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin && !CACHEABLE_HOSTS.has(url.hostname)) return;
   event.respondWith(openAsset(event, request));
 });
+
+// 4. A tapped timer notification brings the site back to the front
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      .then((pages) => (pages[0] ? pages[0].focus() : self.clients.openWindow('./')))
+  );
+});
