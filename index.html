@@ -1578,7 +1578,7 @@
       animation-play-state: paused !important;
     }
     @media (prefers-reduced-motion: reduce) {
-      .lj {
+      body:not(.life-previewing) .lj {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
       }
@@ -1775,7 +1775,7 @@
     .ach-watch { flex: none; align-self: center; min-height: 34px; }
     .ach-art { flex: none; width: 50px; height: 50px; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 50% 35%, #5b3d2b, #24170f); }
     @media (prefers-reduced-motion: reduce) {
-      .life-actor *, .life-fx *, .life-prop * { animation: none !important; }
+      body:not(.life-previewing) :is(.life-actor, .life-fx, .life-prop) * { animation: none !important; }
       .life-card { transition: none; }
     }
     /* --- Progressive Story Achievements Page --- */
@@ -3527,7 +3527,8 @@
         const ctx = { d, id, fresh: Boolean(fresh), actor: (aid, o) => actor(aid, { ...o, story }), prop, reached: (x) => reached(story, x), progress: () => progress(story), get: (aid) => actors.get(aid) || null, HOLE };
         const keep = LifeStories[story].cast(ctx);
         actors.forEach((a) => { if (a.story === story && !keep.has(a.id)) a.remove(); });
-        if (calm()) return;
+        // Reduced motion keeps the room calm, but a replay was asked for: it always plays
+        if (calm() && !(preview && preview.story === story)) return;
         (async () => {
           for (;;) {
             await LifeStories[story].play(ctx);
@@ -3597,6 +3598,9 @@
         watch(id) {
           const def = LIVING_WORLD_EVENTS.find((e) => e.id === id);
           if (!def || !STORIES.includes(def.storylineId)) return;
+          this.endWatch();
+          stop(def.storylineId); // from the top, also when it is the scene already on
+          document.body.classList.add("life-previewing");
           preview = { id, story: def.storylineId, title: def.title };
           if (currentRoute !== "/cafe") navigate("/cafe"); else this.sync();
           clearTimeout(this._pv);
@@ -3605,8 +3609,12 @@
         },
         endWatch() {
           if (!preview) return;
+          const story = preview.story;
           preview = null;
           clearTimeout(this._pv);
+          document.body.classList.remove("life-previewing");
+          stop(story);
+          if (calm()) actors.forEach((a) => { if (a.story === story) a.remove(); }); // back to their places, not frozen mid-run
           document.getElementById("life-replay")?.remove();
           if (currentRoute === "/cafe") this.sync();
         },
@@ -3899,7 +3907,7 @@
         },
         play: (c) => (PIGEON[c.id] || PIGEON["pf-000.5"])(c),
       };
-      const calmMode = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const calmMode = () => !Life.isPreviewing() && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       function props(id, frames, ms) { Life.props.get(id)?.el?.firstElementChild?.animate(frames, { duration: ms, easing: "ease-in-out" }); }
 
       function tapEgg(cracked) {
@@ -9773,7 +9781,8 @@
     let _pageMenuOpen = false; // a window of the main site is covering the café
     function syncRoomStill() {
       const open = currentRoute === "/cafe" && Boolean(
-        _pageMenuOpen || friendsModalOpen || baristaState.menuOpen || chatState.open || cafeRadioState.isOpen ||
+        _pageMenuOpen || friendsModalOpen || baristaState.menuOpen ||
+        (!Life.isPreviewing() && (chatState.open || cafeRadioState.isOpen)) || // side panels: a replay stays visible next to them
         achievementRuntime.secretMenuOpen || ocmP1Runtime.mouseHouseOpen || post500Runtime.menuOpenFor || post500Runtime.nestCloseupOpen ||
         document.getElementById("chalkboard-stats-backdrop"));
       if (document.body.classList.contains("room-still") === open) return;
