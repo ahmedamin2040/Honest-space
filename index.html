@@ -8717,7 +8717,7 @@
       updateState((prev) => ({
         ...prev,
         seatId: "fridge-stand",
-        totalDesserts: (Number(prev.totalDesserts) || 0) + 1,
+        ...countOrder(prev, "sweets"),
         dessertId: dessert.id,
         dessertStartedAt: Date.now(),
       }));
@@ -8735,8 +8735,46 @@
         seatId: "barista-stand",
         drinkId: pickedId,
         drinkStartedAt: Date.now(),
-        totalDrinks: (Number(prev.totalDrinks) || 0) + 1,
+        ...countOrder(prev, "drinks"),
       }));
+    }
+
+    // Every drink and sweet is counted twice: in the total, and under its day
+    function orderDayKey(daysAgo = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    function countOrder(prev, kind) {
+      const total = kind === "drinks" ? "totalDrinks" : "totalDesserts", key = orderDayKey();
+      const day = prev.orderDays?.[key] || {};
+      return {
+        [total]: (Number(prev[total]) || 0) + 1,
+        orderDays: { ...(prev.orderDays || {}), [key]: { ...day, [kind]: (Number(day[kind]) || 0) + 1 } },
+      };
+    }
+    function lastTenDaysHTML() {
+      const days = [...Array(10)].map((_, i) => {
+        const day = state.orderDays?.[orderDayKey(i)] || {};
+        const date = new Date(); date.setDate(date.getDate() - i);
+        const label = i === 0 ? "Today" : i === 1 ? "Yesterday" : date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+        return { label, drinks: Number(day.drinks) || 0, sweets: Number(day.sweets) || 0 };
+      });
+      const sum = (k) => days.reduce((n, d) => n + d[k], 0);
+      const rows = days.filter((d) => d.drinks || d.sweets);
+      const cell = "padding:3px 0;text-align:right;font-variant-numeric:tabular-nums";
+      return `
+        <div class="rounded-xl border border-white/10 bg-black/20 px-4 py-3">
+          <table style="width:100%;border-collapse:collapse;font-size:13px" data-ten-days>
+            <caption style="text-align:left;padding-bottom:4px;color:#f2b45c">Last 10 days</caption>
+            <thead><tr style="font-size:12px;color:#d8cbb2"><th style="text-align:left;font-weight:500">Day</th><th style="text-align:right;font-weight:500">Drinks</th><th style="text-align:right;font-weight:500">Sweets</th></tr></thead>
+            <tbody>
+              ${rows.map((d) => `<tr><td style="padding:3px 0">${d.label}</td><td style="${cell}">${d.drinks}</td><td style="${cell}">${d.sweets}</td></tr>`).join("")}
+            </tbody>
+            ${rows.length ? `<tfoot><tr style="border-top:1px solid rgba(255,255,255,.2);font-weight:700"><td style="padding:4px 0 0">Total</td><td style="${cell}">${sum("drinks")}</td><td style="${cell}">${sum("sweets")}</td></tr></tfoot>` : ""}
+          </table>
+          ${rows.length ? "" : '<p style="font-size:12px;color:#d8cbb2;margin-top:4px">Your next drink or sweet starts this list.</p>'}
+        </div>`;
     }
 
     function openChalkboardStatsModal() {
@@ -8748,7 +8786,7 @@
       backdrop.id = "chalkboard-stats-backdrop";
       backdrop.className = "fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-4";
       backdrop.innerHTML = `
-        <div class="relative w-full max-w-xs rounded-2xl border-[6px] border-[#7a4f35] bg-[#1c2a22] p-6 text-[#f5ead6] shadow-2xl">
+        <div tabindex="0" role="dialog" aria-modal="true" aria-label="Café chalkboard" style="max-height:100%;overflow-y:auto" class="relative w-full max-w-xs rounded-2xl border-[6px] border-[#7a4f35] bg-[#1c2a22] p-6 text-[#f5ead6] shadow-2xl">
           <button id="chalkboard-stats-close" type="button" aria-label="Close" class="absolute top-3 right-3 flex size-7 items-center justify-center rounded-full bg-white/10 text-xs hover:bg-white/20">✕</button>
           <p class="text-[11px] tracking-[0.22em] uppercase text-[#f2b45c] opacity-90">Café Chalkboard</p>
           <div class="mt-4 space-y-3">
@@ -8760,6 +8798,7 @@
               <span class="text-sm text-[#e9d9bd]/90">Sweets you have eaten</span>
               <span class="font-display text-2xl font-semibold text-[#f2b45c]">${sweetsCount}</span>
             </div>
+            ${lastTenDaysHTML()}
           </div>
         </div>
       `;
@@ -8795,7 +8834,7 @@
       updateState((prev) => ({
         ...prev,
         seatId: null,
-        totalDesserts: (Number(prev.totalDesserts) || 0) + 1,
+        ...countOrder(prev, "sweets"),
       }));
     }
 
@@ -12795,7 +12834,7 @@
             ...prev,
             drinkId,
             drinkStartedAt: Date.now(),
-            totalDrinks: (Number(prev.totalDrinks) || 0) + (drinkId !== "none" ? 1 : 0),
+            ...(drinkId !== "none" ? countOrder(prev, "drinks") : {}),
           }));
           showToast("Drink placed on your table.");
         });
@@ -12814,7 +12853,7 @@
             ...prev,
             dessertId,
             dessertStartedAt: dessertId === "none" ? prev.dessertStartedAt : Date.now(),
-            totalDesserts: (Number(prev.totalDesserts) || 0) + (dessertId !== "none" ? 1 : 0),
+            ...(dessertId !== "none" ? countOrder(prev, "sweets") : {}),
           }));
           showToast(dessertId === "none" ? "Table cleared." : "Pastry added to your table.");
         });
@@ -21207,10 +21246,15 @@ window.addEventListener("pagehide", () => {
         return Math.max(0, ...['updatedAt', 'completedAt', 'createdAt', 'addedAt', 'triggeredAt'].map((k) => Date.parse(v[k]) || 0));
       },
 
+      // Drinks and sweets in the café: these only ever go up
+      isOrderCount(kind, path) {
+        return kind === 'cafe' && (path[0] === 'totalDrinks' || path[0] === 'totalDesserts' || (path[0] === 'orderDays' && path.length === 3));
+      },
+
       isCounter(kind, path) {
         return kind === 'space'
           ? (path[0] === 'goals' && path[1] === 'mcqProgressByDate' && path.length === 3)
-          : (path[0] === 'achievements' && path[1] === 'activeStudySeconds') || path[0] === 'totalDrinks' || path[0] === 'totalDesserts';
+          : (path[0] === 'achievements' && path[1] === 'activeStudySeconds') || this.isOrderCount(kind, path);
       },
 
       // Both devices changed the same record since they last agreed
@@ -21253,6 +21297,11 @@ window.addEventListener("pagehide", () => {
             const builtIn = path.length === 2 && ((path[0] === 'subjects' && DEFAULT_SUBJECTS.some((x) => x.id === path[1])) || (path[0] === 'categories' && DEFAULT_CATEGORIES.some((x) => x.id === path[1])));
             // First sync on this device: keep everything, but don't bring back built-ins removed in the cloud
             v = (kind === 'space' && builtIn && r === undefined) ? undefined : this.resolveConflict(kind, path, l, r, undefined);
+          }
+          // An empty or old copy of the café can not lower a count, nor remove a day
+          if (top && (top === 'orderDays' || this.isOrderCount(kind, [top]))) {
+            if (l === undefined || r === undefined) v = l === undefined ? r : l;
+            else if (typeof l === 'number' && typeof r === 'number') v = Math.max(Number(v) || 0, l, r);
           }
           if (v !== undefined) out.set(key, v);
         });
