@@ -13784,7 +13784,7 @@
       load() {
         this.stopPlayer();
         const src = this.sources[this.at], c = this.channel();
-        this.heard = false; this.videoId = ""; this.skips = 0;
+        this.heard = this.live = false; this.videoId = ""; this.skips = 0; this.ending = null;
         const q = new URLSearchParams({ autoplay: "1", playsinline: "1", rel: "0", enablejsapi: "1", origin: window.origin, ...src.q });
         const f = document.createElement("iframe");
         f.title = `${c.name} on YouTube`;
@@ -13847,11 +13847,19 @@
           return this.next();
         }
         const v = d.info && typeof d.info === "object" ? d.info.videoData : null;
-        if (v && /^[\w-]{11}$/.test(v.video_id) && v.video_id !== "live_stream" && v.video_id !== "videoseries") {
-          if (v.isLive === false && this.sources[this.at].liveOnly) return this.next(); // that broadcast is over
-          this.videoId = v.video_id;
-          this.paint(v.title || "", v.isLive ? "Live" : "Latest videos", Boolean(v.isLive));
+        if (!v || !/^[\w-]{11}$/.test(v.video_id) || v.video_id === "live_stream" || v.video_id === "videoseries") return;
+        if (!v.title || v.isPlayable === false) return;
+        this.videoId = v.video_id;
+        // YouTube first sends a draft without the channel's name, where isLive is false even for a live stream
+        if (!v.author) return this.paint(v.title);
+        this.live = Boolean(v.isLive);
+        if (!this.live && this.sources[this.at].liveOnly) {
+          const f = this.frame; // that broadcast looks over: move on, unless it turns out to be live after all
+          if (!this.ending) this.ending = setTimeout(() => { if (this.frame === f && !this.live) this.next(); }, 2000);
+          this.timers.push(this.ending);
+          return;
         }
+        this.paint(v.title, this.live ? "Live" : "Latest videos", this.live);
       },
 
       // The TV has its own sound, so the radio goes quiet while it is on
