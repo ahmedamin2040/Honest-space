@@ -9526,32 +9526,15 @@
 
       const drinkSVG = drink ? renderDrinkSVG(drink, x, y, 1, drinkFrac) : "";
 
+      // Book, sweet and drink side by side, whichever of them are there
+      const dessertX = showBook && drink ? dx + 10 : dx - 4;
+      const bookX = drink ? (dessert ? dx - 19 : dx - 5) : (dessert ? dx + 26 : dx);
       const dessertScale = dessertFrac >= 1 ? 1 : dessertFrac >= 0.75 ? 0.8 : dessertFrac >= 0.5 ? 0.6 : 0.4;
-      const dessertSVG = dessert ? renderDessertIconSVG(dessert.id, dx - 4, y, dessertScale) : "";
+      const dessertSVG = dessert ? renderDessertIconSVG(dessert.id, dessertX, y, dessertScale) : "";
 
       return `
         <rect x="${dx - 34}" y="-135" width="30" height="6" rx="2" fill="#e9d9bd" />
-        ${(showBook && !drink) ? `<g data-prop="study-book" transform="translate(${dessert ? dx + 26 : dx}, ${y + 1}) scale(${dessert ? 0.8 : 1})" pointer-events="none" aria-hidden="true">${STUDY_BOOK}</g>` : ""}
-        ${(showBook && drink && !dessert) ? `
-        <g data-prop="open-book-pen" transform="translate(${x - 42}, ${y})" pointer-events="none">
-          <!-- Open book soft shadow & leather cover edge -->
-          <ellipse cx="0" cy="2" rx="18" ry="2.8" fill="#000" opacity="0.22" />
-          <path d="M-16,1 L16,1 L15,-2 L-15,-2 Z" fill="#5b3a27" />
-          <!-- Left & right open cream pages -->
-          <path d="M0,0 Q-8,-4 -15,-1 L-15,-11 Q-8,-14 0,-9 Z" fill="#f7eed9" stroke="#cfc0a3" stroke-width="0.7" />
-          <path d="M0,0 Q8,-4 15,-1 L15,-11 Q8,-14 0,-9 Z" fill="#fdf6e6" stroke="#cfc0a3" stroke-width="0.7" />
-          <!-- Subtle text lines on both pages -->
-          <path d="M-12,-8 L-3,-8 M-12,-5.5 L-3,-5.5 M-12,-3 L-5,-3" stroke="#9e8f77" stroke-width="0.7" stroke-linecap="round" opacity="0.72" />
-          <path d="M3,-8 L12,-8 M3,-5.5 L12,-5.5 M3,-3 L10,-3" stroke="#9e8f77" stroke-width="0.7" stroke-linecap="round" opacity="0.72" />
-          <!-- Thin ribbon bookmark -->
-          <path d="M0,-9 L1,3" stroke="#b84a42" stroke-width="1.2" stroke-linecap="round" />
-          <!-- Pen resting beside the open book -->
-          <g transform="translate(20, -2) rotate(-24)">
-            <rect x="-1.2" y="-11" width="2.4" height="12" rx="1" fill="#2c3e55" />
-            <rect x="-1.2" y="-11" width="2.4" height="2.4" rx="0.6" fill="#d4a14f" />
-            <polygon points="-1.2,1 1.2,1 0,3.6" fill="#e6cfa0" />
-          </g>
-        </g>` : ""}
+        ${showBook ? `<g data-prop="study-book" transform="translate(${bookX}, ${y + 1}) scale(${dessert ? 0.8 : 1})" pointer-events="none" aria-hidden="true">${STUDY_BOOK}</g>` : ""}
         ${dessertSVG}
         ${drinkSVG}
       `;
@@ -10754,10 +10737,10 @@
 
       const renderSpotOrderMarkup = (spot, seat, occ) => {
         if (spot.kind === "recliners") return occ ? `<g transform="translate(0, 120)">${renderTableOrder(seat.dx < 0 ? -108 : 94, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true)}</g>` : "";
-        if (spot.kind === "pouf-table" && spot.table === "round") return occ ? `<g transform="translate(0, 76)">${renderTableOrder(-7, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true)}</g>` : "";
+        if (spot.kind === "pouf-table" && spot.table === "round") return occ ? `<g transform="translate(0, 76)">${renderTableOrder(-5, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true)}</g>` : "";
         if (spot.kind === "pouf-table") {
           return occ
-            ? `<g transform="translate(0, 76)">${renderTableOrder(-12, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true)}</g>`
+            ? `<g transform="translate(0, 76)">${renderTableOrder(-5, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true)}</g>`
             : `<rect x="-20" y="-62" width="26" height="8" rx="1.5" fill="#6c8a66" /><rect x="-20" y="-62" width="26" height="2.2" rx="1" fill="#a6c49e" /><rect x="3" y="-60.500" width="3" height="5" fill="#f1e4cb" /><rect x="-16" y="-69" width="22" height="7" rx="1.5" fill="#c79a45" /><rect x="-16" y="-69" width="22" height="2" rx="1" fill="#f3d591" />`;
         }
         if (spot.kind === "armchair") {
@@ -10952,11 +10935,11 @@
                 <path d="M-38,-90.500 H30" stroke="#f3cfa0" stroke-width="1.8" stroke-linecap="round" />
               </g>
               <!-- Little side book-stool for swing drink -->
-              <g transform="translate(86, 0)">
+              <g transform="translate(94, 0)">
                 ${ground(0, 1, 24, 6)}
                 ${leg(-3, -66, 6, 64, "#3b2419", "#8d5d3e")}
                 ${base(0, -2, 20, 5)}
-                ${tabletop(-28, -73, 56, 10)}
+                ${tabletop(-40, -73, 80, 10)}
                 <g id="swing-order-slot">${renderSpotOrderMarkup(spot, seat, occ)}</g>
               </g>
               <g id="swing-btn-slot">${seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot, seat))}</g>
