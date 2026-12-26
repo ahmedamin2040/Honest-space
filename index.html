@@ -2165,6 +2165,8 @@
       { id: "window-gazer", kind: "window-perch", name: "Rain-watcher corner", x: 652, floorY: 690, scale: 0.84, seats: [{ id: "window-gazer-seat", label: "cosy chair between the windows", dx: 0, tagDx: -20 }] },
       { id: "swing", kind: "swing", name: "Hanging cloud swing", x: 425, floorY: 882, scale: 1.02, seats: [{ id: "swing-chair", label: "ceiling swing chair", dx: 0 }] },
       { id: "bookshelf-pouf", kind: "pouf-table", name: "Bookshelf pouf corner", x: 115, floorY: 742, scale: 0.96, seats: [{ id: "bookshelf-pouf-seat", label: "plush floor pouf", dx: 0 }] },
+      { id: "recliners", kind: "recliners", name: "Recliner lounge", x: 172, floorY: 906, scale: 0.92, seats: [{ id: "recliner-left", label: "left recliner", dx: -92, chairType: "recliner", tagY: -214, hitTop: -158, besideX: 392 }, { id: "recliner-right", label: "right recliner", dx: 92, chairType: "recliner", tagY: -214, hitTop: -158, besideX: 346 }] },
+      { id: "football", kind: "pouf-table", name: "Football corner", x: 868, floorY: 714, scale: 0.84, table: "round", seats: [{ id: "football-pouf", label: "football pouf", dx: 0, chairType: "football", tagY: -206, hitTop: -204 }] },
       { id: "rug", kind: "table-sofa", name: "Fireside rug table", x: 715, floorY: 878, scale: 1.04, seats: [{ id: "rug-left", label: "emerald velvet sofa", dx: -76, chairType: "sofa" }, { id: "rug-right", label: "classic wooden chair", dx: 76, chairType: "wood" }] },
       { id: "fridge-spot", kind: "standing", name: "In front of Sweets Fridge", x: 1315, floorY: 744, scale: 0.92, seats: [{ id: "fridge-stand", label: "standing by the fridge", dx: 0 }] },
       { id: "barista-spot", kind: "standing", name: "In front of Barista Counter", x: 1435, floorY: 744, scale: 0.92, seats: [{ id: "barista-stand", label: "standing at the counter", dx: 0 }] },
@@ -8273,6 +8275,7 @@
     };
     const besideChair = (seatId, i) => {
       const { spot, seat } = findSeat(seatId), side = seat.dx < 0 ? -1 : 1;
+      if (seat.besideX) return { x: seat.besideX + i * 92, y: Math.min(972, spot.floorY + 14 + i * 20) }; // by the wall: stand on the open side
       return { x: spot.x + seat.dx * spot.scale + side * (92 + i * 46), y: Math.min(972, Math.max(790, spot.floorY + 14) + i * 26) };
     };
     const freeChairs = () => {
@@ -10506,6 +10509,47 @@
             </g>
           `;
         }
+        if (chairType === "football") { // same soft shape as the pouf, sewn like a ball
+          return `
+            <g>
+              <defs><clipPath id="football-shape"><ellipse cx="${dx}" cy="-30" rx="45" ry="30" /></clipPath></defs>
+              <ellipse cx="${dx}" cy="-30" rx="45" ry="30" fill="#f3ead9" />
+              <g clip-path="url(#football-shape)">
+                <g fill="none" stroke="#8d8174" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M${dx - 15},-46 L${dx - 29},-51 M${dx + 15},-46 L${dx + 29},-51 M${dx - 9},-34 L${dx - 15},-22 M${dx + 9},-34 L${dx + 15},-22 M${dx},-53 V-61" />
+                  <path d="M${dx - 15},-22 L${dx - 31},-26 L${dx - 37},-40 M${dx + 15},-22 L${dx + 31},-26 L${dx + 37},-40 M${dx - 15},-22 L${dx - 11},-10 H${dx + 11} L${dx + 15},-22 M${dx - 31},-26 L${dx - 36},-16 M${dx + 31},-26 L${dx + 36},-16" />
+                </g>
+                <g fill="#2c2630" stroke="#2c2630" stroke-width="2" stroke-linejoin="round">
+                  <path d="M${dx},-53 L${dx + 15},-46 L${dx + 9},-34 H${dx - 9} L${dx - 15},-46 Z" />
+                  <path d="M${dx - 29},-51 L${dx - 37},-40 L${dx - 50},-42 L${dx - 44},-60 Z M${dx + 29},-51 L${dx + 37},-40 L${dx + 50},-42 L${dx + 44},-60 Z" />
+                  <path d="M${dx - 11},-10 H${dx + 11} L${dx + 17},2 H${dx - 17} Z M${dx - 36},-16 L${dx - 24},-6 L${dx - 30},4 H${dx - 50} V-16 Z M${dx + 36},-16 L${dx + 24},-6 L${dx + 30},4 H${dx + 50} V-16 Z" />
+                </g>
+                <path d="M${dx + 45},-34 A45,30 0 0 1 ${dx - 34},-10 Q${dx + 22},-6 ${dx + 32},-52 L${dx + 45},-52 Z" fill="${INK}" opacity="0.2" />
+              </g>
+              ${lit(`M${dx - 34},-47 Q${dx - 20},-59 ${dx + 8},-58.500`, 2.4, 0.8)}
+            </g>
+          `;
+        }
+        if (chairType === "recliner") { // the back and the raised footrest; the arms are drawn over whoever sits
+          return `
+            <g>
+              ${foot(dx - 46, 0, 10)}${foot(dx + 46, 0, 10)}
+              <rect x="${dx - 48}" y="-150" width="96" height="112" rx="24" fill="#8a4a2a" />
+              <path d="M${dx - 48},-44 V-126 A24,24 0 0 1 ${dx - 24},-150 H${dx + 24} A24,24 0 0 1 ${dx + 45},-138 Q${dx - 34},-146 ${dx - 39},-44 Z" fill="#c67a4a" />
+              <rect x="${dx - 38}" y="-143" width="76" height="35" rx="15" fill="#d18a58" />
+              <path d="M${dx + 24},-143 A15,15 0 0 1 ${dx + 38},-128 V-123 A15,15 0 0 1 ${dx + 23},-108 H${dx - 18} Q${dx + 22},-114 ${dx + 24},-143 Z" fill="${INK}" opacity="0.13" />
+              <rect x="${dx - 38}" y="-105" width="76" height="46" rx="12" fill="#bd7142" />
+              <path d="M${dx - 13},-104 V-61 M${dx + 13},-104 V-61" stroke="#8a4a2a" stroke-width="1.8" stroke-linecap="round" />
+              ${lit(`M${dx - 28},-147.500 H${dx + 18}`, 2.6, 0.6)}${lit(`M${dx - 25},-140 H${dx + 16}`, 1.7, 0.45)}${lit(`M${dx - 28},-102.500 H${dx + 20}`, 1.6, 0.35)}
+              <rect x="${dx - 42}" y="-62" width="84" height="20" rx="9" fill="#d18a58" />
+              ${lit(`M${dx - 32},-59.500 H${dx + 24}`, 1.8, 0.5)}
+              <path d="M${dx - 36},-44 H${dx + 36} V-34 H${dx - 36} Z" fill="#3a1d10" />
+              <path d="M${dx - 34},-38 H${dx + 34} L${dx + 39},-10 Q${dx + 39},-3 ${dx + 32},-3 H${dx - 32} Q${dx - 39},-3 ${dx - 39},-10 Z" fill="#b0653a" />
+              <path d="M${dx - 34},-38 H${dx + 34} L${dx + 37},-22 H${dx - 37} Z" fill="#c67a4a" />
+              ${lit(`M${dx - 29},-35.500 H${dx + 24}`, 1.6, 0.4)}
+            </g>
+          `;
+        }
         if (chairType === "lounge") {
           return `
             <g>
@@ -10556,6 +10600,15 @@
         `;
       };
 
+      const reclinerArmsSVG = (dx) => [-1, 1].map((k) => {
+        const x = dx + k * 53 - 13;
+        return `
+          <rect x="${x}" y="-92" width="26" height="91" rx="11" fill="#93502d" />
+          <rect x="${x}" y="-93" width="26" height="28" rx="12" fill="#d18a58" />
+          <path d="M${x + 26},-66 V-12 A11,11 0 0 1 ${x + 15},-1 H${x + 10} Q${x + 19},-30 ${x + 18},-66 Z" fill="${INK}" opacity="0.2" />
+          ${lit(`M${x + 6},-90 H${x + 17}`, 2.2, 0.6)}`;
+      }).join("") + brass(dx + 64, -46, 5, 22) + `<circle cx="${dx + 66.5}" cy="-48" r="4.500" fill="#e2bd72" />`;
+
       const seatBtnSVG = (seat, spot, occ, ringY) => {
         const isSelf = occ && occ.isSelf;
         const holdingOrder = baristaState.holdingDrinkId || baristaState.holdingDessertId;
@@ -10564,10 +10617,11 @@
           : occ
           ? (spot.kind === "standing" ? `${occ.name} is in line: ${spot.name}` : `${occ.name} is sitting at ${spot.name}`)
           : `Sit at ${spot.name} (${seat.label})`;
+        const top = seat.hitTop || -262; // low seats leave what is behind them free to tap
         return `
           <g role="button" tabindex="0" aria-label="${escapeHtml(label)}" data-seat-id="${seat.id}" ${occ && !isSelf ? `data-seat-friend="${escapeHtml(occ.id || "")}"` : ""} class="seat-spot">
-            <rect x="${seat.dx - 52}" y="-262" width="104" height="262" fill="transparent" />
-            <rect class="seat-focus" x="${seat.dx - 50}" y="-258" width="100" height="254" rx="18" fill="none" stroke="#f1e4cb" stroke-width="2.5" />
+            <rect x="${seat.dx - 52}" y="${top}" width="104" height="${-top}" fill="transparent" />
+            <rect class="seat-focus" x="${seat.dx - 50}" y="${top + 4}" width="100" height="${-top - 8}" rx="18" fill="none" stroke="#f1e4cb" stroke-width="2.5" />
             ${!occ ? `
               <g class="seat-ring">
                 <circle cx="${seat.dx}" cy="${ringY + 2.5}" r="${holdingOrder ? 16 : 14}" fill="${INK}" opacity="0.45" />
@@ -10606,6 +10660,7 @@
           if (occ.isSelf || !occ.id) return svgInner;
           return `<g data-clickable-friend="${escapeHtml(occ.id)}" data-clickable-name="${escapeHtml(occ.name || "Friend")}" style="cursor:pointer" role="button" tabindex="0" aria-label="Click ${escapeHtml(occ.name || "Friend")}">${svgInner}</g>`;
         };
+        if (spot.kind === "recliners") return wrapFriendClick(`<g transform="translate(${seat.dx},-56)"><g class="anim-sit">${renderAvatarFigure(occ.avatar, 50)}</g></g>`);
         if (spot.kind === "pouf-table") return wrapFriendClick(`<g transform="translate(0,-48)"><g class="anim-sit">${renderAvatarFigure(occ.avatar, 50)}</g></g>`);
         if (spot.kind === "armchair") return wrapFriendClick(`<g transform="translate(0,-92)"><g class="anim-sit">${renderAvatarFigure(occ.avatar, 84)}</g></g>`);
         if (spot.kind === "swing") return wrapFriendClick(`<g transform="translate(0,-98)"><g class="anim-sit">${renderAvatarFigure(occ.avatar, 68)}</g></g>`);
@@ -10617,6 +10672,8 @@
       };
 
       const renderSpotOrderMarkup = (spot, seat, occ) => {
+        if (spot.kind === "recliners") return occ ? `<g transform="translate(0, 126)">${renderTableOrder(seat.dx < 0 ? -58 : 44, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true)}</g>` : "";
+        if (spot.kind === "pouf-table" && spot.table === "round") return occ ? `<g transform="translate(0, 76)">${renderTableOrder(-7, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true)}</g>` : "";
         if (spot.kind === "pouf-table") {
           return occ
             ? `<g transform="translate(0, 76)">${renderTableOrder(-12, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true)}</g>`
@@ -10635,6 +10692,7 @@
 
       const renderSpotBtnRingY = (spot, seat) => {
         if (spot.kind === "standing") return -34;
+        if (spot.kind === "recliners") return -86;
         if (spot.kind === "pouf-table") return -86;
         if (spot.kind === "armchair") return -150;
         if (spot.kind === "swing") return -150;
@@ -10682,16 +10740,44 @@
             <g transform="translate(${spot.x},${spot.floorY}) scale(${spot.scale})">
               ${ground(0, 1, 46, 11)}${ground(84, 2, 50, 9)}
               <!-- Plush Floor Pouf facing the bookshelf -->
-              ${fancyChairSVG(0, "pouf")}
+              ${fancyChairSVG(0, seat.chairType || "pouf")}
               <g id="slot-occ-${seat.id}">${renderSpotOccMarkup(spot, seat, occ)}</g>
               <!-- Matching Low Floor Table at Pouf Height -->
               <g transform="translate(82, 0)">
-                ${leg(-36, -44, 6, 44, "#42261a", "#8d5d3e")}${leg(30, -44, 6, 44, "#42261a", "#8d5d3e")}
-                <rect x="-38" y="-43" width="76" height="5" fill="${INK}" opacity="0.45" />
+                ${spot.table === "round" ? `
+                  ${base(0, -2, 20, 5)}${leg(-4, -46, 8, 45, "#42261a", "#8d5d3e")}
+                  ${shade("M-30,-44 H30 L18,-37 H-18 Z", 0.35)}` : `
+                  ${leg(-36, -44, 6, 44, "#42261a", "#8d5d3e")}${leg(30, -44, 6, 44, "#42261a", "#8d5d3e")}
+                  <rect x="-38" y="-43" width="76" height="5" fill="${INK}" opacity="0.45" />`}
                 ${tabletop(-46, -54, 92, 12)}
                 <g id="slot-order-${seat.id}">${renderSpotOrderMarkup(spot, seat, occ)}</g>
               </g>
               <g id="slot-btn-${seat.id}">${seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot, seat))}</g>
+            </g>
+          `;
+        }
+        if (spot.kind === "recliners") {
+          const each = (fn) => spot.seats.map((seat) => fn(seat, occupants.get(seat.id))).join("");
+          return `
+            <g transform="translate(${spot.x},${spot.floorY}) scale(${spot.scale})">
+              ${each((seat, occ) => `
+                ${ground(seat.dx, 1, 68, 11)}
+                ${fancyChairSVG(seat.dx, seat.chairType)}
+                <g id="slot-occ-${seat.id}">${renderSpotOccMarkup(spot, seat, occ)}</g>
+                ${reclinerArmsSVG(seat.dx)}`)}
+              <!-- Modern low table for both: pale stone top on slim black frames -->
+              <g transform="translate(0,36)">
+                ${ground(0, 1, 104, 9)}
+                <g fill="none" stroke="#17120f" stroke-width="4" stroke-linejoin="round"><path d="M-88,-34 L-80,-1 H-52 L-60,-34 M88,-34 L80,-1 H52 L60,-34" /></g>
+                <path d="M-85.500,-31 L-78.500,-3 M53.500,-3 L60.500,-31" stroke="#6b615a" stroke-width="1.3" stroke-linecap="round" />
+                <path d="M-96,-33 H96 L84,-28 H-84 Z" fill="${INK}" opacity="0.45" />
+                <rect x="-104" y="-41" width="208" height="9" rx="4.500" fill="#b3a792" />
+                <rect x="-104" y="-42" width="208" height="6.500" rx="3.250" fill="#eee5d4" />
+                <path d="M-70,-39.500 q18,2.500 34,0 M18,-38.500 q24,-2 46,0.500" fill="none" stroke="#c4b8a2" stroke-width="1.2" stroke-linecap="round" />
+                <path d="M-99,-41 H98" stroke="#fffaf0" stroke-width="1.8" stroke-linecap="round" />
+              </g>
+              ${each((seat, occ) => `<g id="slot-order-${seat.id}">${renderSpotOrderMarkup(spot, seat, occ)}</g>`)}
+              ${each((seat, occ) => `<g id="slot-btn-${seat.id}">${seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot, seat))}</g>`)}
             </g>
           `;
         }
