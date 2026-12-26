@@ -31,6 +31,34 @@
   <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.__supabaseLoaded &amp;&amp; window.__supabaseLoaded()"></script>
 
   <style>
+    /* STREAK FIRE: grows with the days, waits (dim) until today's study, goes out when a day is missed */
+    .fire { display: block; overflow: visible; }
+    .fire.is-waiting { opacity: 0.62; }
+    .fire-smoke { fill: none; stroke: #8b93a1; stroke-width: 2.6; stroke-linecap: round; opacity: 0.75; }
+    .streak-btn { position: relative; gap: 3px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+    #mobile-header .mobile-icon-btn.streak-btn { width: auto; min-width: 44px; padding-left: 2px; padding-right: 2px; }
+    #mobile-header .brand-name { white-space: nowrap; }
+    @media (max-width: 399px) { #mobile-header .brand-name { font-size: 14px; } }
+    .streak-side { display: flex; gap: 8px; align-items: stretch; }
+    .streak-side > div { flex: 1; min-width: 0; }
+    .streak-tile { width: 62px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 6px; background: var(--menu-active-bg); }
+    .streak-tile:hover { opacity: 0.92; }
+    .streak-tile b { font-size: 14px; line-height: 1; font-variant-numeric: tabular-nums; }
+    .streak-tile small { font-size: 11px; line-height: 1; }
+    .streak-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 14px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-secondary); }
+    .streak-bar { width: 100%; max-width: 300px; height: 8px; border-radius: 99px; overflow: hidden; background: var(--bg-surface); border: 1px solid var(--border-color); margin-top: 6px; }
+    .streak-bar i { display: block; height: 100%; border-radius: 99px; }
+    .streak-steps { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; list-style: none; margin: 0; padding: 0; }
+    .streak-steps li { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; border-radius: 8px; border: 1px solid transparent; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+    .streak-steps li.is-now { border-color: var(--accent); background: var(--bg-surface); color: var(--text-primary); font-weight: 700; }
+    @media (max-width: 374px) { #mobile-header .brand-name { display: none; } }
+    @media (prefers-reduced-motion: no-preference) {
+      body:not(.no-animations) .fire.is-lit .fire-body { transform-origin: 32px 58px; animation: fireSway 1.5s ease-in-out infinite alternate; }
+      body:not(.no-animations) .fire.is-lit .fire-core { transform-origin: 32px 58px; animation: fireSway 0.9s ease-in-out infinite alternate-reverse; }
+      body:not(.no-animations) .fire-pop { animation: firePop 0.8s cubic-bezier(.3, 1.6, .5, 1); }
+    }
+    @keyframes fireSway { from { transform: scale(1, 0.95) skewX(-2deg); } to { transform: scale(0.97, 1.05) skewX(2.5deg); } }
+    @keyframes firePop { 0% { transform: scale(0.6); } 55% { transform: scale(1.3); } 100% { transform: scale(1); } }
     /* Arabic and English mixed in one line: each text takes its direction from its own first letter,
        so numbers and punctuation stay where they were typed. The layout itself stays left to right. */
     :where(h1, h2, h3, h4, p, li, div, span, strong, b, label, button, a, td, th, option, input, textarea, text, tspan) { unicode-bidi: plaintext; }
@@ -764,9 +792,11 @@
       </div>
 
       <!-- Task 3: Ambient Focus Soundscape Controls (Sidebar) -->
+      <div class="streak-side">
+      <button type="button" data-streak-btn="32" onclick="openQuickStreakPopup()" aria-label="Streak" class="streak-tile text-primary border border-subtle"></button>
       <div class="px-2.5 py-2 rounded-md bg-surface/60 border border-subtle space-y-1.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-medium text-secondary">Ambient Sound</span>
+          <span class="text-[11px] font-medium text-secondary">Sound</span>
           <button
             type="button"
             id="ambient-sound-toggle-btn"
@@ -792,6 +822,7 @@
             <option value="alpha">Alpha Wave Hum (Binaural)</option>
           </select>
         </div>
+      </div>
       </div>
 
       <!-- Task 2: PWA Install App Button (Sidebar — hidden until beforeinstallprompt fires) -->
@@ -826,14 +857,15 @@
   </aside>
 
   <header id="mobile-header" class="md:hidden flex items-center justify-between px-4 bg-secondary border-b border-subtle sticky top-0 z-30">
-    <button type="button" onclick="navigateTo('today')" class="flex items-center gap-2">
+    <button type="button" onclick="navigateTo('today')" aria-label="Honest Space, today" class="flex items-center gap-2">
       <svg class="w-9 h-9 shrink-0" viewBox="655 285 780 745" aria-hidden="true"><circle cx="965" cy="720" r="291" fill="#feb57f"/><path d="M676 590H1254V630a15 15 0 0 1-15 15H691a15 15 0 0 1-15-15Z" fill="#3d1f13"/><path d="M669 594C660 410 790 305 965 305S1262 410 1262 594Z" fill="#e25b2a"/><path d="M669 543H1395a25.5 25.5 0 0 1 0 51H670Q668 568 669 543Z" fill="#bf4316"/><circle cx="858" cy="721" r="33" fill="#1d1010"/><circle cx="1070" cy="721" r="33" fill="#1d1010"/><circle cx="793" cy="823" r="50" fill="#ff9770"/><circle cx="1134" cy="823" r="50" fill="#ff9770"/><path d="M899 849Q965 910 1031 849" fill="none" stroke="#1d1010" stroke-width="27" stroke-linecap="round"/></svg>
-      <span class="font-serif-editorial text-base text-primary">Honest Space</span>
+      <span class="brand-name font-serif-editorial text-base text-primary">Honest Space</span>
     </button>
     <div class="flex items-center">
       <button type="button" onclick="openGlobalSearch()" aria-label="Search" class="btn-ghost mobile-icon-btn">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
       </button>
+      <button type="button" data-streak-btn="28" onclick="openQuickStreakPopup()" aria-label="Streak" class="btn-ghost mobile-icon-btn streak-btn"></button>
       <button type="button" onclick="toggleTheme()" aria-label="Toggle theme" class="btn-ghost mobile-icon-btn">
         <span id="mobile-theme-icon">☀</span>
       </button>
@@ -15928,8 +15960,9 @@
           <div class="order-last lg:order-none col-span-2 grid grid-cols-2 lg:grid-cols-1 gap-2.5 sm:gap-3">
             ${settings.showStreaksAndMilestones ? `
               <div onclick="openQuickStreakPopup()" role="button" tabindex="0" class="p-3 rounded-lg sec-card-emerald pop-card flex flex-col justify-between">
-                <span class="text-[11px] font-semibold uppercase tracking-wider">Study Rhythm</span>
-                <div class="flex items-baseline gap-1.5 mt-1">
+                <span class="text-[11px] font-semibold uppercase tracking-wider">Streak</span>
+                <div class="flex items-center gap-1.5 mt-1">
+                  ${fireSVG(streakStats.currentStreak, { size: 28, waiting: !streakStats.activeToday })}
                   <span class="font-serif-editorial text-2xl tabular-nums">${streakStats.currentStreak}</span>
                   <span class="text-xs">${streakStats.currentStreak === 1 ? 'day' : 'days'}</span>
                 </div>
@@ -16413,7 +16446,7 @@
             </h1>
             <p class="text-sm text-secondary mt-1">
               ${subView === 'month'
-                ? 'Explore any day, review your study rhythm, and jump into past or upcoming plans.'
+                ? 'Explore any day, review your study streak, and jump into past or upcoming plans.'
                 : 'Shape your week calmly—set one intention, balance your days, and place unscheduled tasks.'}
             </p>
           </div>
@@ -17572,7 +17605,7 @@
             <section aria-labelledby="heading-streaks" class="p-5 rounded-lg bg-secondary border border-subtle space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 id="heading-streaks" class="font-serif-editorial text-xl text-primary">Study Consistency</h2>
+                  <h2 id="heading-streaks" class="font-serif-editorial text-xl text-primary">Study Streak</h2>
                   <p class="text-xs text-secondary">An active study day is any day with at least one completed focus session or logged study session.</p>
                 </div>
                 <button type="button" onclick="navigateTo('settings')" class="text-xs text-muted hover:text-primary">Hide streaks in Settings</button>
@@ -17588,7 +17621,7 @@
                     <span class="text-xs font-semibold uppercase tracking-wider">Current Streak</span>
                     <div class="font-serif-editorial text-3xl tabular-nums mt-1">${streakStats.currentStreak} ${streakStats.currentStreak === 1 ? 'day' : 'days'}</div>
                     <p class="text-xs opacity-90 mt-1">
-                      ${streakStats.activeToday ? 'You studied today. Keep going gently.' : 'Log a study session today to extend your rhythm.'}
+                      ${streakStats.activeToday ? 'You studied today. Keep going gently.' : 'Log a study session today to keep your fire burning.'}
                     </p>
                   </div>
                   <div onclick="openQuickStreakPopup()" role="button" tabindex="0" class="p-4 rounded-lg sec-card-violet pop-card">
@@ -20467,8 +20500,70 @@
       `);
     }
 
+    // The streak fire. Each stage starts on its day; between two stages the fire keeps growing a little every day.
+    const FIRE = [
+      { from: 1, name: 'Spark', c: ['#f97316', '#fdba74', '#fff3d6'] },
+      { from: 20, name: 'Flame', c: ['#f4511e', '#fbbf24', '#fff7d1'] },
+      { from: 50, name: 'Blaze', c: ['#e53920', '#fb923c', '#fde68a'] },
+      { from: 100, name: 'Bonfire', c: ['#d01f3c', '#ff7a1a', '#ffe071'] },
+      { from: 200, name: 'Blue fire', c: ['#2563eb', '#38bdf8', '#e0f7ff'] },
+      { from: 500, name: 'Violet fire', c: ['#7c3aed', '#e056e8', '#ffe3fb'] },
+      { from: 1000, name: 'Eternal fire', c: ['#e59a00', '#ffd84a', '#ffffff'] },
+    ];
+    const fireStage = (days) => FIRE.reduce((lv, f, i) => (days >= f.from ? i : lv), -1);
+
+    function fireSVG(days, { size = 32, waiting = false, pop = false } = {}) {
+      const lv = fireStage(days), next = FIRE[lv + 1];
+      const [out, mid, core] = lv < 0 ? ['#6b7280', '#9099a6', '#b6bdc8'] : FIRE[lv].c;
+      const part = lv < 0 ? 0 : next ? (days - FIRE[lv].from) / (next.from - FIRE[lv].from) : 0;
+      const low = size < 40 ? 0.78 : 0.62; // small icons start bigger so they stay readable
+      const scale = lv < 0 ? low : low + (1 - low) * (lv + part) / (FIRE.length - 1);
+      const side = 'M15 25c1 6-3 9-3 15 0 6 3 10 7 14C9 53 3 46 5 38c1-6 8-7 10-13Z';
+      return `<svg class="fire ${lv < 0 ? 'is-out' : waiting ? 'is-waiting' : 'is-lit'}${pop ? ' fire-pop' : ''}" width="${size}" height="${size}" viewBox="${size < 40 ? '5 5 54 54' : '0 0 64 64'}" aria-hidden="true">
+        <g class="fire-grow" transform="translate(32 58) scale(${scale.toFixed(3)}) translate(-32 -58)">
+          <g class="fire-body">
+            ${lv >= 2 ? `<path d="${side}" fill="${mid}"/><path d="${side}" transform="translate(64 0) scale(-1 1)" fill="${mid}"/>` : ''}
+            <path d="M32 4C35 15 50 22 50 40a18 18 0 0 1-36 0c0-8 4-13 8-17 1 5 3 7 5 8C26 21 28 12 32 4Z" fill="${out}"/>
+          </g>
+          <g class="fire-core">
+            <path d="M33 26c2 7 9 10 9 19a10 10 0 0 1-20 0c0-5 3-8 5-10 1 3 2 4 3 4 0-5 1-9 3-13Z" transform="translate(0 2)" fill="${mid}"/>
+            ${lv >= 1 || lv < 0 ? `<path d="M32 41c1 3 5 5 5 10a5 5 0 0 1-10 0c0-5 4-6 5-10Z" transform="translate(0 1)" fill="${core}"/>` : ''}
+          </g>
+          ${lv >= 3 ? `<g fill="${mid}"><circle cx="17" cy="14" r="2.4"/><circle cx="47" cy="12" r="2"/><circle cx="52" cy="22" r="1.6"/></g>` : ''}
+          ${lv >= 6 ? `<g fill="${out}"><path d="M10 2l1.700 4.300L16 8l-4.300 1.700L10 14l-1.700-4.300L4 8l4.300-1.700Z"/><path d="M56 0l1.500 3.500L61 5l-3.500 1.500L56 10l-1.500-3.500L51 5l3.500-1.500Z"/></g>` : ''}
+        </g>
+        ${lv < 0 && size > 60 ? '<path class="fire-smoke" d="M32 20c-5-4 5-7 0-12"/>' : ''}
+      </svg>`;
+    }
+
+    // The fire in the top bar (phone) and next to the sounds (laptop)
+    let _fireDays = null, _fireDrawn = '';
+    function updateStreakFire() {
+      const show = Store.data.settings.showStreaksAndMilestones !== false;
+      const { currentStreak: days, activeToday } = calculateStreakStats();
+      const lv = fireStage(days), grew = _fireDays !== null && days === _fireDays + 1;
+      const key = [show, days, activeToday].join();
+      _fireDays = days;
+      if (key === _fireDrawn) return;
+      _fireDrawn = key;
+      const text = days === 0 ? 'Streak: the fire is out. Study today to light it.'
+        : `Streak: ${days} ${days === 1 ? 'day' : 'days'}, ${FIRE[lv].name}.${activeToday ? '' : ' Study today to keep it burning.'}`;
+      document.querySelectorAll('[data-streak-btn]').forEach((btn) => {
+        btn.style.display = show ? '' : 'none';
+        btn.setAttribute('aria-label', text);
+        btn.title = text;
+        const tile = btn.classList.contains('streak-tile');
+        btn.innerHTML = fireSVG(days, { size: Number(btn.dataset.streakBtn), waiting: !activeToday, pop: grew })
+          + (tile ? `<b>${days}</b><small>Streak</small>` : `<span>${days}</span>`);
+      });
+      if (show && grew && days === FIRE[lv].from && lv > 0) showToast(`${days} days! Your fire grew into: ${FIRE[lv].name}.`, 'success');
+    }
+    // A new day begins while the page stays open
+    setInterval(() => { if (!document.hidden && Store.data) updateStreakFire(); }, 60000);
+
     function openQuickStreakPopup() {
       const st = calculateStreakStats();
+      const days = st.currentStreak, lv = fireStage(days), next = FIRE[lv + 1];
       const todayKey = DateUtils.todayKey();
       const activeSet = getActiveStudyDateSet();
       const last7 = [];
@@ -20476,23 +20571,27 @@
         const k = DateUtils.addDays(todayKey, -i);
         last7.push({ dateKey: k, label: DateUtils.formatWeekdayShort(k), active: activeSet.has(k), mins: getStudyMinutesForDate(k) });
       }
-      openModal('Your 7-Day Study Rhythm', `
+      const from = lv < 0 ? 0 : FIRE[lv].from;
+      const pct = next ? Math.max(3, Math.round(((days - from) / (next.from - from)) * 100)) : 100;
+      const line = days === 0
+        ? (st.longestStreak ? `Your fire went out. It once burned for ${st.longestStreak} ${st.longestStreak === 1 ? 'day' : 'days'}. Study today to light it again.` : 'Study today to light your fire.')
+        : st.activeToday ? 'You studied today. Your fire is burning.' : 'Study today, or your fire goes out at midnight.';
+      openModal('Your Streak', `
         <div class="space-y-4 text-xs">
-          <div class="grid grid-cols-3 gap-2.5">
-            <div class="p-3 rounded-lg sec-card-emerald">
-              <div class="text-[11px] uppercase font-semibold">Current</div>
-              <div class="font-serif-editorial text-2xl mt-0.5 tabular-nums">${st.currentStreak}d</div>
-            </div>
-            <div class="p-3 rounded-lg sec-card-violet">
-              <div class="text-[11px] uppercase font-semibold">Longest</div>
-              <div class="font-serif-editorial text-2xl mt-0.5 tabular-nums">${st.longestStreak}d</div>
-            </div>
-            <div class="p-3 rounded-lg sec-card-coral">
-              <div class="text-[11px] uppercase font-semibold">Total Days</div>
-              <div class="font-serif-editorial text-2xl mt-0.5 tabular-nums">${st.totalActiveDays}</div>
-            </div>
+          <div class="streak-hero">
+            ${fireSVG(days, { size: 104, waiting: !st.activeToday })}
+            <div class="font-serif-editorial text-3xl tabular-nums text-primary">${days} ${days === 1 ? 'day' : 'days'}</div>
+            <div class="text-sm font-semibold text-primary">${lv < 0 ? 'Fire is out' : FIRE[lv].name}</div>
+            <p class="text-secondary">${line}</p>
+            ${lv >= 0 ? `
+              <div class="streak-bar" aria-hidden="true"><i style="width:${pct}%; background:${FIRE[lv].c[0]}"></i></div>
+              <p class="text-secondary tabular-nums">${next ? `${next.from - days} more ${next.from - days === 1 ? 'day' : 'days'} to ${next.name}` : 'The biggest fire there is.'}</p>
+            ` : ''}
           </div>
-          <div class="grid grid-cols-7 gap-1.5 text-center pt-2">
+          <ol class="streak-steps" aria-label="Fire stages by days">
+            ${FIRE.map((f, i) => `<li class="${i === lv ? 'is-now' : ''}" aria-label="${f.name}, from day ${f.from}${days >= f.from ? ', reached' : ''}">${fireSVG(f.from, { size: 32, waiting: true }).replace('is-waiting', days >= f.from ? '' : 'is-waiting')}<span>${f.from}</span></li>`).join('')}
+          </ol>
+          <div class="grid grid-cols-7 gap-1.5 text-center">
             ${last7.map(d => `
               <div class="p-2 rounded-md border ${d.active ? 'sec-card-emerald font-semibold' : 'bg-secondary border-subtle text-muted'}">
                 <div>${d.label}</div>
@@ -20501,7 +20600,8 @@
               </div>
             `).join('')}
           </div>
-          <div class="flex justify-end pt-2">
+          <div class="flex items-center justify-between gap-2 pt-2">
+            <span class="text-secondary tabular-nums">Longest: ${st.longestStreak} &middot; All study days: ${st.totalActiveDays}</span>
             <button type="button" onclick="closeModal(); navigateTo('insights')" class="btn-primary text-xs">Full Insights &rarr;</button>
           </div>
         </div>
@@ -20678,6 +20778,7 @@
       if (progText) progText.textContent = `${DateUtils.formatMinutes(weekMins)} / ${DateUtils.formatMinutes(weekTarget)}`;
       if (progBar) progBar.style.width = `${pct}%`;
 
+      updateStreakFire();
       updateTimerDOMDisplays();
     }
 
