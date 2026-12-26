@@ -9501,18 +9501,19 @@
       return `<g transform="translate(${cx}, ${cy}) scale(${scale})">${make()}</g>`;
     }
 
-    // First Aid for the USMLE Step 1, standing open towards whoever is reading: we see its covers.
-    // Bottom middle of the spine is at 0,0.
-    const STUDY_BOOK = (() => {
-      const cover = (x) => `<rect x="${x}" y="-23" width="17" height="6.500" fill="#c9283a" /><rect x="${x}" y="-16.500" width="17" height="11" fill="#1f5f96" /><rect x="${x}" y="-5.500" width="17" height="5.500" fill="#e3ab50" />`;
-      const word = (t, x, y, size, w) => `<text x="${x}" y="${y}" font-family="Inter, Arial, sans-serif" font-size="${size}" font-weight="700" textLength="${w}" lengthAdjust="spacingAndGlyphs" fill="#fff">${t}</text>`;
-      return `
-        <ellipse cx="0" cy="1" rx="19" ry="2.200" fill="#000" opacity="0.22" />
-        <path d="M-17,-23.200 L0,-24.300 L17,-23.200 V-21 H-17 Z" fill="#fdf6e6" />
-        <g transform="skewY(3)">${cover(-17)}</g>
-        <g transform="skewY(-3)">${cover(0)}${word("FIRST AID", 2.2, -18.3, 3.6, 13)}${word("1", 6.5, -7.6, 9.5, 4.5)}</g>
-        <path d="M0,-23.500 V0" stroke="#8f1c2a" stroke-width="1.200" />`;
-    })();
+    // First Aid for the USMLE Step 1, lying open flat on the table: its red and blue cover shows around the pages.
+    // The middle of the edge nearest to us is at 0,0.
+    const STUDY_BOOK = `
+      <ellipse cx="0" cy="1.200" rx="23" ry="2.400" fill="#000" opacity="0.22" />
+      <path d="M-16.500,-11.500 H0 V1.200 H-21.500 Z" fill="#1f5f96" /><path d="M0,-11.500 H16.500 L21.500,1.200 H0 Z" fill="#c9283a" />
+      <path d="M-19.500,-0.800 Q-10,-3 0,-0.200 Q10,-3 19.500,-0.800 V0.300 Q10,-1.600 0,1 Q-10,-1.600 -19.500,0.300 Z" fill="#d9c9a6" />
+      <path d="M0,-0.200 Q-10,-3 -19.500,-0.800 L-15.300,-10.800 Q-7.500,-12.800 0,-10.300 Z" fill="#fbf4e2" />
+      <path d="M0,-0.200 Q10,-3 19.500,-0.800 L15.300,-10.800 Q7.500,-12.800 0,-10.300 Z" fill="#fffaf0" />
+      <path d="M-14.200,-9.700 Q-7.500,-11.300 -1.500,-9.300" fill="none" stroke="#c9283a" stroke-width="1.500" />
+      <path d="M14.200,-9.700 Q7.500,-11.300 1.500,-9.300" fill="none" stroke="#1f5f96" stroke-width="1.500" />
+      <path d="M-15,-7.200 Q-8,-8.900 -1.700,-6.800 M-15.900,-5 Q-8.500,-6.800 -1.800,-4.500 M-16.800,-2.800 Q-12,-4.300 -7,-3.700 M8.500,-7.700 Q12,-8 15,-7.200 M8.800,-5.500 Q12.500,-5.900 15.900,-5 M2,-2.300 Q9,-4.700 16.800,-2.800" fill="none" stroke="#a8977c" stroke-width="0.700" stroke-linecap="round" />
+      <path d="M1.900,-7.100 Q4.500,-8 7,-7.900 L7.200,-4.900 Q4.500,-5 2,-4 Z" fill="#e3ab50" />
+      <path d="M0,-10.300 V-0.200" stroke="#b9a582" stroke-width="0.900" />`;
 
     function renderTableOrder(dx, drinkId, dessertId, drinkStartedAt = null, dessertStartedAt = null, showBook = false) {
       const drinkFrac = getRemainingFraction(drinkStartedAt);
@@ -9530,7 +9531,7 @@
 
       return `
         <rect x="${dx - 34}" y="-135" width="30" height="6" rx="2" fill="#e9d9bd" />
-        ${(showBook && !drink) ? `<g data-prop="study-book" transform="translate(${dessert ? dx + 26 : dx}, ${y + 1})" pointer-events="none" aria-hidden="true">${STUDY_BOOK}</g>` : ""}
+        ${(showBook && !drink) ? `<g data-prop="study-book" transform="translate(${dessert ? dx + 26 : dx}, ${y + 1}) scale(${dessert ? 0.8 : 1})" pointer-events="none" aria-hidden="true">${STUDY_BOOK}</g>` : ""}
         ${(showBook && drink && !dessert) ? `
         <g data-prop="open-book-pen" transform="translate(${x - 42}, ${y})" pointer-events="none">
           <!-- Open book soft shadow & leather cover edge -->
