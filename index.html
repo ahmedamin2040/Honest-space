@@ -2165,7 +2165,7 @@
       { id: "window-gazer", kind: "window-perch", name: "Rain-watcher corner", x: 652, floorY: 690, scale: 0.84, seats: [{ id: "window-gazer-seat", label: "cosy chair between the windows", dx: 0, tagDx: -20 }] },
       { id: "swing", kind: "swing", name: "Hanging cloud swing", x: 425, floorY: 882, scale: 1.02, seats: [{ id: "swing-chair", label: "ceiling swing chair", dx: 0 }] },
       { id: "bookshelf-pouf", kind: "pouf-table", name: "Bookshelf pouf corner", x: 115, floorY: 742, scale: 0.96, seats: [{ id: "bookshelf-pouf-seat", label: "plush floor pouf", dx: 0 }] },
-      { id: "recliners", kind: "recliners", name: "Recliner lounge", x: 172, floorY: 906, scale: 0.92, seats: [{ id: "recliner-left", label: "left recliner", dx: -92, chairType: "recliner", tagY: -214, hitTop: -158, besideX: 392 }, { id: "recliner-right", label: "right recliner", dx: 92, chairType: "recliner", tagY: -214, hitTop: -158, besideX: 346 }] },
+      { id: "recliners", kind: "recliners", name: "Recliner lounge", x: 172, floorY: 880, scale: 0.92, seats: [{ id: "recliner-left", label: "left recliner", dx: -92, chairType: "recliner", tagY: -202, hitTop: -158, besideX: 392 }, { id: "recliner-right", label: "right recliner", dx: 92, chairType: "recliner", tagY: -202, hitTop: -158, besideX: 346 }] },
       { id: "football", kind: "pouf-table", name: "Football corner", x: 868, floorY: 714, scale: 0.84, table: "round", seats: [{ id: "football-pouf", label: "football pouf", dx: 0, chairType: "football", tagY: -206, hitTop: -204 }] },
       { id: "rug", kind: "table-sofa", name: "Fireside rug table", x: 715, floorY: 878, scale: 1.04, seats: [{ id: "rug-left", label: "emerald velvet sofa", dx: -76, chairType: "sofa" }, { id: "rug-right", label: "classic wooden chair", dx: 76, chairType: "wood" }] },
       { id: "fridge-spot", kind: "standing", name: "In front of Sweets Fridge", x: 1315, floorY: 744, scale: 0.92, seats: [{ id: "fridge-stand", label: "standing by the fridge", dx: 0 }] },
@@ -10672,7 +10672,7 @@
       };
 
       const renderSpotOrderMarkup = (spot, seat, occ) => {
-        if (spot.kind === "recliners") return occ ? `<g transform="translate(0, 126)">${renderTableOrder(seat.dx < 0 ? -58 : 44, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true)}</g>` : "";
+        if (spot.kind === "recliners") return occ ? `<g transform="translate(0, 120)">${renderTableOrder(seat.dx < 0 ? -108 : 94, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true)}</g>` : "";
         if (spot.kind === "pouf-table" && spot.table === "round") return occ ? `<g transform="translate(0, 76)">${renderTableOrder(-7, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true)}</g>` : "";
         if (spot.kind === "pouf-table") {
           return occ
@@ -10766,17 +10766,44 @@
                 <g id="slot-occ-${seat.id}">${renderSpotOccMarkup(spot, seat, occ)}</g>
                 ${reclinerArmsSVG(seat.dx)}`)}
               <!-- Modern low table for both: pale stone top on slim black frames -->
-              <g transform="translate(0,36)">
-                ${ground(0, 1, 104, 9)}
-                <g fill="none" stroke="#17120f" stroke-width="4" stroke-linejoin="round"><path d="M-88,-34 L-80,-1 H-52 L-60,-34 M88,-34 L80,-1 H52 L60,-34" /></g>
-                <path d="M-85.500,-31 L-78.500,-3 M53.500,-3 L60.500,-31" stroke="#6b615a" stroke-width="1.3" stroke-linecap="round" />
-                <path d="M-96,-33 H96 L84,-28 H-84 Z" fill="${INK}" opacity="0.45" />
-                <rect x="-104" y="-41" width="208" height="9" rx="4.500" fill="#b3a792" />
-                <rect x="-104" y="-42" width="208" height="6.500" rx="3.250" fill="#eee5d4" />
-                <path d="M-70,-39.500 q18,2.500 34,0 M18,-38.500 q24,-2 46,0.500" fill="none" stroke="#c4b8a2" stroke-width="1.2" stroke-linecap="round" />
-                <path d="M-99,-41 H98" stroke="#fffaf0" stroke-width="1.8" stroke-linecap="round" />
+              <g transform="translate(0,30)">
+                ${ground(0, 1, 134, 9)}
+                <path d="M-112,-34 L-104,-1 H-76 L-84,-34 M112,-34 L104,-1 H76 L84,-34" fill="none" stroke="#17120f" stroke-width="4" stroke-linejoin="round" />
+                <path d="M-109.500,-31 L-102.500,-3 M77.500,-3 L84.500,-31" stroke="#6b615a" stroke-width="1.3" stroke-linecap="round" />
+                <path d="M-134,-33 H134 L122,-28 H-122 Z" fill="${INK}" opacity="0.45" />
+                <rect x="-144" y="-41" width="288" height="9" rx="4.500" fill="#b3a792" />
+                <rect x="-144" y="-42" width="288" height="6.500" rx="3.250" fill="#eee5d4" />
+                <path d="M-92,-39.500 q18,2.500 34,0 M58,-38.500 q24,-2 46,0.500" fill="none" stroke="#c4b8a2" stroke-width="1.2" stroke-linecap="round" />
+                <path d="M-139,-41 H138" stroke="#fffaf0" stroke-width="1.8" stroke-linecap="round" />
               </g>
               ${each((seat, occ) => `<g id="slot-order-${seat.id}">${renderSpotOrderMarkup(spot, seat, occ)}</g>`)}
+              <!-- The television faces the recliners, so from here we see its back -->
+              <g id="cafe-tv" transform="translate(0,96)" pointer-events="none">
+                <ellipse cx="0" cy="-124" rx="96" ry="58" fill="url(#tvGlow)" />
+                ${ground(0, 1, 70, 9)}
+                <!-- low media unit, from behind -->
+                ${leg(-56, -10, 7, 10, "#2c180d", "#8d5d3e")}${leg(49, -10, 7, 10, "#2c180d", "#8d5d3e")}
+                <rect x="-62" y="-70" width="124" height="61" rx="4" fill="#5c3821" />
+                <rect x="-56" y="-63" width="112" height="48" rx="2" fill="#6f4529" />
+                <path d="M-56,-15 V-63 H56" fill="none" stroke="#2c180d" stroke-width="2" />
+                <path d="M46,-70 H58 A4,4 0 0 1 62,-66 V-13 A4,4 0 0 1 58,-9 H46 Z" fill="${INK}" opacity="0.22" />
+                <ellipse cx="0" cy="-39" rx="8" ry="6" fill="#1f110a" />
+                ${tabletop(-66, -76, 132, 9)}
+                <g transform="translate(0,-12)">
+                <!-- foot, thin panel, the thicker part with the electronics -->
+                <path d="M-24,-63 L-17,-69 H17 L24,-63 Z" fill="#15161b" /><path d="M-22,-64 L-16,-68.500 H12" fill="none" stroke="#6d7382" stroke-width="1.3" stroke-linecap="round" />
+                <rect x="-7" y="-78" width="14" height="11" fill="#1c1e25" />
+                <rect x="-55" y="-142" width="110" height="66" rx="4" fill="#23262e" />
+                <path d="M-55,-80 V-138 A4,4 0 0 1 -51,-142 H51 A4,4 0 0 1 54.500,-139.500 Q-34,-138 -44,-80 Z" fill="#343944" />
+                <rect x="-38" y="-118" width="76" height="38" rx="5" fill="#191b21" />
+                <path d="M-38,-86 V-113 A5,5 0 0 1 -33,-118 H33" fill="none" stroke="#565d6b" stroke-width="1.6" stroke-linecap="round" />
+                <path d="M-29,-111 H-5 M-29,-107 H-5 M-29,-103 H-5 M5,-111 H29 M5,-107 H29 M5,-103 H29" stroke="#4a505d" stroke-width="1.6" stroke-linecap="round" />
+                <rect x="16" y="-95" width="16" height="9" rx="1.5" fill="#0c0d10" /><path d="M19,-92 h3 M25,-92 h4 M19,-89 h3" stroke="#8a91a0" stroke-width="1.6" stroke-linecap="round" />
+                <circle cx="0" cy="-129" r="3" fill="#4a505d" />
+                <path d="M-51,-141 H50" stroke="#a9c4ea" stroke-width="1.8" stroke-linecap="round" opacity="0.85" />
+                <path d="M20,-86 C22,-70 34,-74 30,-64" fill="none" stroke="#0c0d10" stroke-width="2.2" stroke-linecap="round" />
+                </g>
+              </g>
               ${each((seat, occ) => `<g id="slot-btn-${seat.id}">${seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot, seat))}</g>`)}
             </g>
           `;
@@ -11131,6 +11158,7 @@
             <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1f3f" /><stop offset="0.55" stop-color="#4e3a66" /><stop offset="1" stop-color="#e08f67" /></linearGradient>
             <linearGradient id="sunnySky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4e89c8" /><stop offset="0.55" stop-color="#87bde8" /><stop offset="1" stop-color="#fbd290" /></linearGradient>
             <linearGradient id="sunbeamGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a3" stop-opacity="0.34" /><stop offset="1" stop-color="#ffd98a" stop-opacity="0" /></linearGradient>
+            <radialGradient id="tvGlow"><stop offset="0.35" stop-color="#a9cdf5" stop-opacity="0.42" /><stop offset="1" stop-color="#8fb8ea" stop-opacity="0" /></radialGradient>
             <radialGradient id="lampGlow"><stop offset="0" stop-color="#ffd98a" stop-opacity="0.55" /><stop offset="0.5" stop-color="#f2b45c" stop-opacity="0.16" /><stop offset="1" stop-color="#f2b45c" stop-opacity="0" /></radialGradient>
             <radialGradient id="vignette" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(800 550) scale(1200 750)"><stop offset="0.55" stop-color="#000" stop-opacity="0" /><stop offset="1" stop-color="#120a08" stop-opacity="0.7" /></radialGradient>
             <clipPath id="panes">${WINDOW_X.map((x) => `<path d="${windowPath(x)}" />`).join("")}</clipPath>
