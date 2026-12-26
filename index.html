@@ -905,7 +905,7 @@
 
   <!-- Honest Café: runs in its own frame so its styles and scripts never clash with Honest Space -->
   <section id="view-cafe" class="view-section hidden fixed top-0 right-0 z-30" aria-label="Honest Café" style="background:#18110f">
-    <iframe id="cafe-frame" title="Honest Café" class="w-full h-full border-0" allow="autoplay"></iframe>
+    <iframe id="cafe-frame" title="Honest Café" class="w-full h-full border-0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
   </section>
 
   <nav id="mobile-bottom-nav" aria-label="Mobile Navigation" class="md:hidden fixed bottom-0 inset-x-0 bg-secondary/95 border-t border-subtle z-30 flex items-center justify-around pt-1.5 px-1">
@@ -1286,6 +1286,49 @@
     @media (prefers-reduced-motion: reduce) {
       #cafe-vintage-radio-btn.is-active, #cafe-vintage-radio-btn.is-active .radio-led { animation: none; }
       #cafe-radio-panel { transition: none; }
+    }
+    /* THE CAFÉ TV: a wooden set with a real YouTube player as its screen */
+    #cafe-tv { cursor: pointer; }
+    #cafe-tv .tv-focus { opacity: 0; }
+    #cafe-tv:focus { outline: none; }
+    #cafe-tv:focus-visible .tv-focus { opacity: 1; }
+    #cafe-tv .tv-glow { opacity: 0.55; transition: opacity 300ms ease; }
+    #cafe-tv:hover .tv-glow, #cafe-tv.is-on .tv-glow { opacity: 1; }
+    #cafe-tv .tv-led { fill: #b5573c; }
+    #cafe-tv.is-on .tv-led { fill: #8fd06a; }
+    #cafe-tv-backdrop { position: fixed; inset: 0; z-index: 125; display: flex; padding: 12px; overflow-y: auto; background: rgba(10, 6, 4, 0.78); }
+    .ctv { position: relative; margin: auto; width: min(100%, 640px, max(320px, calc((100vh - 270px) * 1.7778))); padding: 12px; border-radius: 16px; background: #5c3821; border: 1px solid #2c180d; box-shadow: 0 2px 0 #130a06, inset 0 2px 0 #a56f47; color: #f5ead6; outline: none; }
+    .ctv-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px 10px 4px; }
+    .ctv-top h2 { font-family: 'Fraunces', Georgia, serif; font-size: 18px; font-weight: 600; line-height: 1.2; }
+    .ctv-close { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 9px; background: #2a1b14; border: 1px solid #7a5135; font-size: 13px; font-weight: 600; color: #f5ead6; }
+    .ctv-close:hover { background: #3a271c; }
+    .ctv-screen { position: relative; aspect-ratio: 16 / 9; min-height: 212px; width: 100%; box-sizing: border-box; overflow: hidden; border-radius: 8px; background: #0b0b0d; border: 6px solid #17120f; }
+    .ctv-screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+    .ctv-ident { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px; text-align: center; color: #fff; background: var(--ch); }
+    .ctv-ident svg { width: 74px; height: 74px; }
+    .ctv-ident strong { font-size: 22px; font-weight: 700; line-height: 1.15; }
+    .ctv-ident p { font-size: 13px; line-height: 1.45; max-width: 40ch; }
+    .ctv-open { min-height: 42px; margin-top: 4px; padding: 0 20px; border-radius: 9px; background: #ecb45f; color: #2e180d; font-size: 14px; font-weight: 700; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45); }
+    .ctv-open:hover { background: #f5c67c; }
+    .ctv-note { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px; text-align: center; font-size: 13px; line-height: 1.5; background: #14100e; color: #f5ead6; }
+    .ctv-note a { color: #f5c67c; text-decoration: underline; }
+    .ctv-now { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; padding: 6px 4px; font-size: 13px; }
+    .ctv-now p { unicode-bidi: isolate; direction: ltr; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ctv-now p b { font-weight: 700; }
+    .ctv-tag { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 6px; background: #2a1b14; font-size: 12px; font-weight: 600; }
+    .ctv-tag i { width: 8px; height: 8px; border-radius: 50%; background: #cbb394; }
+    .ctv-tag.is-live i { background: #ff5a4a; }
+    .ctv-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+    .ctv-ch { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; min-height: 82px; padding: 8px 3px; border-radius: 9px; background: #2a1b14; border: 2px solid transparent; font-size: 12px; font-weight: 600; line-height: 1.2; color: #f5ead6; }
+    .ctv-ch:hover { background: #3a271c; }
+    .ctv-ch[aria-pressed="true"] { border-color: #ecb45f; background: #3a271c; }
+    .ctv-ch svg { width: 38px; height: 38px; flex: none; }
+    @media (max-width: 480px) {
+      .ctv { padding: 9px; }
+      .ctv-ch { font-size: 11px; }
+      .ctv-ident svg { width: 48px; height: 48px; }
+      .ctv-ident strong { font-size: 18px; }
+      .ctv-ident { gap: 5px; }
     }
     /* Mobile / Touch Pinch-Zoom Anti-Flicker & GPU Tile Stability */
     html, body {
@@ -8037,6 +8080,14 @@
         }
       },
       backgrounded: false,
+      // The café TV is on: rain and murmur wait until it is off
+      hush(on) {
+        this.hushed = Boolean(on);
+        if (!this.hushed) this.ensureRainAuto();
+        if (this.ctx) Object.values(this.channels).forEach((ch) => {
+          if (ch.gain) ch.gain.gain.setTargetAtTime(this.muted || this.hushed ? 0 : ch.volume * 0.5, this.ctx.currentTime, 0.12);
+        });
+      },
       setBackgrounded(isBg) {
         this.backgrounded = !!isBg;
         if (!this.ctx) return;
@@ -8052,7 +8103,7 @@
             this.ctx.resume().catch(() => {});
           }
           Object.values(this.channels).forEach((ch) => {
-            if (ch.gain) ch.gain.gain.setTargetAtTime(this.muted ? 0 : ch.volume * 0.5, this.ctx.currentTime, 0.05);
+            if (ch.gain) ch.gain.gain.setTargetAtTime(this.muted || this.hushed ? 0 : ch.volume * 0.5, this.ctx.currentTime, 0.05);
           });
         }
       },
@@ -8072,7 +8123,7 @@
       },
       ensureRainAuto() {
         if (currentRoute !== "/cafe") return;
-        if (this.muted) return;
+        if (this.muted || this.hushed) return;
         const needRain = !this.userDisabledRain && this.channels.rain.volume > 0 && (state.achievements?.weatherState || "rain") !== "sunny" && !this.channels.rain.active;
         const needCafe = !this.userDisabledCafe && this.channels.cafe.volume > 0 && !this.channels.cafe.active;
         if (!needRain && !needCafe) {
@@ -10119,7 +10170,7 @@
     let _pageMenuOpen = false; // a window of the main site is covering the café
     function syncRoomStill() {
       const open = currentRoute === "/cafe" && Boolean(
-        _pageMenuOpen || friendsModalOpen || baristaState.menuOpen ||
+        _pageMenuOpen || CafeTV.open || friendsModalOpen || baristaState.menuOpen ||
         (!Life.isPreviewing() && (chatState.open || cafeRadioState.isOpen)) || // side panels: a replay stays visible next to them
         achievementRuntime.secretMenuOpen || ocmP1Runtime.mouseHouseOpen || post500Runtime.menuOpenFor || post500Runtime.nestCloseupOpen ||
         document.getElementById("chalkboard-stats-backdrop"));
@@ -10778,8 +10829,8 @@
               </g>
               ${each((seat, occ) => `<g id="slot-order-${seat.id}">${renderSpotOrderMarkup(spot, seat, occ)}</g>`)}
               <!-- The television faces the recliners, so from here we see its back -->
-              <g id="cafe-tv" transform="translate(0,96)" pointer-events="none">
-                <ellipse cx="0" cy="-124" rx="96" ry="58" fill="url(#tvGlow)" />
+              <g id="cafe-tv" class="${CafeTV.playing ? "is-on" : ""}" role="button" tabindex="0" aria-label="Open the Café TV" transform="translate(0,96)">
+                <ellipse class="tv-glow" cx="0" cy="-124" rx="96" ry="58" fill="url(#tvGlow)" pointer-events="none" />
                 ${ground(0, 1, 70, 9)}
                 <!-- low media unit, from behind -->
                 ${leg(-56, -10, 7, 10, "#2c180d", "#8d5d3e")}${leg(49, -10, 7, 10, "#2c180d", "#8d5d3e")}
@@ -10787,7 +10838,8 @@
                 <rect x="-56" y="-63" width="112" height="48" rx="2" fill="#6f4529" />
                 <path d="M-56,-15 V-63 H56" fill="none" stroke="#2c180d" stroke-width="2" />
                 <path d="M46,-70 H58 A4,4 0 0 1 62,-66 V-13 A4,4 0 0 1 58,-9 H46 Z" fill="${INK}" opacity="0.22" />
-                <ellipse cx="0" cy="-39" rx="8" ry="6" fill="#1f110a" />
+                <rect x="-36" y="-51" width="72" height="22" rx="4" fill="#1f110a" opacity="0.5" /><rect x="-36" y="-53" width="72" height="22" rx="4" fill="#f1e4cb" />
+                <text x="0" y="-38" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="600" fill="#3a2114">Watch TV</text>
                 ${tabletop(-66, -76, 132, 9)}
                 <g transform="translate(0,-12)">
                 <!-- foot, thin panel, the thicker part with the electronics -->
@@ -10802,7 +10854,10 @@
                 <circle cx="0" cy="-129" r="3" fill="#4a505d" />
                 <path d="M-51,-141 H50" stroke="#a9c4ea" stroke-width="1.8" stroke-linecap="round" opacity="0.85" />
                 <path d="M20,-86 C22,-70 34,-74 30,-64" fill="none" stroke="#0c0d10" stroke-width="2.2" stroke-linecap="round" />
+                  <circle class="tv-led" cx="-46" cy="-81" r="2.200" />
                 </g>
+                <rect x="-62" y="-156" width="124" height="156" fill="transparent" />
+                <rect class="tv-focus" x="-68" y="-160" width="136" height="164" rx="12" fill="none" stroke="#f1e4cb" stroke-width="2.5" />
               </g>
               ${each((seat, occ) => `<g id="slot-btn-${seat.id}">${seatBtnSVG(seat, spot, occ, renderSpotBtnRingY(spot, seat))}</g>`)}
             </g>
@@ -13597,6 +13652,230 @@
         e.preventDefault();
         toggleCafeRadioPanel();
       }
+    });
+
+    // =========================================================================
+    // THE CAFÉ TV — five official YouTube channels in one real player (picture and sound)
+    // =========================================================================
+    // `channel` is the official, verified channel. YouTube's "whatever is live on this channel" address
+    // follows a channel by itself, but only works while it has a single live stream, so channels that run
+    // several at once list theirs in `videos` and those are tried first. A stream that ended is skipped.
+    // If nothing is live, the channel's own latest videos play instead, and the set says so.
+    const CAFE_TV_CHANNELS = [
+      { id: "bbc-earth", name: "BBC Earth", about: "Nature, wildlife and documentaries", color: "#0d4f63", channel: "UCwmZiChSryoWQCZMIQezgTg", videos: [],
+        art: '<circle cx="24" cy="24" r="17" fill="#3f9fc4"/><path d="M12 15q8-6 13-2t-2 9-9 3-5-1q-1-6 3-9ZM28 26q8-3 11 1-1 8-8 11-5-5-3-12Z" fill="#8fcf7a"/><ellipse cx="24" cy="24" rx="22" ry="7" fill="none" stroke="#f1e4cb" stroke-width="2" transform="rotate(-24 24 24)"/>' },
+      { id: "explore", name: "Explore.org", about: "Live wildlife and animal cameras", color: "#3d5a2a", channel: "UC-2KSeUU5SMCX6XLRD-AEvw", videos: ["0P_LBKqVbfs", "OOT6YlOYgaU", "DHUnz4dyb54", "Fz6sl9YJZE0"],
+        art: '<circle cx="13" cy="14" r="6" fill="#8a5834"/><circle cx="35" cy="14" r="6" fill="#8a5834"/><circle cx="24" cy="26" r="17" fill="#a86c42"/><ellipse cx="24" cy="32" rx="8.500" ry="6.500" fill="#ecd2ae"/><ellipse cx="24" cy="29" rx="3.400" ry="2.500" fill="#2c1a10"/><circle cx="17" cy="22" r="2.200" fill="#2c1a10"/><circle cx="31" cy="22" r="2.200" fill="#2c1a10"/><path d="M24 31v3" stroke="#2c1a10" stroke-width="1.600" stroke-linecap="round"/>' },
+      { id: "wb-kids", name: "WB Kids", about: "Cartoons and animated shows", color: "#8c2f6b", channel: "UC9trsD1jCTXXtN3xIOIU8gg", videos: ["PKyeQMwQUWA", "a4osJ3eOF8k"],
+        art: '<path d="m24 3 6 12.500 14 1.800-10.200 9.600L36.400 41 24 34.200 11.600 41l2.600-14.100L4 17.300l14-1.800Z" fill="#ffcf4a" stroke="#ffcf4a" stroke-width="3" stroke-linejoin="round"/><circle cx="19.500" cy="21" r="2.300" fill="#3a1a2c"/><circle cx="28.500" cy="21" r="2.300" fill="#3a1a2c"/><path d="M18.500 27q5.500 5.500 11 0" fill="none" stroke="#3a1a2c" stroke-width="2.200" stroke-linecap="round"/>' },
+      { id: "bein-news", name: "beIN SPORTS NEWS", about: "Sports news in Arabic", color: "#5a2b82", channel: "UCJUCcJUeh0Cz2xyKwkw5Q1w", videos: ["2lJZPT6OljI"],
+        art: '<circle cx="24" cy="24" r="19" fill="#f3ead9"/><path d="m24 15 8 6-3 9.500H19L16 21Z" fill="#2c2630"/><path d="M24 15V5.500M32 21l9.500-3M29 30.500l6 8.500M19 30.500 13 39M16 21l-9.500-3" stroke="#2c2630" stroke-width="2.200" stroke-linecap="round"/>' },
+      { id: "sky-arabia", name: "Sky News Arabia", about: "Arabic news, سكاي نيوز عربية", color: "#8f1f2a", channel: "UCIJXOvggjKtCagMfxvcCzAA", videos: [],
+        art: '<rect x="5" y="9" width="38" height="30" rx="5" fill="#f1e4cb"/><rect x="10" y="14" width="15" height="12" rx="2" fill="#c9404c"/><path d="M29 16h9M29 21h9M29 26h9M10 31h28M10 35h18" stroke="#5b2a2e" stroke-width="2.200" stroke-linecap="round"/>' },
+    ];
+
+    const CafeTV = {
+      open: false,
+      playing: false,    // the set is on (a player exists)
+      picked: CAFE_TV_CHANNELS[0].id,
+      sources: [], at: 0, skips: 0,
+      frame: null, heard: false, videoId: "", timers: [], opener: null,
+
+      channel() { return CAFE_TV_CHANNELS.find((c) => c.id === this.picked) || CAFE_TV_CHANNELS[0]; },
+      art(c) { return `<svg viewBox="0 0 48 48" aria-hidden="true">${c.art}</svg>`; },
+      $(sel) { return document.querySelector(`#cafe-tv-backdrop ${sel}`); },
+
+      show() {
+        if (this.open) return;
+        this.open = true;
+        this.opener = document.activeElement;
+        if (cafeRadioState.isOpen) closeCafeRadioPanel();
+        const el = document.createElement("div");
+        el.id = "cafe-tv-backdrop";
+        el.innerHTML = `
+          <div class="ctv" role="dialog" aria-modal="true" aria-labelledby="ctv-title" tabindex="-1">
+            <div class="ctv-top"><h2 id="ctv-title">Café TV</h2><button type="button" class="ctv-close" data-tv-close>Close ✕</button></div>
+            <div class="ctv-screen"></div>
+            <div class="ctv-now" aria-live="polite"><p></p><span class="ctv-tag" hidden><i></i><span></span></span></div>
+            <div class="ctv-list" role="group" aria-label="Channels">
+              ${CAFE_TV_CHANNELS.map((c) => `<button type="button" class="ctv-ch" data-tv-channel="${c.id}" aria-pressed="false">${this.art(c)}<span>${c.name}</span></button>`).join("")}
+            </div>
+          </div>`;
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (e.target === el || e.target.closest("[data-tv-close]")) return this.close();
+          const ch = e.target.closest("[data-tv-channel]");
+          if (ch) {
+            const same = ch.dataset.tvChannel === this.picked;
+            this.picked = ch.dataset.tvChannel;
+            if (!this.playing) this.guide();
+            else if (!same) this.play();
+          } else if (e.target.closest("[data-tv-open]")) this.play();
+        });
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") { e.stopPropagation(); return this.close(); }
+          if (e.key !== "Tab") return;
+          const all = [...el.querySelectorAll("button, a[href], iframe")];
+          const edge = e.shiftKey ? all[0] : all[all.length - 1];
+          if (document.activeElement === edge || (e.shiftKey && document.activeElement === el.firstElementChild)) {
+            e.preventDefault();
+            (e.shiftKey ? all[all.length - 1] : all[0]).focus();
+          }
+        });
+        document.body.appendChild(el);
+        this.guide();
+        el.firstElementChild.focus();
+        // Leaving the café turns the set off: nothing keeps talking behind another page
+        this.watch = setInterval(() => { if (currentRoute !== "/cafe" || (window.frameElement && !window.frameElement.offsetParent)) this.close(); }, 400);
+      },
+
+      close() {
+        if (!this.open) return;
+        this.stopPlayer();
+        clearInterval(this.watch);
+        document.getElementById("cafe-tv-backdrop")?.remove();
+        this.open = this.playing = false;
+        this.syncSet();
+        audioMixer.hush(this.playing);
+        const opener = this.opener?.isConnected ? this.opener : document.getElementById("cafe-tv");
+        try { opener?.focus?.({ preventScroll: true }); } catch {}
+      },
+
+      syncSet() { document.getElementById("cafe-tv")?.classList.toggle("is-on", this.playing); },
+
+      paint(text, tag, live = false) {
+        const c = this.channel();
+        document.querySelectorAll("[data-tv-channel]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tvChannel === c.id)));
+        this.$(".ctv-now p").innerHTML = `<b>${c.name}</b> · ${escapeHtml(text || c.about)}`;
+        const t = this.$(".ctv-tag");
+        t.hidden = !tag;
+        t.classList.toggle("is-live", live);
+        t.lastElementChild.textContent = tag || "";
+      },
+
+      // Set off: the picked channel's card on the screen
+      guide() {
+        const c = this.channel();
+        this.$(".ctv-screen").innerHTML = `<div class="ctv-ident" style="--ch:${c.color}">${this.art(c)}<strong>${c.name}</strong><p>${c.about}</p><button type="button" class="ctv-open" data-tv-open>Open Channel</button></div>`;
+        this.paint();
+      },
+
+      // There is only ever one player: the old one is taken out of the page before a new one goes in
+      stopPlayer() {
+        this.timers.forEach(clearTimeout);
+        this.timers = [];
+        if (this.frame) { this.frame.remove(); this.frame = null; }
+      },
+
+      play() {
+        const c = this.channel();
+        this.sources = [
+          ...c.videos.map((v) => ({ path: v, q: {}, liveOnly: true })),
+          { path: "live_stream", q: { channel: c.channel }, liveOnly: true },
+          { path: "videoseries", q: { list: "UU" + c.channel.slice(2) }, latest: true },
+        ];
+        this.at = 0;
+        this.refused = false;
+        this.playing = true;
+        this.syncSet();
+        audioMixer.hush(this.playing);
+        this.quietRadio();
+        this.load();
+      },
+
+      load() {
+        this.stopPlayer();
+        const src = this.sources[this.at], c = this.channel();
+        this.heard = false; this.videoId = ""; this.skips = 0;
+        const q = new URLSearchParams({ autoplay: "1", playsinline: "1", rel: "0", enablejsapi: "1", origin: window.origin, ...src.q });
+        const f = document.createElement("iframe");
+        f.title = `${c.name} on YouTube`;
+        f.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
+        f.allowFullscreen = true;
+        f.referrerPolicy = "strict-origin-when-cross-origin"; // YouTube refuses players that hide which site they are on
+        f.src = `https://www.youtube.com/embed/${src.path}?${q}`;
+        this.frame = f;
+        this.$(".ctv-screen").replaceChildren(f);
+        this.paint("Tuning in…");
+        // Ask the player to report back; it answers once it is ready
+        const hello = () => {
+          if (this.frame !== f || this.heard) return;
+          this.tell({ event: "listening", id: c.id, channel: "widget" });
+          this.timers.push(setTimeout(hello, 400));
+        };
+        f.addEventListener("load", hello);
+        this.timers.push(setTimeout(() => {
+          if (this.frame !== f) return;
+          if (!this.heard) this.trouble("YouTube did not answer. Check your connection, or whether YouTube is blocked on this network.");
+          else if (!this.videoId) this.next(); // ready, but this channel has nothing live
+        }, 14000));
+      },
+
+      tell(msg) { try { this.frame.contentWindow.postMessage(JSON.stringify(msg), "https://www.youtube.com"); } catch {} },
+      command(func, args = []) { this.tell({ event: "command", func, args }); },
+
+      next() {
+        if (this.at + 1 < this.sources.length) { this.at++; this.load(); }
+        else this.trouble(this.refused
+          ? `${this.channel().name} does not allow this broadcast in your country.`
+          : "This channel is not showing anything right now.");
+      },
+
+      trouble(text) {
+        const c = this.channel();
+        this.stopPlayer();
+        this.$(".ctv-screen").innerHTML = `<div class="ctv-note"><p>${text}</p><button type="button" class="ctv-open" data-tv-open>Try again</button><a href="https://www.youtube.com/channel/${c.channel}/live" target="_blank" rel="noopener noreferrer">Open ${c.name} on YouTube</a></div>`;
+        this.paint("No signal");
+      },
+
+      hear(ev) {
+        if (!this.frame || ev.source !== this.frame.contentWindow || ev.origin !== "https://www.youtube.com") return;
+        let d = ev.data;
+        try { if (typeof d === "string") d = JSON.parse(d); } catch { return; }
+        if (!d || typeof d !== "object") return;
+        if (!this.heard) {
+          this.heard = true;
+          ["onError", "onStateChange"].forEach((name) => this.command("addEventListener", [name]));
+        }
+        if (d.event === "onError") {
+          const src = this.sources[this.at];
+          // One video of a list may not be allowed outside YouTube: go to the following one
+          if (Number(d.info) === 150 || Number(d.info) === 101) this.refused = true;
+          if (src.latest && this.skips++ < 4) {
+            const f = this.frame, tries = this.skips;
+            this.timers.push(setTimeout(() => { if (this.frame === f && !this.videoId && this.skips === tries) this.next(); }, 4000));
+            return this.command("nextVideo");
+          }
+          return this.next();
+        }
+        const v = d.info && typeof d.info === "object" ? d.info.videoData : null;
+        if (v && /^[\w-]{11}$/.test(v.video_id) && v.video_id !== "live_stream" && v.video_id !== "videoseries") {
+          if (v.isLive === false && this.sources[this.at].liveOnly) return this.next(); // that broadcast is over
+          this.videoId = v.video_id;
+          this.paint(v.title || "", v.isLive ? "Live" : "Latest videos", Boolean(v.isLive));
+        }
+      },
+
+      // The TV has its own sound, so the radio goes quiet while it is on
+      quietRadio() {
+        const spotify = document.getElementById("cafe-radio-spotify-iframe");
+        if (!spotify || !cafeRadioState.isPlaying) return;
+        try { spotify.contentWindow.postMessage({ command: "pause" }, "https://open.spotify.com"); } catch {}
+        setTimeout(() => {
+          if (!cafeRadioState.isPlaying || !this.playing) return;
+          spotify.removeAttribute("src"); // did not listen: the playlist loads again when the radio is opened
+          clearTimeout(cafeRadioState.loadTimer);
+          cafeRadioState.embedInitialized = cafeRadioState.isPlaying = false;
+          syncRadioTriggerVisual();
+        }, 1500);
+      },
+    };
+    window.addEventListener("message", (ev) => CafeTV.hear(ev));
+    document.addEventListener("click", (e) => {
+      if (e.target?.closest?.("#cafe-tv")) CafeTV.show();
+    });
+    document.addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && document.activeElement?.id === "cafe-tv") { e.preventDefault(); CafeTV.show(); }
     });
 
     function syncAllCafeSessionsToParent() {
