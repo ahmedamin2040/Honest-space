@@ -162,6 +162,49 @@ test('café: the study book stays beside a drink and a sweet', async (t) => {
   }
 });
 
+// A stand-in YouTube player: a tap inside it opens a suggested video, like "More videos" does
+const TUBE = `<body style="margin:0;height:100vh;background:#035"><script>
+  let id = 'live0000001', by = 'BBC Earth', live = true, state = -1;
+  const say = (m) => parent.postMessage(JSON.stringify(m), '*');
+  const info = () => say({ event: 'infoDelivery', info: { playerState: state, videoData: { video_id: id, title: 't', author: by, isLive: live, isPlayable: true } } });
+  const go = (n) => { state = n; say({ event: 'onStateChange', info: n }); };
+  addEventListener('message', (e) => { const m = JSON.parse(e.data); (window.cmds ||= []).push(m.func);
+    if (m.event === 'listening') { info(); setTimeout(() => go(1), 50); } if (m.func === 'pauseVideo') go(2); if (m.func === 'playVideo') go(1); });
+  addEventListener('click', () => { window.tapped = 1; id = 'other000001'; by = 'Someone'; live = false; info(); });
+</script>`;
+
+for (const phone of [false, true]) test(`café TV: YouTube suggestions cannot take over (${phone ? 'touch' : 'mouse'})`, async (t) => {
+  const { page, errors } = await open(t, phone ? { viewport: { width: 390, height: 844 } } : {});
+  let loads = 0;
+  await page.route(/www\.youtube\.com/, (r) => { loads++; return r.fulfill({ contentType: 'text/html', body: TUBE }); });
+  const frame = await cafe(page);
+  const tube = () => page.frames().find((f) => f.url().includes('youtube.com/embed'));
+  const visible = (sel) => frame.locator(sel).isVisible();
+  await frame.evaluate(() => { CafeTV.show(); CafeTV.picked = 'bbc-earth'; CafeTV.play(); });
+  await frame.waitForFunction(() => CafeTV.locked);
+  const screen = await frame.locator('.ctv-screen').boundingBox();
+  const tap = () => page.mouse.click(screen.x + screen.width / 2, screen.y + 30);
+  await tap();
+  assert.equal(await tube().evaluate(() => window.tapped), undefined, 'the tap stays out of YouTube');
+  assert.ok(await visible('.ctv-paused'));
+  assert.equal(await tube().evaluate(() => cmds.at(-1)), 'pauseVideo');
+  await tap();
+  assert.equal(await visible('.ctv-paused'), false);
+  assert.equal(await tube().evaluate(() => cmds.at(-1)), 'playVideo');
+  await frame.click('[data-tv-mute]');
+  assert.equal(await tube().evaluate(() => cmds.at(-1)), 'mute');
+  // Even when taps are let in to skip an ad, a suggestion only brings the channel back
+  await frame.click('[data-tv-touch]'); await tap();
+  await frame.waitForFunction(() => CafeTV.locked && CafeTV.videoId === 'live0000001');
+  assert.equal(loads, 2);
+  assert.match(await frame.locator('.ctv-now').innerText(), /BBC Earth[\s\S]*Live/);
+  assert.equal(await tube().evaluate(() => cmds.includes('mute')), true, 'stays muted');
+  assert.ok(await frame.evaluate(() => document.querySelector('.ctv').scrollWidth <= document.querySelector('.ctv').clientWidth));
+  await frame.click('[data-tv-close]');
+  assert.equal(tube(), undefined);
+  assert.deepEqual(errors, []);
+});
+
 test('deleting an account needs the right password, then leaves nothing behind', async (t) => {
   const { page, errors } = await open(t);
   await signIn(page);

@@ -1321,6 +1321,14 @@
     .ctv-tag { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 6px; background: #2a1b14; font-size: 12px; font-weight: 600; }
     .ctv-tag i { width: 8px; height: 8px; border-radius: 50%; background: #cbb394; }
     .ctv-tag.is-live i { background: #ff5a4a; }
+    .ctv-bar { display: flex; align-items: center; gap: 6px; padding-bottom: 6px; }
+    .ctv-bar[hidden] { display: none; }
+    .ctv-bar button { min-height: 38px; min-width: 84px; padding: 0 12px; border-radius: 9px; background: #2a1b14; border: 1px solid #5a4030; font-size: 13px; font-weight: 600; color: #f5ead8; }
+    .ctv-bar button:hover:not(:disabled) { background: #3a271c; }
+    .ctv-bar button:disabled { color: #cbb394; cursor: default; }
+    .ctv-bar input { flex: 1; min-width: 0; height: 38px; accent-color: #ecb45f; }
+    .ctv-bar [data-tv-touch] { margin-left: auto; }
+    @media (pointer: coarse) { .ctv-bar input { display: none; } }
     .ctv-list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
     .ctv-tools { display: flex; gap: 8px; }
     .ctv [hidden] { display: none; }
@@ -1333,7 +1341,7 @@
     .is-wide .ctv { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 6px; border-radius: 0; border: 0; }
     .is-wide .ctv-screen { flex: 1; min-height: 0; aspect-ratio: auto; border: 0; border-radius: 0; background: #000; }
     .is-wide .ctv-top { padding-bottom: 6px; }
-    .is-wide .ctv-now, .is-wide .ctv-sub, .is-wide .ctv-list { display: none; }
+    .is-wide .ctv-now, .is-wide .ctv-bar, .is-wide .ctv-sub, .is-wide .ctv-list { display: none; }
     .ctv-ch { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; min-height: 82px; padding: 8px 3px; border-radius: 9px; background: #2a1b14; border: 2px solid transparent; font-size: 12px; font-weight: 600; line-height: 1.2; color: #f5ead6; }
     .ctv-ch:hover { background: #3a271c; }
     .ctv-ch[aria-pressed="true"] { border-color: #ecb45f; background: #3a271c; }
@@ -13725,6 +13733,12 @@
             <div class="ctv-top"><h2 id="ctv-title">Café TV</h2><div class="ctv-tools"><button type="button" class="ctv-close" data-tv-full hidden>Full screen</button><button type="button" class="ctv-close" data-tv-close>Close ✕</button></div></div>
             <div class="ctv-screen"></div>
             <div class="ctv-now" aria-live="polite"><p></p><span class="ctv-tag" hidden><i></i><span></span></span></div>
+            <div class="ctv-bar" role="group" aria-label="Playback" hidden>
+              <button type="button" data-tv-pause>Pause</button>
+              <button type="button" data-tv-mute aria-pressed="false">Mute</button>
+              <input type="range" min="0" max="100" value="100" data-tv-volume aria-label="TV volume" />
+              <button type="button" data-tv-touch>Skip an ad</button>
+            </div>
             <div class="ctv-sub" role="group" aria-label="Channels in this group" hidden></div>
             <div class="ctv-list" role="group" aria-label="Channels">
               ${CAFE_TV_CHANNELS.filter((c, i, all) => !c.group || all.findIndex((x) => x.group === c.group) === i).map((c) => {
@@ -13737,6 +13751,10 @@
           e.stopPropagation();
           if (e.target === el || e.target.closest("[data-tv-close]")) return this.close();
           if (e.target.closest("[data-tv-full]")) return this.fullScreen();
+          if (e.target.closest("[data-tv-mute]")) return this.setMuted(!this.muted);
+          if (e.target.closest("[data-tv-touch]")) return this.letTouch();
+          // While the player is locked, a tap on the picture lands here and not in YouTube
+          if (e.target.closest("[data-tv-pause]") || (this.locked && e.target.closest(".ctv-screen"))) return this.setPaused(!this.paused);
           const ch = e.target.closest("[data-tv-channel], [data-tv-group]");
           if (ch) {
             const group = ch.dataset.tvGroup, before = this.picked;
@@ -13752,14 +13770,20 @@
         el.addEventListener("keydown", (e) => {
           if (e.key === "Escape") { e.stopPropagation(); return this.wide ? this.setWide(false) : this.close(); }
           if (e.key !== "Tab") return;
-          const all = [...el.querySelectorAll("button, a[href], iframe")].filter((x) => x.offsetParent);
+          const all = [...el.querySelectorAll("button, input, a[href], iframe")].filter((x) => x.offsetParent && x.tabIndex >= 0);
           const edge = e.shiftKey ? all[0] : all[all.length - 1];
           if (document.activeElement === edge || (e.shiftKey && document.activeElement === el.firstElementChild)) {
             e.preventDefault();
             (e.shiftKey ? all[all.length - 1] : all[0]).focus();
           }
         });
+        el.querySelector("[data-tv-volume]").addEventListener("input", (e) => {
+          this.volume = Number(e.target.value);
+          this.command("setVolume", [this.volume]);
+          if (this.muted) this.setMuted(false);
+        });
         document.body.appendChild(el);
+        this.muted = false; this.volume = 100;
         this.guide();
         el.firstElementChild.focus();
         // Leaving the café turns the set off: nothing keeps talking behind another page
@@ -13782,6 +13806,7 @@
       // The picture alone on the whole screen; Escape (or the phone's back gesture) returns to the café
       async fullScreen() {
         if (this.wide) return this.setWide(false);
+        if (document.fullscreenElement) return document.exitFullscreen();
         const screenEl = this.$(".ctv-screen"), ask = screenEl.requestFullscreen || screenEl.webkitRequestFullscreen;
         try {
           if (!ask) throw new Error("no full screen here");
@@ -13826,11 +13851,81 @@
         this.paint();
       },
 
+      /* YouTube shows "More videos" when its picture is tapped or paused, and opening one breaks the
+         channel. So once a channel plays, taps no longer reach YouTube: the buttons under the picture
+         do the pausing and the sound, and a paused picture is replaced by our own card.
+         Until it plays, taps do reach it: iPhones need that first tap to start. */
+      setLocked(on) {
+        this.locked = on;
+        clearTimeout(this.touching);
+        if (this.frame) { this.frame.style.pointerEvents = on ? "none" : ""; this.frame.tabIndex = on ? -1 : 0; }
+        const b = this.$(".ctv-bar");
+        if (b && on) b.hidden = false;
+        const t = this.$("[data-tv-touch]");
+        if (t) { t.disabled = !on; t.textContent = on ? "Skip an ad" : "Now tap Skip on the ad"; }
+      },
+
+      // YouTube's own Skip button sits inside its picture: let taps in for a moment
+      letTouch() {
+        if (!this.frame || this.paused) return;
+        this.setLocked(false);
+        const f = this.frame;
+        this.touching = setTimeout(() => { if (this.frame === f) this.setLocked(true); }, 8000);
+      },
+
+      setPaused(on) {
+        if (!this.frame || on === this.paused) return;
+        this.paused = on;
+        this.command(on ? "pauseVideo" : "playVideo");
+        this.setLocked(true);
+        this.frame.style.visibility = on ? "hidden" : "";
+        this.$(".ctv-paused")?.remove();
+        if (on) {
+          const c = this.channel(), card = document.createElement("div");
+          card.className = "ctv-ident ctv-paused";
+          card.style.setProperty("--ch", c.color);
+          card.innerHTML = `${this.art(c)}<strong>Paused</strong><button type="button" class="ctv-open" data-tv-pause>Continue</button>${document.fullscreenElement ? `<button type="button" class="ctv-close" data-tv-full>Exit full screen</button>` : ""}`;
+          this.$(".ctv-screen").append(card);
+        }
+        this.$(".ctv-bar [data-tv-pause]").textContent = on ? "Continue" : "Pause";
+        this.$("[data-tv-touch]").disabled = on;
+      },
+
+      setMuted(on) {
+        this.muted = on;
+        this.command(on ? "mute" : "unMute");
+        const b = this.$("[data-tv-mute]");
+        if (b) { b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "Unmute" : "Mute"; }
+      },
+
+      // 1 playing, 2 paused, 0 finished
+      playerState(n) {
+        if (n === this.state) return;
+        this.state = n;
+        const f = this.frame, still = (fn, ms) => this.timers.push(setTimeout(() => { if (this.frame === f && this.state === n) fn(); }, ms));
+        if (n === 1) {
+          if (this.paused) return this.command("pauseVideo");
+          if (!this.started) {
+            this.started = true;
+            this.setLocked(true);
+            if (this.volume !== 100) this.command("setVolume", [this.volume]);
+            if (this.muted) this.command("mute");
+          }
+        } else if (n === 2 && this.started) still(() => this.setPaused(true), 500);
+        // The end of a video is another wall of suggestions
+        else if (n === 0 && this.started) still(() => (this.sources[this.at].liveOnly ? this.next() : this.load()), 1500);
+      },
+
       // There is only ever one player: the old one is taken out of the page before a new one goes in
       stopPlayer() {
         this.timers.forEach(clearTimeout);
         this.timers = [];
+        clearTimeout(this.touching);
         if (this.frame) { this.frame.remove(); this.frame = null; }
+        this.locked = this.paused = this.started = false;
+        this.state = null; this.maker = "";
+        const bar = this.$(".ctv-bar");
+        if (bar) { bar.hidden = true; this.$("[data-tv-pause]").textContent = "Pause"; }
       },
 
       play() {
@@ -13853,7 +13948,7 @@
         this.stopPlayer();
         const src = this.sources[this.at], c = this.channel();
         this.heard = this.live = false; this.videoId = ""; this.skips = 0; this.ending = null;
-        const q = new URLSearchParams({ autoplay: "1", playsinline: "1", rel: "0", enablejsapi: "1", origin: window.origin, ...src.q });
+        const q = new URLSearchParams({ autoplay: "1", playsinline: "1", rel: "0", controls: "0", disablekb: "1", fs: "0", enablejsapi: "1", origin: window.origin, ...src.q });
         const f = document.createElement("iframe");
         f.title = `${c.name} on YouTube`;
         f.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
@@ -13914,10 +14009,17 @@
           }
           return this.next();
         }
+        const state = d.event === "onStateChange" ? d.info : d.info?.playerState;
+        if (typeof state === "number") this.playerState(state);
+        if (!this.frame || ev.source !== this.frame.contentWindow) return; // that state changed the player
         const v = d.info && typeof d.info === "object" ? d.info.videoData : null;
         if (!v || !/^[\w-]{11}$/.test(v.video_id) || v.video_id === "live_stream" || v.video_id === "videoseries") return;
         if (!v.title || v.isPlayable === false) return;
+        // A suggestion slipped through and took over the picture: bring the channel back
+        const src = this.sources[this.at];
+        if (this.started && ((src.liveOnly && this.videoId && v.video_id !== this.videoId) || (this.maker && v.author && v.author !== this.maker))) return this.load();
         this.videoId = v.video_id;
+        if (v.author) this.maker = v.author;
         // YouTube first sends a draft without the channel's name, where isLive is false even for a live stream
         if (!v.author) return this.paint(v.title);
         this.live = Boolean(v.isLive);
