@@ -252,11 +252,12 @@ test('café TV: five sections, each with its channels, and nothing loads before 
     const list = await frame.evaluate(() => CAFE_TV_CHANNELS.map((c) => ({ id: c.id, group: c.group, name: c.name, ok: (/^UC[\w-]{22}$/.test(c.channel) || c.films?.length > 5) && (c.films || []).every((f) => /^[\w-]{11}$/.test(f.id) && f.seconds >= 600 && f.name) && c.videos.every((v) => /^[\w-]{11}$/.test(v)) && Boolean(c.art && c.color && c.about) })));
     assert.deepEqual(list.filter((c) => !c.ok), []);
     assert.equal(new Set(list.map((c) => c.id)).size, list.length);
-    for (const group of ['docs', 'sports', 'news', 'cinema']) {
+    for (const group of ['docs', 'sports', 'news', 'kids', 'cinema']) {
       await frame.click(`[data-tv-group="${group}"]`);
       const mine = list.filter((c) => c.group === group);
       const arabic = mine.some((c) => /[\u0600-\u06ff]/.test(c.name));
       if (group === 'cinema') assert.deepEqual(mine.map((c) => c.id), ['house', 'maspero-drama', 'air-bud', 'elvira']);
+      else if (group === 'kids') assert.deepEqual(mine.map((c) => c.id), ['wb-kids', 'adventure-time', 'gumball', 'clarence', 'bare-bears', 'regular-show']);
       else assert.ok(mine.length >= 9 && arabic, `${group}: enough channels, some in Arabic`);
       for (const c of mine) { await frame.click(`[data-tv-channel="${c.id}"]`); assert.match(await frame.locator('.ctv-ident strong').innerText(), new RegExp(c.name)); }
       const box = await frame.locator('.ctv').boundingBox();
