@@ -175,6 +175,7 @@ test('café TV: Adventure Time full episodes run by the clock, beside the live c
   assert.equal(await frame.locator('.ctv-parts').isVisible(), false);
   await frame.click('[data-tv-group="kids"]'); await frame.click('[data-tv-channel="adventure-time"]');
   assert.deepEqual(await frame.locator('[data-tv-part]').allInnerTexts(), ['Live', 'Seasons 1–5', 'Seasons 6–10']);
+  assert.equal(await frame.locator('[data-tv-group="kids"]').innerText(), 'Cartoon');
   await frame.click('[data-tv-part="35uAzkqTyp4"]');
   assert.equal(urls.length, 0, 'nothing loads before the channel is opened');
   await frame.click('[data-tv-open]');
@@ -197,6 +198,50 @@ test('café TV: Adventure Time full episodes run by the clock, beside the live c
   await frame.click('[data-tv-channel="wb-kids"]');
   assert.equal(await frame.locator('.ctv-parts').isVisible(), false);
   assert.deepEqual(errors, []);
+});
+
+test('café TV: a tap on an episode opens the video at its start', async (t) => {
+  const { page, errors } = await open(t, { viewport: { width: 390, height: 844 } });
+  const urls = [];
+  await page.route(/www\.youtube\.com/, (r) => {
+    const u = new URL(r.request().url()), id = u.pathname.split('/').pop(); urls.push(`${id} ${u.searchParams.get('start')}`);
+    return r.fulfill({ contentType: 'text/html', body: `<script>window.cmds = []; window.say = (info) => parent.postMessage(JSON.stringify({ event: 'infoDelivery', info }), '*');
+      addEventListener('message', (e) => { const m = JSON.parse(e.data); if (m.event === 'listening') say({ playerState: 1, videoData: { video_id: '${id}', title: 't', author: 'a', isLive: false, isPlayable: true } }); else cmds.push([m.func, ...m.args]); });</script>` });
+  });
+  const frame = await cafe(page), now = frame.locator('.ctv-now'), tube = () => page.frames().find((f) => f.url().includes('youtube.com/embed'));
+  await frame.evaluate(() => CafeTV.show());
+  await frame.click('[data-tv-group="kids"]'); await frame.click('[data-tv-channel="adventure-time"]');
+  const before = (await frame.locator('.ctv').boundingBox()).height;
+  await frame.click('[data-tv-eps]');
+  assert.ok((await frame.locator('.ctv').boundingBox()).height <= before + 12, 'the set does not grow');
+  assert.equal(await frame.locator('[data-tv-season]').count(), 10);
+  await frame.click('text=Slumber Party Panic');
+  await now.getByText('S1 E1 · Slumber Party Panic').waitFor();
+  assert.deepEqual(urls, ['35uAzkqTyp4 0']);
+  // Same video: it jumps, without loading the player again
+  await frame.click('[data-tv-season="3"]'); await frame.click('text=Fionna and Cake');
+  await now.getByText('S3 E9 · Fionna and Cake').waitFor();
+  assert.deepEqual(await tube().evaluate(() => cmds.filter((c) => c[0] === 'seekTo')), [['seekTo', 15610, true]]);
+  assert.equal(urls.length, 1);
+  await frame.click('[data-tv-season="10"]'); await frame.click('text=Marcy & Hunson');
+  await now.getByText('S10 E7 · Marcy & Hunson').waitFor();
+  assert.equal(urls[1], 'FGkoMZa0vtw 27798');
+  assert.equal(await frame.locator('.ctv-ep-list [aria-pressed="true"]').innerText().then((x) => x.replace(/\s+/g, ' ')), '7 Marcy & Hunson');
+  // The name follows the picture into the next episode
+  await page.waitForTimeout(2200); await tube().evaluate(() => say({ currentTime: 28050 }));
+  await now.getByText('S10 E8 · The First Investigation').waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await frame.locator('.ctv-list').isVisible(), true);
+  await frame.click('[data-tv-part="FGkoMZa0vtw"]'); await now.getByText('Nonstop').waitFor();
+  const clock = Math.floor(Date.now() / 1000) % 29626;
+  assert.ok(Math.abs(clock - Number(urls[2].split(' ')[1])) < 10, 'back on the clock');
+  assert.deepEqual(errors, []);
+});
+
+test('café TV: every listed episode has a place inside its video', async (t) => {
+  const { page } = await open(t);
+  const frame = await cafe(page);
+  assert.deepEqual(await frame.evaluate(() => CAFE_TV_EPISODES.flat().filter((x) => { const m = CAFE_TV_CHANNELS.find((c) => c.marathons).marathons[x.season < 6 ? 0 : 1]; return !(x.name && x.n && x.at >= 0 && x.at < m.seconds); })), []);
 });
 
 test('deleting an account needs the right password, then leaves nothing behind', async (t) => {

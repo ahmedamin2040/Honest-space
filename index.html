@@ -1321,6 +1321,16 @@
     .ctv-tag { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 6px; background: #2a1b14; font-size: 12px; font-weight: 600; }
     .ctv-tag i { width: 8px; height: 8px; border-radius: 50%; background: #cbb394; }
     .ctv-tag.is-live i { background: #ff5a4a; }
+    .ctv.is-eps .ctv-sub, .ctv.is-eps .ctv-list { display: none; }
+    .ctv-seasons { display: flex; gap: 6px; padding-bottom: 6px; overflow-x: auto; scrollbar-width: none; }
+    .ctv-seasons button { flex: 1 0 44px; min-height: 38px; border-radius: 9px; background: #2a1b14; border: 2px solid transparent; font-size: 13px; font-weight: 600; color: #f5ead8; }
+    .ctv-seasons [data-tv-back] { flex: 0 0 72px; position: sticky; left: 0; z-index: 1; border-color: #5a4030; }
+    .ctv-ep-list { height: 134px; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); grid-auto-rows: 40px; gap: 4px 6px; }
+    .ctv-ep-list button { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 10px; border-radius: 8px; background: #2a1b14; border: 2px solid transparent; font-size: 13px; text-align: left; color: #f5ead8; }
+    .ctv-ep-list b { flex: none; min-width: 20px; color: #ecb45f; }
+    .ctv-ep-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ctv-seasons button:hover, .ctv-ep-list button:hover { background: #3a271c; }
+    .ctv-seasons [aria-pressed="true"], .ctv-ep-list [aria-pressed="true"] { border-color: #ecb45f; background: #3a271c; }
     .ctv-list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
     .ctv-tools { display: flex; gap: 8px; }
     .ctv [hidden] { display: none; }
@@ -1333,7 +1343,7 @@
     .is-wide .ctv { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 6px; border-radius: 0; border: 0; }
     .is-wide .ctv-screen { flex: 1; min-height: 0; aspect-ratio: auto; border: 0; border-radius: 0; background: #000; }
     .is-wide .ctv-top { padding-bottom: 6px; }
-    .is-wide .ctv-now, .is-wide .ctv-sub, .is-wide .ctv-list { display: none; }
+    .is-wide .ctv-now, .is-wide .ctv-eps, .is-wide .ctv-sub, .is-wide .ctv-list { display: none; }
     .ctv-ch { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; min-height: 82px; padding: 8px 3px; border-radius: 9px; background: #2a1b14; border: 2px solid transparent; font-size: 12px; font-weight: 600; line-height: 1.2; color: #f5ead6; }
     .ctv-ch:hover { background: #3a271c; }
     .ctv-ch[aria-pressed="true"] { border-color: #ecb45f; background: #3a271c; }
@@ -13691,7 +13701,7 @@
         art: '<path d="m24 3 6 12.500 14 1.800-10.200 9.600L36.400 41 24 34.200 11.600 41l2.600-14.100L4 17.300l14-1.800Z" fill="#ffcf4a" stroke="#ffcf4a" stroke-width="3" stroke-linejoin="round"/><circle cx="19.500" cy="21" r="2.300" fill="#3a1a2c"/><circle cx="28.500" cy="21" r="2.300" fill="#3a1a2c"/><path d="M18.500 27q5.500 5.500 11 0" fill="none" stroke="#3a1a2c" stroke-width="2.200" stroke-linecap="round"/>' },
       { id: "adventure-time", group: "kids", name: "Adventure Time", about: "Adventure Time episodes, all day long", color: "#1f5f8c", channel: "UCFuU-5B1eKAWaTeLUu3JuyA", videos: ["uZkaJ3e9nfY", "X8rdQbshiRs", "DCOwDr3NaeA"],
         // Long videos of full episodes, shown like a broadcast (seconds = length of the video)
-        marathons: [{ name: "Seasons 1–5", video: "35uAzkqTyp4", seconds: 28376 }, { name: "Seasons 6–10", video: "FGkoMZa0vtw", seconds: 29626 }],
+        marathons: [{ name: "Seasons 1–5", video: "35uAzkqTyp4", seconds: 28376, seasons: [1, 5] }, { name: "Seasons 6–10", video: "FGkoMZa0vtw", seconds: 29626, seasons: [6, 10] }],
         art: '<path d="M3 38q10-14 21-6 10-8 21 6v6H3Z" fill="#7cc66a"/><path d="M36 5 19 25l4 4L41 11l1-7Z" fill="#f1e4cb"/><path d="m15 23 10 10M18 30l-6 7" stroke="#8a5834" stroke-width="4" stroke-linecap="round"/><circle cx="11" cy="11" r="5" fill="#ffcf4a"/>' },
       { id: "talksport", name: "talkSPORT", about: "Football talk, news and analysis in English", color: "#4a3d0a", channel: "UCWw6scNyopJ0yjMu1SyOEyw", videos: ["uLWEssCrXYc"],
         art: '<circle cx="24" cy="24" r="19" fill="#f3ead9"/><path d="m24 15 8 6-3 9.500H19L16 21Z" fill="#2c2630"/><path d="M24 15V5.500M32 21l9.500-3M29 30.500l6 8.500M19 30.500 13 39M16 21l-9.500-3" stroke="#2c2630" stroke-width="2.200" stroke-linecap="round"/>' },
@@ -13700,7 +13710,21 @@
     ];
 
     // One button on the set, several channels inside it
-    const CAFE_TV_GROUPS = { kids: { name: "Kids", art: CAFE_TV_CHANNELS.find((c) => c.id === "wb-kids").art } };
+    const CAFE_TV_GROUPS = { kids: { name: "Cartoon", art: CAFE_TV_CHANNELS.find((c) => c.id === "wb-kids").art } };
+
+    // Adventure Time: where each episode starts inside the two long videos. One line per season: number~second~name
+    const CAFE_TV_EPISODES = [
+      "1~0~Slumber Party Panic|2~262~Trouble in Lumpy Space|3~526~Prisoners of Love|4~813~Tree Trunks|5~1080~The Enchiridion!|6~1348~The Jiggler|7~1622~Ricardio the Heart Guy|8~1898~Business Time|9~2167~My Two Favorite People|10~2440~Memories of Boom Boom Mountain|11~2711~Wizard|12~2982~Evicted!|13~3245~City of Thieves|14~3516~The Witch's Garden|15~3795~What Is Life?|16~4066~Ocean of Fear|17~4335~When Wedding Bells Thaw|18~4614~Dungeon|19~4882~The Duke|20~5150~Freak City|22~5427~Henchman|23~5697~Rainy Day Daydream|24~5970~What Have You Done?|25~6238~His Hero|26~6528~Gut Grinder",
+      "1~6790~It Came from the Nightosphere|2~7060~The Eyes|3~7334~Loyalty to the King|4~7609~Blood Under the Skin|5~7890~Storytelling|6~8159~Slow Love|7~8445~Power Animal|8~8725~Crystals Have Power|9~8956~The Other Tarts|10~9245~To Cut a Woman's Hair|11~9519~The Chamber of Frozen Blades|12~9788~Her Parents|13~10064~The Pods|14~10335~The Silent King|15~10606~The Real You|16~10880~Guardians of Sunshine|17~11153~Death in Bloom|18~11376~Susan Strong|19~11630~Mystery Train|20~11900~Go with Me|21~12178~Belly of the Beast|22~12461~The Limit|23~12723~Video Makers|24~12895~Heat Signature|25~13165~Mortal Folly",
+      "1~13436~Conquest of Cuteness|2~13730~Morituri Te Salutamus|3~13975~Memory of a Memory|4~14251~Hitman|5~14514~Too Young|6~14816~The Monster|7~15065~Still|8~15337~Wizard Battle|9~15610~Fionna and Cake|10~15881~What Was Missing|11~16160~Apple Thief|12~16433~The Creeps|13~16700~From Bad to Worse|14~16983~Beautopia|15~17250~No One Can Hear You|16~17512~Jake vs. Me-Mow|17~17795~Thank You|18~18060~The New Frontier|19~18336~Holly Jolly Secrets Part I|20~18610~Holly Jolly Secrets Part II|21~18862~Marceline's Closet|22~19156~Paper Pete|23~19423~Another Way|24~19698~Ghost Princess|25~19947~Dad's Dungeon|26~20242~Incendium",
+      "1~20520~Hot to the Touch|2~20794~Five Short Graybles|3~21062~Web Weirdos|4~21332~Dream of Love|5~21610~Return to the Nightosphere|6~21902~Daddy's Little Monster|7~22154~In Your Footsteps|8~22422~Hug Wolf|9~22685~Princess Monster Wife|10~22973~Goliad|11~23245~Beyond this Earthly Realm|12~23515~Gotcha!|13~23790~Princess Cookie|15~24071~Sons of Mars|16~24338~Burning Low|17~24625~BMO Noire|18~24890~King Worm|19~25155~Lady & Peebles|20~25421~You Made Me|21~25694~Who Would Win|22~25968~Ignition Point|23~26229~The Hard Easy|24~26504~Reign of Gunters|25~26775~I Remember You|26~27035~The Lich",
+      "1~27298~Finn the Human|2~27575~Jake the Human|3~27848~Five More Short Graybles|4~28121~Up a Tree",
+      "1~0~Wake Up|2~273~Escape from the Citadel|3~585~James II|4~860~The Tower|5~1137~Sad Face|7~1420~Food Chain|8~1682~Furniture & Meat|10~1963~Something Big|11~2236~Little Brother|12~2521~Ocarina|13~2764~Thanks for the Crabapples, Giuseppe!|15~3037~Nemesis|16~3301~Joshua & Margaret Investigations|17~3582~Ghost Fly|18~3847~Everything's Jake|19~4090~Is That You?|20~4359~Jake the Brick|24~4630~Evergreen|25~4906~Astral Plane|26~5168~Gold Stars|27~5439~The Visitor|28~5711~The Mountain|29~5928~Dark Purple|30~6155~The Diary|31~6430~Walnuts & Rain|32~6683~Friends Forever|33~6960~Jermaine|34~7208~Chips & Ice Cream|35~7497~Graybles 1000+|36~7752~Hoots|38~7976~You Forgot Your Floaties|39~8255~Be Sweet|40~8516~Orgalorg|41~8668~On the Lam",
+      "1~8908~Bonnie & Neddy|2~9165~Varmints|3~9445~Cherry Cream Soda|4~9725~Mama Said|5~9970~Football|6~10250~Marceline the Vampire Queen|7~10530~Everything Stays|8~10818~Vamps About|9~11064~The Empress Eyes|10~11340~May I Come In?|11~11592~Take Her Back|12~11872~Checkmate|13~12140~The Dark Cloud|16~12403~Summer Showers|17~12678~Angel Face|18~12945~President Porpoise Is Missing!|19~13189~Blank-Eyed Girl|20~13487~Bad Jubies|21~13767~King's Ransom|22~14025~Scamps|23~14297~Crossover|24~14566~The Hall of Egress|25~14835~Flute Spell|26~15110~The Thin Yellow Line",
+      "1~15375~Broke His Crown|2~15656~Don't Look|3~15938~Beyond the Grotto|4~16202~Lady Rainicorn of the Crystal Dimension|5~16470~I Am a Sword|6~16743~Bun Bun|7~17005~Normal Man|8~17275~Elemental|9~17550~Five Short Tables|10~17814~The Music Hole|11~18091~Daddy-Daughter Card Wars|12~18344~Preboot|13~18609~Reboot|14~18878~Two Swords|15~19147~Do No Harm|16~19434~Wheels|17~19695~High Strangeness|18~19977~Horse & Ball|19~20252~Jelly Beans Have Power|20~20517~The Invitation|21~20780~Whipple the Happy Dragon|22~21050~Mysterious Island|23~21315~Imaginary Resources|24~21575~Hide and Seek|26~21840~Helpers|27~22105~The Light Cloud",
+      "1~22373~Orb|2~22644~Skyhooks|3~22920~Bespoken For|4~23212~Winter Light|5~23452~Cloudy|6~23723~Slime Central|7~23997~Happy Warrior|8~24285~Hero Heart|9~24560~Skyhooks II|10~24824~Abstract|11~25090~Ketchup|12~25362~Fionna and Cake and Fionna|13~25652~Whispers|14~25905~Three Buckets",
+      "1~26180~The Wild Hunt|2~26452~Always BMO Closing|3~26722~Son of Rap Bear|4~26980~Bonnibel Bubblegum|5~27238~Seventeen|6~27519~Ring of Fire|7~27798~Marcy & Hunson|8~28044~The First Investigation|9~28302~Blenanas|10~28839~Jake the Starchild|11~28575~Temple of Mars|12~29098~Gumbaldia|13–16~29361~Come Along with Me",
+    ].map((line, i) => line.split("|").map((x) => { const [n, at, name] = x.split("~"); return { season: i + 1, n, at: Number(at), name }; }));
 
     const CafeTV = {
       open: false,
@@ -13708,6 +13732,9 @@
       picked: CAFE_TV_CHANNELS[0].id,
       lastIn: {},        // the channel last picked in each group
       marathon: null,    // the full-episodes video picked instead of the live channel
+      from: null,        // the second to start that video at, once an episode was picked (null: by the clock)
+      episode: null,     // what is on right now in that video
+      season: 1,         // the season open in the episode list
       wide: false,       // filling the window, where the browser has no real full screen
       sources: [], at: 0, skips: 0,
       frame: null, heard: false, videoId: "", timers: [], opener: null,
@@ -13730,6 +13757,7 @@
             <div class="ctv-now" aria-live="polite"><p></p><span class="ctv-tag" hidden><i></i><span></span></span></div>
             <div class="ctv-sub" role="group" aria-label="Channels in this group" hidden></div>
             <div class="ctv-sub ctv-parts" role="group" aria-label="Live or full episodes" hidden></div>
+            <div class="ctv-eps" role="group" aria-label="Episodes" hidden></div>
             <div class="ctv-list" role="group" aria-label="Channels">
               ${CAFE_TV_CHANNELS.filter((c, i, all) => !c.group || all.findIndex((x) => x.group === c.group) === i).map((c) => {
                 const g = CAFE_TV_GROUPS[c.group] || c;
@@ -13741,9 +13769,16 @@
           e.stopPropagation();
           if (e.target === el || e.target.closest("[data-tv-close]")) return this.close();
           if (e.target.closest("[data-tv-full]")) return this.fullScreen();
+          if (e.target.closest("[data-tv-eps]")) return this.showEpisodes(true);
+          if (e.target.closest("[data-tv-back]")) return this.showEpisodes(false);
+          const season = e.target.closest("[data-tv-season]");
+          if (season) return this.listSeason(Number(season.dataset.tvSeason));
+          const ep = e.target.closest("[data-tv-ep]");
+          if (ep) return this.playEpisode(CAFE_TV_EPISODES[this.season - 1][ep.dataset.tvEp]);
           const part = e.target.closest("[data-tv-part]");
           if (part) {
-            const before = this.marathon;
+            const before = this.from === null ? this.marathon : undefined;
+            this.from = null;
             this.marathon = this.channel().marathons.find((m) => m.video === part.dataset.tvPart) || null;
             if (!this.playing) this.guide();
             else if (this.marathon !== before) this.play();
@@ -13757,13 +13792,13 @@
             else if (this.channel().group !== group) this.picked = this.lastIn[group] || CAFE_TV_CHANNELS.find((c) => c.group === group).id;
             if (this.channel().group) this.lastIn[this.channel().group] = this.picked;
             const same = this.picked === before;
-            if (!same) this.marathon = null;
+            if (!same) this.marathon = this.from = null;
             if (!this.playing) this.guide();
             else if (!same) this.play();
           } else if (e.target.closest("[data-tv-open]")) this.play();
         });
         el.addEventListener("keydown", (e) => {
-          if (e.key === "Escape") { e.stopPropagation(); return this.wide ? this.setWide(false) : this.close(); }
+          if (e.key === "Escape") { e.stopPropagation(); return this.wide ? this.setWide(false) : this.$(".ctv.is-eps") ? this.showEpisodes(false) : this.close(); }
           if (e.key !== "Tab") return;
           const all = [...el.querySelectorAll("button, a[href], iframe")].filter((x) => x.offsetParent);
           const edge = e.shiftKey ? all[0] : all[all.length - 1];
@@ -13826,8 +13861,12 @@
           b.setAttribute("aria-pressed", String(b.dataset.tvGroup ? b.dataset.tvGroup === c.group : b.dataset.tvChannel === c.id)));
         const parts = this.$(".ctv-parts");
         parts.hidden = !c.marathons;
-        parts.innerHTML = c.marathons ? [{ name: "Live", video: "" }, ...c.marathons].map((m) =>
-          `<button type="button" data-tv-part="${m.video}" aria-pressed="${m.video === (this.marathon?.video || "")}">${m.name}</button>`).join("") : "";
+        if (parts.dataset.of !== c.id) {
+          parts.dataset.of = c.id;
+          parts.innerHTML = c.marathons ? [{ name: "Live", video: "" }, ...c.marathons].map((m) => `<button type="button" data-tv-part="${m.video}">${m.name}</button>`).join("") + `<button type="button" data-tv-eps>Episodes</button>` : "";
+        }
+        parts.querySelectorAll("[data-tv-part]").forEach((b) => b.setAttribute("aria-pressed", String(this.from === null && b.dataset.tvPart === (this.marathon?.video || ""))));
+        parts.querySelector("[data-tv-eps]")?.setAttribute("aria-pressed", String(this.from !== null));
         this.$("[data-tv-full]").hidden = !this.playing;
         this.$(".ctv-now p").innerHTML = `<b>${c.name}</b> · ${escapeHtml(text || c.about)}`;
         const t = this.$(".ctv-tag");
@@ -13836,10 +13875,70 @@
         t.lastElementChild.textContent = tag || "";
       },
 
+      // The episode list takes the place of the channel buttons, so the picture keeps its size and keeps playing
+      showEpisodes(on) {
+        this.$(".ctv").classList.toggle("is-eps", on);
+        const box = this.$(".ctv-eps");
+        box.hidden = !on;
+        if (!on) { box.replaceChildren(); return this.$("[data-tv-eps]")?.focus(); }
+        box.innerHTML = `<div class="ctv-seasons"><button type="button" data-tv-back aria-label="Back to channels">← Back</button>${CAFE_TV_EPISODES.map((_, i) => `<button type="button" data-tv-season="${i + 1}" aria-label="Season ${i + 1}">S${i + 1}</button>`).join("")}</div><div class="ctv-ep-list"></div>`;
+        this.listSeason(this.episode?.season || this.season);
+        this.$("[data-tv-back]").focus();
+      },
+
+      // Only one season is in the page at a time
+      listSeason(n) {
+        this.season = n;
+        this.$(".ctv-seasons").querySelectorAll("[data-tv-season]").forEach((b) => {
+          b.setAttribute("aria-pressed", String(Number(b.dataset.tvSeason) === n));
+          if (Number(b.dataset.tvSeason) === n) b.parentNode.scrollLeft = b.offsetLeft - b.parentNode.offsetLeft - b.parentNode.clientWidth / 2 + 20;
+        });
+        const list = this.$(".ctv-ep-list");
+        list.innerHTML = CAFE_TV_EPISODES[n - 1].map((x, i) => `<button type="button" data-tv-ep="${i}"><b>${x.n}</b><span>${escapeHtml(x.name)}</span></button>`).join("");
+        list.scrollTop = 0;
+        this.markEpisode(true);
+      },
+
+      markEpisode(reveal = false) {
+        const list = this.$(".ctv-ep-list");
+        if (!list) return;
+        const on = this.episode && CAFE_TV_EPISODES[this.season - 1].indexOf(this.episode);
+        list.querySelectorAll("button").forEach((b, i) => {
+          b.setAttribute("aria-pressed", String(i === on));
+          if (reveal && i === on) list.scrollTop = b.offsetTop - list.offsetTop - 44;
+        });
+      },
+
+      playEpisode(x) {
+        const c = this.channel(), m = c.marathons.find((v) => x.season >= v.seasons[0] && x.season <= v.seasons[1]);
+        const ready = this.frame && this.marathon === m && this.videoId === m.video;
+        this.marathon = m; this.from = x.at; this.episode = x; this.pickedAt = Date.now();
+        if (!ready) this.play();
+        else { this.command("seekTo", [x.at, true]); this.command("playVideo"); this.paintShow(); }
+        this.markEpisode();
+      },
+
+      // The name on the set follows the picture from one episode into the next
+      follow(seconds) {
+        if (Date.now() - this.pickedAt < 2000) return; // still jumping
+        const m = this.marathon;
+        if (this.from !== null) this.from = Math.floor(seconds);
+        const now = CAFE_TV_EPISODES.slice(m.seasons[0] - 1, m.seasons[1]).flat().reduce((a, x) => (x.at <= seconds && (!a || x.at > a.at) ? x : a), null);
+        if (now === this.episode) return;
+        this.episode = now;
+        this.paintShow();
+        this.markEpisode();
+      },
+
+      paintShow() {
+        const x = this.episode;
+        this.paint(x ? `S${x.season} E${x.n} · ${x.name}` : this.marathon.name, this.from === null ? "Nonstop" : "Episode");
+      },
+
       // Set off: the picked channel's card on the screen
       guide() {
         const c = this.channel();
-        this.$(".ctv-screen").innerHTML = `<div class="ctv-ident" style="--ch:${c.color}">${this.art(c)}<strong>${c.name}</strong><p>${this.marathon ? `${this.marathon.name}, every episode, nonstop` : c.about}</p><button type="button" class="ctv-open" data-tv-open>Open Channel</button></div>`;
+        this.$(".ctv-screen").innerHTML = `<div class="ctv-ident" style="--ch:${c.color}">${this.art(c)}<strong>${c.name}</strong><p>${this.marathon ? `${this.marathon.name}, nonstop` : c.about}</p><button type="button" class="ctv-open" data-tv-open>Open Channel</button></div>`;
         this.paint();
       },
 
@@ -13859,6 +13958,7 @@
         ];
         this.at = 0;
         this.refused = false;
+        if (this.from === null) this.episode = null;
         this.playing = true;
         this.syncSet();
         audioMixer.hush(this.playing);
@@ -13869,9 +13969,10 @@
       load() {
         this.stopPlayer();
         const src = this.sources[this.at], c = this.channel(), m = src.marathon;
-        // Like a real channel: it runs by the clock, so everyone who opens it now sees the same scene
-        if (m) src.q = { start: String(Math.floor(Date.now() / 1000) % m.seconds), loop: "1", playlist: m.video };
-        this.heard = this.live = false; this.videoId = ""; this.skips = 0; this.ending = null;
+        // Like a real channel: it runs by the clock, so everyone who opens it now sees the same scene.
+        // A picked episode starts at its own beginning instead.
+        if (m) src.q = { start: String(this.from ?? Math.floor(Date.now() / 1000) % m.seconds), loop: "1", playlist: m.video };
+        this.heard = this.live = this.rolling = false; this.pickedAt = Date.now(); this.videoId = ""; this.skips = 0; this.ending = null;
         const q = new URLSearchParams({ autoplay: "1", playsinline: "1", rel: "0", enablejsapi: "1", origin: window.origin, ...src.q });
         const f = document.createElement("iframe");
         f.title = `${c.name} on YouTube`;
@@ -13933,6 +14034,9 @@
           }
           return this.next();
         }
+        const state = d.event === "onStateChange" ? d.info : d.info?.playerState;
+        if (typeof state === "number") this.rolling = state === 1;
+        if (this.marathon && this.rolling && this.videoId === this.marathon.video && typeof d.info?.currentTime === "number") this.follow(d.info.currentTime);
         const v = d.info && typeof d.info === "object" ? d.info.videoData : null;
         if (!v || !/^[\w-]{11}$/.test(v.video_id) || v.video_id === "live_stream" || v.video_id === "videoseries") return;
         if (!v.title || v.isPlayable === false) return;
@@ -13948,7 +14052,8 @@
           this.timers.push(this.ending);
           return;
         }
-        this.paint(show ? `${show.name}, every episode` : v.title, this.live ? "Live" : show ? "Nonstop" : "Latest videos", this.live);
+        if (show) return this.paintShow();
+        this.paint(v.title, this.live ? "Live" : "Latest videos", this.live);
       },
 
       // The TV has its own sound, so the radio goes quiet while it is on
