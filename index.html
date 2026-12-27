@@ -14216,7 +14216,7 @@
         this.guide();
         el.firstElementChild.focus();
         // Leaving the café turns the set off, unless it floats: nothing keeps talking behind another page
-        this.watch = setInterval(() => { if (this.mini) return; if (currentRoute !== "/cafe" || (window.frameElement && !window.frameElement.getClientRects().length)) this.close(); }, 400);
+        this.watch = setInterval(() => { this.revive(); if (this.mini) return; if (currentRoute !== "/cafe" || (window.frameElement && !window.frameElement.getClientRects().length)) this.close(); }, 400);
       },
 
       close() {
@@ -14282,7 +14282,7 @@
         const page = window.frameElement ? window.parent : window, inside = away ? { x: 0, y: 0 } : this.frameBox();
         const menu = away ? page.document.getElementById("mobile-bottom-nav")?.offsetHeight || 0 : 0;
         const room = away ? { w: page.innerWidth, h: page.innerHeight - menu } : { w: window.innerWidth, h: window.innerHeight };
-        const s = this.spot ||= { x: inside.x + room.w - Math.min(340, room.w * 0.72) - 12, y: inside.y + 72, w: Math.min(340, room.w * 0.72) };
+        const s = this.spot ||= { x: inside.x + room.w - Math.min(360, room.w * 0.72) - 12, y: inside.y + 72, w: Math.min(360, room.w * 0.72) };
         const bar = 40, w = Math.round(Math.max(220, Math.min(s.w, room.w - 16, (room.h - bar - 16) * 16 / 9))), h = Math.round(w * 9 / 16) + bar;
         s.w = w;
         const x = Math.max(8, Math.min(s.x - inside.x, room.w - w - 8)), y = Math.max(8, Math.min(s.y - inside.y, room.h - h - 8));
@@ -14478,6 +14478,8 @@
         // A picked episode starts at its own beginning instead.
         if (m) src.q = { start: String(this.from ?? Math.floor(Date.now() / 1000) % m.seconds), loop: "1", playlist: m.video };
         if (src.film) { src.q = { start: String(src.at) }; this.episode = src.film; this.markEpisode(); }
+        if (src.resume) src.q.start = String(src.resume);
+        this.state = null; this.time = 0; this.movedAt = this.stateAt = Date.now();
         this.heard = this.live = this.rolling = false; this.pickedAt = Date.now(); this.videoId = ""; this.skips = 0; this.ending = null;
         const q = new URLSearchParams({ autoplay: "1", playsinline: "1", rel: "0", enablejsapi: "1", origin: window.origin, ...src.q });
         const f = document.createElement("iframe");
@@ -14505,6 +14507,32 @@
 
       tell(msg) { try { this.frame.contentWindow.postMessage(JSON.stringify(msg), "https://www.youtube.com"); } catch {} },
       command(func, args = []) { this.tell({ event: "command", func, args }); },
+
+      // YouTube's player sometimes gives up on a broadcast that is still running: it says "ended", keeps loading for ever,
+      // or pauses by itself. Bring the picture back: first in the same player, then in a new one, then the next source.
+      revive() {
+        const src = this.sources?.[this.at], now = Date.now();
+        if (!this.frame || !this.videoId || !src || src.latest) return;
+        // Nothing can be judged while the page is hidden or offline
+        if (document.hidden || navigator.onLine === false) { this.movedAt = this.stateAt = now; return; }
+        const still = now - this.movedAt, lasted = now - this.stateAt;
+        if (this.rolling && still < 5000 && now - (src.fixedAt || 0) > 60000) src.tries = 0; // well again
+        if (this.state === 2) {
+          // A pause you asked for (you tapped the player) is yours; and a second pause right after is meant too
+          if (lasted < 1500 || document.activeElement === this.frame || now - (src.wokenAt || 0) < 30000 || !this.time) return;
+          src.wokenAt = now;
+          return this.command("playVideo");
+        }
+        const over = this.state === 0 && this.live && lasted > 1500;
+        const stuck = (this.state === 3 && lasted > 20000 && still > 20000) || (this.state === 1 && this.time && still > 90000); // longer than the adverts
+        if ((!over && !stuck) || now - (src.fixedAt || 0) < 12000) return;
+        src.fixedAt = now;
+        src.tries = (src.tries || 0) + 1;
+        if (!this.live && this.time) src.resume = Math.floor(this.time);
+        if (src.tries > 2) return this.next();
+        if (src.tries > 1) return this.load();
+        this.command("loadVideoById", this.live ? [this.videoId] : [this.videoId, src.resume || 0]);
+      },
 
       next() {
         if (this.at + 1 < this.sources.length) { this.at++; this.load(); }
@@ -14541,7 +14569,12 @@
           return this.next();
         }
         const state = d.event === "onStateChange" ? d.info : d.info?.playerState;
-        if (typeof state === "number") this.rolling = state === 1;
+        if (typeof state === "number") {
+          this.rolling = state === 1;
+          if (state !== this.state) { this.state = state; this.stateAt = Date.now(); }
+        }
+        const time = d.info?.currentTime;
+        if (typeof time === "number" && time !== this.time) { this.time = time; this.movedAt = Date.now(); }
         if (state === 0 && this.sources[this.at].film && this.videoId === this.sources[this.at].film.id) { // the end: the next film follows
           if (this.at + 1 >= this.sources.length) return this.play();
           this.at++;

@@ -256,6 +256,37 @@ test('café: Bald is a hair style, it is saved and wears hats', async (t) => {
   assert.deepEqual(errors, []);
 });
 
+test('café TV: a floating broadcast that YouTube gives up on comes back by itself', async (t) => {
+  const { page, errors } = await open(t, { viewport: { width: 1200, height: 736 } });
+  await page.clock.install();
+  let loads = 0;
+  await page.route(/www\.youtube\.com/, (r) => { loads++; const id = new URL(r.request().url()).pathname.split('/').pop(); return r.fulfill({ contentType: 'text/html', body: `<body><input><script>window.cmds = []; window.say = (info) => parent.postMessage(JSON.stringify({ event: 'infoDelivery', info }), '*');
+    addEventListener('message', (e) => { const m = JSON.parse(e.data); if (m.event === 'listening') say({ playerState: 1, currentTime: 5, videoData: { video_id: '${id}', title: 't', author: 'a', isLive: true, isPlayable: true } }); else if (m.func !== 'addEventListener') cmds.push([m.func, ...m.args]); });</script>` }); });
+  const frame = await cafe(page), tube = () => page.frames().find((f) => f.url().includes('youtube.com/embed'));
+  const say = async (info) => { await tube().evaluate((i) => say(i), info); await page.waitForTimeout(30); }, cmds = () => tube().evaluate(() => window.cmds.splice(0));
+  const wait = async (s) => { await page.clock.runFor(s * 1000); await page.waitForTimeout(80); };
+  await frame.evaluate(() => CafeTV.show());
+  await frame.click('[data-tv-group="kids"]'); await frame.click('[data-tv-channel="clarence"]'); await frame.click('[data-tv-open]');
+  await page.waitForTimeout(300); await wait(1); await frame.click('[data-tv-float]');
+  assert.equal(await frame.evaluate(() => CafeTV.live), true);
+  // Playing well: it is left alone
+  for (let i = 1; i <= 8; i++) { await say({ playerState: 1, currentTime: 5 + i }); await wait(10); }
+  assert.deepEqual(await cmds(), []); assert.equal(loads, 1);
+  // "Ended": the same player starts it again; if that does not help, a new player; then the channel's other broadcast
+  await say({ playerState: 0 }); await wait(4);
+  assert.deepEqual(await cmds(), [['loadVideoById', 'HaxHLsTuQsw']]); assert.equal(loads, 1);
+  await wait(14); assert.equal(loads, 2); assert.match(tube().url(), /HaxHLsTuQsw/);
+  await wait(2); await say({ playerState: 0 }); await wait(16); assert.equal(loads, 3); assert.match(tube().url(), /rcAuQyhBZaI/);
+  // Loading for ever
+  await wait(2); await say({ playerState: 3 }); await wait(12); assert.deepEqual(await cmds(), []);
+  await wait(14); assert.deepEqual(await cmds(), [['loadVideoById', 'rcAuQyhBZaI']]);
+  // A pause nobody asked for is undone once; a pause after a tap on the player stays
+  await say({ playerState: 1, currentTime: 50 }); await say({ playerState: 2 }); await wait(4); assert.deepEqual(await cmds(), [['playVideo']]);
+  await say({ playerState: 1, currentTime: 60 }); await say({ playerState: 2 }); await wait(6); assert.deepEqual(await cmds(), []);
+  await say({ playerState: 1, currentTime: 70 }); await wait(40); await tube().focus('input'); await say({ playerState: 2 }); await wait(30); assert.deepEqual(await cmds(), []);
+  assert.equal(loads, 3); assert.deepEqual(errors, []);
+});
+
 test('café TV: five sections, each with its channels, and nothing loads before it is opened', async (t) => {
   for (const viewport of [{ width: 1200, height: 736 }, { width: 390, height: 736 }]) {
     const { page, errors } = await open(t, { viewport });
