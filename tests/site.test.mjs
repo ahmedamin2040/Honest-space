@@ -213,9 +213,10 @@ test('café TV: a tap on an episode opens the video at its start', async (t) => 
   const frame = await cafe(page), now = frame.locator('.ctv-now'), tube = () => page.frames().find((f) => f.url().includes('youtube.com/embed'));
   await frame.evaluate(() => CafeTV.show());
   await frame.click('[data-tv-group="kids"]'); await frame.click('[data-tv-channel="adventure-time"]');
-  const before = (await frame.locator('.ctv').boundingBox()).height;
+  const before = await frame.locator('.ctv-screen').boundingBox();
   await frame.click('[data-tv-eps]');
-  assert.ok((await frame.locator('.ctv').boundingBox()).height <= before + 12, 'the set does not grow');
+  assert.equal((await frame.locator('.ctv-screen').boundingBox()).height, before.height, 'the picture keeps its size');
+  assert.ok(await frame.evaluate(() => document.querySelector('.ctv').getBoundingClientRect().bottom <= innerHeight));
   assert.equal(await frame.locator('[data-tv-season]').count(), 10);
   await frame.click('text=Slumber Party Panic');
   await now.getByText('S1 E1 · Slumber Party Panic').waitFor();
@@ -258,7 +259,12 @@ test('café TV: four sections, each with its channels, and nothing loads before 
       for (const c of mine) { await frame.click(`[data-tv-channel="${c.id}"]`); assert.match(await frame.locator('.ctv-ident strong').innerText(), new RegExp(c.name)); }
       const box = await frame.locator('.ctv').boundingBox();
       assert.ok(box.y >= 0 && box.y + box.height <= viewport.height, `${group} fits the window`);
+      const picture = await frame.locator('.ctv-screen').boundingBox();
+      assert.ok(box.height - picture.height < 210, `the buttons take ${Math.round(box.height - picture.height)}px`);
+      const last = await frame.locator(`[data-tv-channel="${mine.at(-1).id}"]`).boundingBox();
+      assert.ok(last.x >= box.x && last.x + last.width <= box.x + box.width, 'the picked channel is in sight');
     }
+    assert.ok(await frame.evaluate(() => { const l = document.querySelector('.ctv-list'); return l.scrollWidth <= l.clientWidth; }), 'the sections fit in their row');
     assert.equal(urls.length, 0);
     await frame.click('[data-tv-open]'); await page.waitForTimeout(300);
     assert.equal(urls.length, 1);

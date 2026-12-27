@@ -1300,7 +1300,7 @@
     #cafe-tv .tv-led { fill: #b5573c; }
     #cafe-tv.is-on .tv-led { fill: #8fd06a; }
     #cafe-tv-backdrop { position: fixed; inset: 0; z-index: 125; display: flex; padding: 12px; overflow-y: auto; background: rgba(10, 6, 4, 0.78); }
-    .ctv { position: relative; margin: auto; width: min(100%, 640px, max(320px, calc((100vh - 270px) * 1.7778))); padding: 12px; border-radius: 16px; background: #5c3821; border: 1px solid #2c180d; box-shadow: 0 2px 0 #130a06, inset 0 2px 0 #a56f47; color: #f5ead6; outline: none; }
+    .ctv { position: relative; margin: auto; width: min(100%, 780px, max(320px, calc((100vh - 270px) * 1.7778))); padding: 12px; border-radius: 16px; background: #5c3821; border: 1px solid #2c180d; box-shadow: 0 2px 0 #130a06, inset 0 2px 0 #a56f47; color: #f5ead6; outline: none; }
     .ctv-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px 10px 4px; }
     .ctv-top h2 { font-family: 'Fraunces', Georgia, serif; font-size: 18px; font-weight: 600; line-height: 1.2; }
     .ctv-close { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 9px; background: #2a1b14; border: 1px solid #7a5135; font-size: 13px; font-weight: 600; color: #f5ead6; }
@@ -1321,26 +1321,34 @@
     .ctv-tag { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 6px; background: #2a1b14; font-size: 12px; font-weight: 600; }
     .ctv-tag i { width: 8px; height: 8px; border-radius: 50%; background: #cbb394; }
     .ctv-tag.is-live i { background: #ff5a4a; }
-    .ctv.is-eps .ctv-sub, .ctv.is-eps .ctv-list { display: none; }
+    .ctv.is-eps .ctv-row, .ctv.is-eps .ctv-sub, .ctv.is-eps .ctv-list { display: none; }
     .ctv-seasons { display: flex; gap: 6px; padding-bottom: 6px; overflow-x: auto; scrollbar-width: none; }
     .ctv-seasons button { flex: 1 0 44px; min-height: 38px; border-radius: 9px; background: #2a1b14; border: 2px solid transparent; font-size: 13px; font-weight: 600; color: #f5ead8; }
     .ctv-seasons [data-tv-back] { flex: 0 0 72px; position: sticky; left: 0; z-index: 1; border-color: #5a4030; }
-    .ctv-ep-list { height: 118px; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); grid-auto-rows: 40px; gap: 4px 6px; }
+    .ctv-ep-list { height: 84px; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); grid-auto-rows: 40px; gap: 4px 6px; }
     .ctv-ep-list button { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 10px; border-radius: 8px; background: #2a1b14; border: 2px solid transparent; font-size: 13px; text-align: left; color: #f5ead8; }
     .ctv-ep-list b { flex: none; min-width: 20px; color: #ecb45f; }
     .ctv-ep-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ctv-seasons button:hover, .ctv-ep-list button:hover { background: #3a271c; }
     .ctv-seasons [aria-pressed="true"], .ctv-ep-list [aria-pressed="true"] { border-color: #ecb45f; background: #3a271c; }
-    .ctv-list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+    .ctv-list { display: flex; gap: 6px; }
+    @media (max-width: 639px) and (min-height: 660px) { .ctv-ep-list { height: 172px; } }
     .ctv-tools { display: flex; gap: 8px; }
     .ctv [hidden] { display: none; }
     .ctv-sub { display: flex; gap: 6px; margin-bottom: 6px; }
-    .ctv-mates { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); max-height: 126px; overflow-y: auto; overscroll-behavior: contain; }
-    .ctv-mates button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    @media (max-width: 639px) { .ctv-mates { max-height: 144px; } .ctv-sub.ctv-mates button { padding: 0 2px; font-size: 11.5px; } }
-    @media (max-width: 639px) and (min-height: 660px) { .ctv-mates { max-height: 170px; } }
-    @media (min-width: 640px) { .ctv-mates { grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); } }
     .ctv-sub button { flex: 1; min-height: 38px; padding: 0 8px; border-radius: 9px; background: #2a1b14; border: 2px solid transparent; font-size: 13px; font-weight: 600; color: #f5ead6; }
+    .ctv-row { display: flex; gap: 6px; margin-bottom: 6px; }
+    .ctv-mates { flex: 1; min-width: 0; margin: 0; align-items: center; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .ctv-mates::-webkit-scrollbar, .ctv-seasons::-webkit-scrollbar { display: none; }
+    .ctv-row:not(.is-short) .ctv-mates { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 24px; }
+    .ctv-sub.ctv-mates button { flex: 0 0 auto; padding: 0 13px; white-space: nowrap; }
+    .ctv-row.is-short .ctv-mates button { flex: 1; }
+    .ctv-kind { flex: none; padding: 0 2px 0 8px; font-size: 12px; font-weight: 600; white-space: nowrap; color: #ecb45f; }
+    .ctv-kind:first-child { padding-left: 2px; }
+    .ctv-slide { flex: none; width: 34px; min-height: 38px; border-radius: 9px; background: #2a1b14; font-size: 20px; line-height: 1; color: #f5ead6; }
+    .ctv-slide:hover { background: #3a271c; }
+    .ctv-row.is-short .ctv-slide { display: none; }
+    @media (hover: none) { .ctv-slide { display: none; } }
     .ctv-sub button:hover { background: #3a271c; }
     .ctv-sub button[aria-pressed="true"] { border-color: #ecb45f; background: #3a271c; }
     .ctv-screen:fullscreen { border: 0; border-radius: 0; background: #000; }
@@ -1348,14 +1356,16 @@
     .is-wide .ctv { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 6px; border-radius: 0; border: 0; }
     .is-wide .ctv-screen { flex: 1; min-height: 0; aspect-ratio: auto; border: 0; border-radius: 0; background: #000; }
     .is-wide .ctv-top { padding-bottom: 6px; }
-    .is-wide .ctv-now, .is-wide .ctv-eps, .is-wide .ctv-sub, .is-wide .ctv-list { display: none; }
-    .ctv-ch { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; min-height: 68px; padding: 6px 3px; border-radius: 9px; background: #2a1b14; border: 2px solid transparent; font-size: 12px; font-weight: 600; line-height: 1.2; color: #f5ead6; }
+    .is-wide .ctv-now, .is-wide .ctv-eps, .is-wide .ctv-row, .is-wide .ctv-sub, .is-wide .ctv-list { display: none; }
+    .ctv-ch { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 0 8px; border-radius: 9px; background: #2a1b14; border: 2px solid transparent; font-size: 13px; font-weight: 600; line-height: 1.2; color: #f5ead6; }
     .ctv-ch:hover { background: #3a271c; }
     .ctv-ch[aria-pressed="true"] { border-color: #ecb45f; background: #3a271c; }
-    .ctv-ch svg { width: 32px; height: 32px; flex: none; }
+    .ctv-ch svg { width: 24px; height: 24px; flex: none; }
     @media (max-width: 480px) {
       .ctv { padding: 9px; }
-      .ctv-ch { font-size: 10.5px; padding: 6px 0; }
+      .ctv-list { gap: 4px; }
+      .ctv-ch { font-size: 11px; gap: 3px; padding: 0 2px; }
+      .ctv-ch svg { width: 16px; height: 16px; }
       .ctv-ident svg { width: 48px; height: 48px; }
       .ctv-ident strong { font-size: 18px; }
       .ctv-ident { gap: 5px; }
@@ -13700,43 +13710,43 @@
     // Checked on 27 December 2026: every one of these was live, and allowed to play outside YouTube.
     // A broadcast that ended is replaced by whatever its channel has live, then by its latest videos.
     const CAFE_TV_CHANNELS = [
-      { id: "bbc-earth", group: "docs", name: "BBC Earth", about: "Nature, wildlife and documentaries", color: "#0d4f63", channel: "UCwmZiChSryoWQCZMIQezgTg", videos: [],
+      { id: "bbc-earth", group: "docs", kind: "Nature & science", name: "BBC Earth", about: "Nature, wildlife and documentaries", color: "#0d4f63", channel: "UCwmZiChSryoWQCZMIQezgTg", videos: [],
         art: '<circle cx="24" cy="24" r="17" fill="#3f9fc4"/><path d="M12 15q8-6 13-2t-2 9-9 3-5-1q-1-6 3-9ZM28 26q8-3 11 1-1 8-8 11-5-5-3-12Z" fill="#8fcf7a"/><ellipse cx="24" cy="24" rx="22" ry="7" fill="none" stroke="#f1e4cb" stroke-width="2" transform="rotate(-24 24 24)"/>' },
-      { id: "explore", group: "docs", name: "Explore.org", about: "Live wildlife and animal cameras", color: "#3d5a2a", channel: "UC-2KSeUU5SMCX6XLRD-AEvw", videos: ["0P_LBKqVbfs", "OOT6YlOYgaU", "DHUnz4dyb54", "Fz6sl9YJZE0"],
+      { id: "explore", group: "docs", kind: "Nature & science", name: "Explore.org", about: "Live wildlife and animal cameras", color: "#3d5a2a", channel: "UC-2KSeUU5SMCX6XLRD-AEvw", videos: ["0P_LBKqVbfs", "OOT6YlOYgaU", "DHUnz4dyb54", "Fz6sl9YJZE0"],
         art: '<circle cx="13" cy="14" r="6" fill="#8a5834"/><circle cx="35" cy="14" r="6" fill="#8a5834"/><circle cx="24" cy="26" r="17" fill="#a86c42"/><ellipse cx="24" cy="32" rx="8.500" ry="6.500" fill="#ecd2ae"/><ellipse cx="24" cy="29" rx="3.400" ry="2.500" fill="#2c1a10"/><circle cx="17" cy="22" r="2.200" fill="#2c1a10"/><circle cx="31" cy="22" r="2.200" fill="#2c1a10"/><path d="M24 31v3" stroke="#2c1a10" stroke-width="1.600" stroke-linecap="round"/>' },
-      { id: "aljazeera-doc", group: "docs", name: "الجزيرة الوثائقية", about: "أفلام وثائقية بالعربي على مدار اليوم", channel: "UC0LSnqrwqtMwl2YwfUpO66g", videos: ["TiPYdMXt_XI"] },
-      { id: "asharq-discovery", group: "docs", name: "الشرق ديسكفري", about: "برامج ديسكفري الوثائقية بالعربي", channel: "UCJdfy_z2iMsODx70_c2HHxQ", videos: ["FlzMedKfQOs"] },
-      { id: "quest-arabiya", group: "docs", name: "كويست عربية", about: "مغامرات وعلوم وهندسة بالعربي", channel: "UCR7t5Okz1WlO5WktFE2iKWA", videos: ["t4i5FCXJlP4"] },
-      { id: "natgeo", group: "docs", name: "National Geographic", about: "Investigations into smuggling and crime", channel: "UCpVm7bg6pXKo1Pr6k5kxG9A", videos: ["5Z5z9s-A7Vk"] },
-      { id: "natgeo-animals", group: "docs", name: "Nat Geo Animals", about: "Wildlife, day and night", channel: "UCDPk9MG2RexnOMGTD-YnSnA", videos: ["JEvAKgSY3II", "MiQe9ob9aDc"] },
-      { id: "love-nature", group: "docs", name: "Love Nature", about: "Wildlife and nature films", channel: "UCRZPkuHwaoKwTP3CYPdVldg", videos: ["Zns4k_dICzs"] },
-      { id: "bbc-science", group: "docs", name: "BBC Earth Science", about: "Space and science", channel: "UCdsOTr6SmDrxuWE7sJFrkhQ", videos: ["KGZtDK8hZ60"] },
-      { id: "dateline", group: "docs", name: "Dateline", about: "True crime investigations by NBC", channel: "UCu3sKtOW9TGaErPsAYVPplA", videos: ["wJz2hdgnIlA"] },
-      { id: "fbi-files", group: "docs", name: "The FBI Files", about: "Real cases from the FBI crime lab", channel: "UCVVXDVee0JZ2dlPYtpdTZVg", videos: ["AmqaQouXKhs"] },
-      { id: "unsolved", group: "docs", name: "Unsolved Mysteries", about: "Mysteries and cold cases", channel: "UCzirOgADPOz0eapgwBcX9Gw", videos: ["5CDcgYH0Ot0"] },
-      { id: "talksport", group: "sports", name: "talkSPORT", about: "Football talk, news and analysis in English", color: "#4a3d0a", channel: "UCWw6scNyopJ0yjMu1SyOEyw", videos: ["uLWEssCrXYc"],
+      { id: "love-nature", group: "docs", kind: "Nature & science", name: "Love Nature", about: "Wildlife and nature films", channel: "UCRZPkuHwaoKwTP3CYPdVldg", videos: ["Zns4k_dICzs"] },
+      { id: "natgeo-animals", group: "docs", kind: "Nature & science", name: "Nat Geo Animals", about: "Wildlife, day and night", channel: "UCDPk9MG2RexnOMGTD-YnSnA", videos: ["JEvAKgSY3II", "MiQe9ob9aDc"] },
+      { id: "bbc-science", group: "docs", kind: "Nature & science", name: "BBC Earth Science", about: "Space and science", channel: "UCdsOTr6SmDrxuWE7sJFrkhQ", videos: ["KGZtDK8hZ60"] },
+      { id: "aljazeera-doc", group: "docs", kind: "عربي", name: "الجزيرة الوثائقية", about: "أفلام وثائقية بالعربي على مدار اليوم", channel: "UC0LSnqrwqtMwl2YwfUpO66g", videos: ["TiPYdMXt_XI"] },
+      { id: "asharq-discovery", group: "docs", kind: "عربي", name: "الشرق ديسكفري", about: "برامج ديسكفري الوثائقية بالعربي", channel: "UCJdfy_z2iMsODx70_c2HHxQ", videos: ["FlzMedKfQOs"] },
+      { id: "quest-arabiya", group: "docs", kind: "عربي", name: "كويست عربية", about: "مغامرات وعلوم وهندسة بالعربي", channel: "UCR7t5Okz1WlO5WktFE2iKWA", videos: ["t4i5FCXJlP4"] },
+      { id: "natgeo", group: "docs", kind: "Crime", name: "National Geographic", about: "Investigations into smuggling and crime", channel: "UCpVm7bg6pXKo1Pr6k5kxG9A", videos: ["5Z5z9s-A7Vk"] },
+      { id: "dateline", group: "docs", kind: "Crime", name: "Dateline", about: "True crime investigations by NBC", channel: "UCu3sKtOW9TGaErPsAYVPplA", videos: ["wJz2hdgnIlA"] },
+      { id: "fbi-files", group: "docs", kind: "Crime", name: "The FBI Files", about: "Real cases from the FBI crime lab", channel: "UCVVXDVee0JZ2dlPYtpdTZVg", videos: ["AmqaQouXKhs"] },
+      { id: "unsolved", group: "docs", kind: "Crime", name: "Unsolved Mysteries", about: "Mysteries and cold cases", channel: "UCzirOgADPOz0eapgwBcX9Gw", videos: ["5CDcgYH0Ot0"] },
+      { id: "talksport", group: "sports", kind: "Football", name: "talkSPORT", about: "Football talk, news and analysis in English", color: "#4a3d0a", channel: "UCWw6scNyopJ0yjMu1SyOEyw", videos: ["uLWEssCrXYc"],
         art: '<circle cx="24" cy="24" r="19" fill="#f3ead9"/><path d="m24 15 8 6-3 9.500H19L16 21Z" fill="#2c2630"/><path d="M24 15V5.500M32 21l9.500-3M29 30.500l6 8.500M19 30.500 13 39M16 21l-9.500-3" stroke="#2c2630" stroke-width="2.200" stroke-linecap="round"/>' },
-      { id: "wwe-arabic", group: "sports", name: "WWE بالعربي", about: "أقوى نزالات المصارعة بالتعليق العربي", channel: "UCOSX-qGZ-ZDHkP_jArz4ZFA", videos: ["qwmTkqunys8"] },
-      { id: "bein-haber", group: "sports", name: "beIN SPORTS", about: "Sports news from beIN, in Turkish", channel: "UCPe9vNjHF1kEExT5kHwc7aw", videos: ["i7UpPgxfZZ8"] },
-      { id: "a-spor", group: "sports", name: "A Spor", about: "Football news and transfers, in Turkish", channel: "UCJElRTCNEmLemgirqvsW63Q", videos: ["w2UJlPU9DRo"] },
-      { id: "top-calcio", group: "sports", name: "Top Calcio 24", about: "Italian football talk, in Italian", channel: "UC3yM6JHZSBlU8crXIDHK-kQ", videos: ["smcQvzsh5Qo"] },
-      { id: "wwe-vault", group: "sports", name: "WWE Vault", about: "Classic wrestling, full matches", channel: "UCNSnSemXKDc9UEZ7m31wY9Q", videos: ["e4L2JCHy45Y"] },
-      { id: "bellator", group: "sports", name: "Bellator MMA", about: "Mixed martial arts fights", channel: "UCnkMTsKYqhHm6l6GQzg4szg", videos: ["8abIh8r3sZg"] },
-      { id: "top-gear", group: "sports", name: "Top Gear", about: "Cars, races and challenges", channel: "UCx6xmIOXqnQ79ZI6VVpARXw", videos: ["Xw2Xu5wKQVw"] },
-      { id: "goodwood", group: "sports", name: "Goodwood Racing", about: "Classic car racing", channel: "UC8rador8CU-pTJ6p7WNiv6w", videos: ["F4bjl7NlRwY", "t9JtHm_NfEM"] },
-      { id: "monster-jam", group: "sports", name: "Monster Jam", about: "Monster trucks in the stadium", channel: "UCngNXEVdMZge3OpnD8Ca0Lw", videos: ["RqKO2ICkXj4"] },
-      { id: "outside", group: "sports", name: "Outside TV", about: "Skiing and mountain sports", channel: "UCl3x43YzlP2RyWCNpOWV2oA", videos: ["w5QXc940uCQ"] },
-      { id: "sky-arabia", group: "news", name: "سكاي نيوز عربية", about: "أخبار العالم بالعربي", channel: "UCIJXOvggjKtCagMfxvcCzAA", videos: ["ppgTP8xQQsM"] },
-      { id: "aljazeera", group: "news", name: "الجزيرة", about: "أخبار على مدار الساعة", channel: "UCfiwzLy-8yKzIbsmZTzxDgw", videos: ["bNyUyrR0PHo"] },
-      { id: "alarabiya", group: "news", name: "العربية", about: "أخبار على مدار الساعة", channel: "UCahpxixMCwoANAftn6IxkTg", videos: ["n7eQejkXbnM"] },
-      { id: "alqahera", group: "news", name: "القاهرة الإخبارية", about: "أخبار من القاهرة", channel: "UCktyejXTxWaKfrgp1Oq7CMQ", videos: ["AzJ2LvNa1Zs"] },
-      { id: "alarabiya-business", group: "news", name: "العربية بيزنس", about: "اقتصاد وأسواق بالعربي", channel: "UC0mthbFRIm_uYkkzMX09sJw", videos: ["27TJ45U-HJ8"] },
-      { id: "bbc-news", group: "news", name: "BBC News", about: "World news", channel: "UC16niRr50-MSBwiO3YDb3RA", videos: ["-NabWfv-VdA"] },
-      { id: "sky-news", group: "news", name: "Sky News", about: "World news from London", channel: "UCoMdktPbSTixAyNGwb-UYkQ", videos: ["53SxFKpbKDE"] },
-      { id: "dw-news", group: "news", name: "DW News", about: "World news from Germany", channel: "UCknLrEdhRCp1aegoMqRaCZg", videos: ["LuKwFajn37U"] },
-      { id: "bloomberg", group: "news", name: "Bloomberg", about: "Business, markets and technology", channel: "UCIALMKvObZNtJ6AmdCLP7Lg", videos: ["QB5BNdBFujE"] },
-      { id: "space", group: "news", name: "Space News", about: "Rockets and launches, by NASASpaceflight", channel: "UCSUu1lih2RifWkKtDOJdsBA", videos: ["mhJRzQsLZGg"] },
-      { id: "fox-weather", group: "news", name: "FOX Weather", about: "Storms and weather", channel: "UC1FbPiXx59_ltnFVx7IxWow", videos: ["wt6SIE7BXS8"] },
+      { id: "bein-haber", group: "sports", kind: "Football", name: "beIN SPORTS", about: "Sports news from beIN, in Turkish", channel: "UCPe9vNjHF1kEExT5kHwc7aw", videos: ["i7UpPgxfZZ8"] },
+      { id: "a-spor", group: "sports", kind: "Football", name: "A Spor", about: "Football news and transfers, in Turkish", channel: "UCJElRTCNEmLemgirqvsW63Q", videos: ["w2UJlPU9DRo"] },
+      { id: "top-calcio", group: "sports", kind: "Football", name: "Top Calcio 24", about: "Italian football talk, in Italian", channel: "UC3yM6JHZSBlU8crXIDHK-kQ", videos: ["smcQvzsh5Qo"] },
+      { id: "wwe-arabic", group: "sports", kind: "Fighting", name: "WWE بالعربي", about: "أقوى نزالات المصارعة بالتعليق العربي", channel: "UCOSX-qGZ-ZDHkP_jArz4ZFA", videos: ["qwmTkqunys8"] },
+      { id: "wwe-vault", group: "sports", kind: "Fighting", name: "WWE Vault", about: "Classic wrestling, full matches", channel: "UCNSnSemXKDc9UEZ7m31wY9Q", videos: ["e4L2JCHy45Y"] },
+      { id: "bellator", group: "sports", kind: "Fighting", name: "Bellator MMA", about: "Mixed martial arts fights", channel: "UCnkMTsKYqhHm6l6GQzg4szg", videos: ["8abIh8r3sZg"] },
+      { id: "top-gear", group: "sports", kind: "Cars & snow", name: "Top Gear", about: "Cars, races and challenges", channel: "UCx6xmIOXqnQ79ZI6VVpARXw", videos: ["Xw2Xu5wKQVw"] },
+      { id: "goodwood", group: "sports", kind: "Cars & snow", name: "Goodwood Racing", about: "Classic car racing", channel: "UC8rador8CU-pTJ6p7WNiv6w", videos: ["F4bjl7NlRwY", "t9JtHm_NfEM"] },
+      { id: "monster-jam", group: "sports", kind: "Cars & snow", name: "Monster Jam", about: "Monster trucks in the stadium", channel: "UCngNXEVdMZge3OpnD8Ca0Lw", videos: ["RqKO2ICkXj4"] },
+      { id: "outside", group: "sports", kind: "Cars & snow", name: "Outside TV", about: "Skiing and mountain sports", channel: "UCl3x43YzlP2RyWCNpOWV2oA", videos: ["w5QXc940uCQ"] },
+      { id: "sky-arabia", group: "news", kind: "عربي", name: "سكاي نيوز عربية", about: "أخبار العالم بالعربي", channel: "UCIJXOvggjKtCagMfxvcCzAA", videos: ["ppgTP8xQQsM"] },
+      { id: "aljazeera", group: "news", kind: "عربي", name: "الجزيرة", about: "أخبار على مدار الساعة", channel: "UCfiwzLy-8yKzIbsmZTzxDgw", videos: ["bNyUyrR0PHo"] },
+      { id: "alarabiya", group: "news", kind: "عربي", name: "العربية", about: "أخبار على مدار الساعة", channel: "UCahpxixMCwoANAftn6IxkTg", videos: ["n7eQejkXbnM"] },
+      { id: "alqahera", group: "news", kind: "عربي", name: "القاهرة الإخبارية", about: "أخبار من القاهرة", channel: "UCktyejXTxWaKfrgp1Oq7CMQ", videos: ["AzJ2LvNa1Zs"] },
+      { id: "alarabiya-business", group: "news", kind: "عربي", name: "العربية بيزنس", about: "اقتصاد وأسواق بالعربي", channel: "UC0mthbFRIm_uYkkzMX09sJw", videos: ["27TJ45U-HJ8"] },
+      { id: "bbc-news", group: "news", kind: "World", name: "BBC News", about: "World news", channel: "UC16niRr50-MSBwiO3YDb3RA", videos: ["-NabWfv-VdA"] },
+      { id: "sky-news", group: "news", kind: "World", name: "Sky News", about: "World news from London", channel: "UCoMdktPbSTixAyNGwb-UYkQ", videos: ["53SxFKpbKDE"] },
+      { id: "dw-news", group: "news", kind: "World", name: "DW News", about: "World news from Germany", channel: "UCknLrEdhRCp1aegoMqRaCZg", videos: ["LuKwFajn37U"] },
+      { id: "bloomberg", group: "news", kind: "Money, space, weather", name: "Bloomberg", about: "Business, markets and technology", channel: "UCIALMKvObZNtJ6AmdCLP7Lg", videos: ["QB5BNdBFujE"] },
+      { id: "space", group: "news", kind: "Money, space, weather", name: "Space News", about: "Rockets and launches, by NASASpaceflight", channel: "UCSUu1lih2RifWkKtDOJdsBA", videos: ["mhJRzQsLZGg"] },
+      { id: "fox-weather", group: "news", kind: "Money, space, weather", name: "FOX Weather", about: "Storms and weather", channel: "UC1FbPiXx59_ltnFVx7IxWow", videos: ["wt6SIE7BXS8"] },
       { id: "wb-kids", group: "kids", name: "WB Kids", about: "Cartoons and animated shows", color: "#8c2f6b", channel: "UC9trsD1jCTXXtN3xIOIU8gg", videos: ["PKyeQMwQUWA", "a4osJ3eOF8k"],
         art: '<path d="m24 3 6 12.500 14 1.800-10.200 9.600L36.400 41 24 34.200 11.600 41l2.600-14.100L4 17.300l14-1.800Z" fill="#ffcf4a" stroke="#ffcf4a" stroke-width="3" stroke-linejoin="round"/><circle cx="19.500" cy="21" r="2.300" fill="#3a1a2c"/><circle cx="28.500" cy="21" r="2.300" fill="#3a1a2c"/><path d="M18.500 27q5.500 5.500 11 0" fill="none" stroke="#3a1a2c" stroke-width="2.200" stroke-linecap="round"/>' },
       { id: "adventure-time", group: "kids", name: "Adventure Time", about: "Adventure Time episodes, all day long", color: "#1f5f8c", channel: "UCFuU-5B1eKAWaTeLUu3JuyA", videos: ["DCOwDr3NaeA", "uZkaJ3e9nfY", "X8rdQbshiRs"],
@@ -13795,7 +13805,11 @@
             <div class="ctv-top"><h2 id="ctv-title">Café TV</h2><div class="ctv-tools"><button type="button" class="ctv-close" data-tv-full hidden>Full screen</button><button type="button" class="ctv-close" data-tv-close>Close ✕</button></div></div>
             <div class="ctv-screen"></div>
             <div class="ctv-now" aria-live="polite"><p></p><span class="ctv-tag" hidden><i></i><span></span></span></div>
-            <div class="ctv-sub ctv-mates" role="group" aria-label="Channels in this group" hidden></div>
+            <div class="ctv-row">
+              <button type="button" class="ctv-slide" data-tv-slide="-1" aria-label="Earlier channels">‹</button>
+              <div class="ctv-sub ctv-mates" role="group" aria-label="Channels in this group"></div>
+              <button type="button" class="ctv-slide" data-tv-slide="1" aria-label="More channels">›</button>
+            </div>
             <div class="ctv-sub ctv-parts" role="group" aria-label="Live or full episodes" hidden></div>
             <div class="ctv-eps" role="group" aria-label="Episodes" hidden></div>
             <div class="ctv-list" role="group" aria-label="Channels">
@@ -13809,6 +13823,8 @@
           e.stopPropagation();
           if (e.target === el || e.target.closest("[data-tv-close]")) return this.close();
           if (e.target.closest("[data-tv-full]")) return this.fullScreen();
+          const slide = e.target.closest("[data-tv-slide]");
+          if (slide) { const m = this.$(".ctv-mates"); return m.scrollBy({ left: Number(slide.dataset.tvSlide) * m.clientWidth * 0.8, behavior: "smooth" }); }
           if (e.target.closest("[data-tv-eps]")) return this.showEpisodes(true);
           if (e.target.closest("[data-tv-back]")) return this.showEpisodes(false);
           const season = e.target.closest("[data-tv-season]");
@@ -13891,12 +13907,19 @@
 
       paint(text, tag, live = false) {
         const c = this.channel();
-        const sub = this.$(".ctv-sub"), mates = c.group ? CAFE_TV_CHANNELS.filter((x) => x.group === c.group) : [];
-        sub.hidden = !mates.length;
-        if (sub.dataset.group !== (c.group || "")) {
-          sub.dataset.group = c.group || "";
-          sub.innerHTML = mates.map((x) => `<button type="button" data-tv-channel="${x.id}">${x.name}</button>`).join("");
-          sub.scrollTop = 0;
+        const sub = this.$(".ctv-mates");
+        if (sub.dataset.group !== c.group) {
+          sub.dataset.group = c.group;
+          // One strip, with a small heading before each kind of channel
+          sub.innerHTML = CAFE_TV_CHANNELS.filter((x) => x.group === c.group).map((x, i, all) =>
+            `${x.kind && x.kind !== all[i - 1]?.kind ? `<span class="ctv-kind">${escapeHtml(x.kind)}</span>` : ""}<button type="button" data-tv-channel="${x.id}">${x.name}</button>`).join("");
+          sub.scrollLeft = 0;
+          sub.parentNode.classList.toggle("is-short", sub.scrollWidth <= sub.clientWidth + 1);
+        }
+        if (sub.dataset.on !== c.id) {
+          sub.dataset.on = c.id;
+          const b = sub.querySelector(`[data-tv-channel="${c.id}"]`), x = b.offsetLeft - sub.offsetLeft;
+          if (x < sub.scrollLeft || x + b.offsetWidth > sub.scrollLeft + sub.clientWidth) sub.scrollLeft = b === sub.querySelector("button") ? 0 : x - 40;
         }
         document.querySelectorAll("#cafe-tv-backdrop [data-tv-channel], #cafe-tv-backdrop [data-tv-group]").forEach((b) =>
           b.setAttribute("aria-pressed", String(b.dataset.tvGroup ? b.dataset.tvGroup === c.group : b.dataset.tvChannel === c.id)));
