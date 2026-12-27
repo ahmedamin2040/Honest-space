@@ -162,6 +162,43 @@ test('café: the study book stays beside a drink and a sweet', async (t) => {
   }
 });
 
+test('café TV: Adventure Time full episodes run by the clock, beside the live channel', async (t) => {
+  const { page, errors } = await open(t, { viewport: { width: 390, height: 844 } });
+  const urls = [];
+  await page.route(/www\.youtube\.com/, (r) => {
+    const u = new URL(r.request().url()), id = u.pathname.split('/').pop(); urls.push(u);
+    return r.fulfill({ contentType: 'text/html', body: `<script>const say = (id) => parent.postMessage(JSON.stringify({ event: 'infoDelivery', info: { videoData: { video_id: id, title: 't', author: 'a', isLive: ${id.startsWith('uZka')}, isPlayable: true } } }), '*');
+      addEventListener('message', () => say('${id}')); addEventListener('click', () => say('suggested01'));</script>` });
+  });
+  const frame = await cafe(page);
+  await frame.evaluate(() => CafeTV.show());
+  assert.equal(await frame.locator('.ctv-parts').isVisible(), false);
+  await frame.click('[data-tv-group="kids"]'); await frame.click('[data-tv-channel="adventure-time"]');
+  assert.deepEqual(await frame.locator('[data-tv-part]').allInnerTexts(), ['Live', 'Seasons 1–5', 'Seasons 6–10']);
+  await frame.click('[data-tv-part="35uAzkqTyp4"]');
+  assert.equal(urls.length, 0, 'nothing loads before the channel is opened');
+  await frame.click('[data-tv-open]');
+  const now = frame.locator('.ctv-now');
+  await now.getByText('Seasons 1–5').waitFor(); await now.getByText('Nonstop').waitFor();
+  const clock = Math.floor(Date.now() / 1000) % 28376, start = Number(urls[0].searchParams.get('start'));
+  assert.ok(Math.abs(clock - start) < 10, `starts at ${start}, the clock says ${clock}`);
+  assert.equal(urls[0].searchParams.get('playlist'), '35uAzkqTyp4');
+  // Longer than the wait for "that broadcast is over": the show must stay on
+  await page.waitForTimeout(2600);
+  assert.equal(urls.length, 1);
+  const box = await frame.locator('.ctv-screen').boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); // opens a suggested video
+  await page.waitForTimeout(500);
+  assert.deepEqual(urls.map((u) => u.pathname), ['/embed/35uAzkqTyp4', '/embed/35uAzkqTyp4']);
+  await frame.click('[data-tv-part="FGkoMZa0vtw"]'); await now.getByText('Seasons 6–10').waitFor();
+  await frame.click('[data-tv-part=""]'); await now.getByText('Live').waitFor();
+  assert.equal(await frame.locator('.ctv-screen iframe').count(), 1);
+  assert.ok(await frame.evaluate(() => { const b = document.querySelector('.ctv').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight && document.querySelector('.ctv').scrollWidth <= document.querySelector('.ctv').clientWidth; }));
+  await frame.click('[data-tv-channel="wb-kids"]');
+  assert.equal(await frame.locator('.ctv-parts').isVisible(), false);
+  assert.deepEqual(errors, []);
+});
+
 test('deleting an account needs the right password, then leaves nothing behind', async (t) => {
   const { page, errors } = await open(t);
   await signIn(page);

@@ -13690,6 +13690,8 @@
       { id: "wb-kids", group: "kids", name: "WB Kids", about: "Cartoons and animated shows", color: "#8c2f6b", channel: "UC9trsD1jCTXXtN3xIOIU8gg", videos: ["PKyeQMwQUWA", "a4osJ3eOF8k"],
         art: '<path d="m24 3 6 12.500 14 1.800-10.200 9.600L36.400 41 24 34.200 11.600 41l2.600-14.100L4 17.300l14-1.800Z" fill="#ffcf4a" stroke="#ffcf4a" stroke-width="3" stroke-linejoin="round"/><circle cx="19.500" cy="21" r="2.300" fill="#3a1a2c"/><circle cx="28.500" cy="21" r="2.300" fill="#3a1a2c"/><path d="M18.500 27q5.500 5.500 11 0" fill="none" stroke="#3a1a2c" stroke-width="2.200" stroke-linecap="round"/>' },
       { id: "adventure-time", group: "kids", name: "Adventure Time", about: "Adventure Time episodes, all day long", color: "#1f5f8c", channel: "UCFuU-5B1eKAWaTeLUu3JuyA", videos: ["uZkaJ3e9nfY", "X8rdQbshiRs", "DCOwDr3NaeA"],
+        // Long videos of full episodes, shown like a broadcast (seconds = length of the video)
+        marathons: [{ name: "Seasons 1–5", video: "35uAzkqTyp4", seconds: 28376 }, { name: "Seasons 6–10", video: "FGkoMZa0vtw", seconds: 29626 }],
         art: '<path d="M3 38q10-14 21-6 10-8 21 6v6H3Z" fill="#7cc66a"/><path d="M36 5 19 25l4 4L41 11l1-7Z" fill="#f1e4cb"/><path d="m15 23 10 10M18 30l-6 7" stroke="#8a5834" stroke-width="4" stroke-linecap="round"/><circle cx="11" cy="11" r="5" fill="#ffcf4a"/>' },
       { id: "talksport", name: "talkSPORT", about: "Football talk, news and analysis in English", color: "#4a3d0a", channel: "UCWw6scNyopJ0yjMu1SyOEyw", videos: ["uLWEssCrXYc"],
         art: '<circle cx="24" cy="24" r="19" fill="#f3ead9"/><path d="m24 15 8 6-3 9.500H19L16 21Z" fill="#2c2630"/><path d="M24 15V5.500M32 21l9.500-3M29 30.500l6 8.500M19 30.500 13 39M16 21l-9.500-3" stroke="#2c2630" stroke-width="2.200" stroke-linecap="round"/>' },
@@ -13705,6 +13707,7 @@
       playing: false,    // the set is on (a player exists)
       picked: CAFE_TV_CHANNELS[0].id,
       lastIn: {},        // the channel last picked in each group
+      marathon: null,    // the full-episodes video picked instead of the live channel
       wide: false,       // filling the window, where the browser has no real full screen
       sources: [], at: 0, skips: 0,
       frame: null, heard: false, videoId: "", timers: [], opener: null,
@@ -13726,6 +13729,7 @@
             <div class="ctv-screen"></div>
             <div class="ctv-now" aria-live="polite"><p></p><span class="ctv-tag" hidden><i></i><span></span></span></div>
             <div class="ctv-sub" role="group" aria-label="Channels in this group" hidden></div>
+            <div class="ctv-sub ctv-parts" role="group" aria-label="Live or full episodes" hidden></div>
             <div class="ctv-list" role="group" aria-label="Channels">
               ${CAFE_TV_CHANNELS.filter((c, i, all) => !c.group || all.findIndex((x) => x.group === c.group) === i).map((c) => {
                 const g = CAFE_TV_GROUPS[c.group] || c;
@@ -13737,6 +13741,14 @@
           e.stopPropagation();
           if (e.target === el || e.target.closest("[data-tv-close]")) return this.close();
           if (e.target.closest("[data-tv-full]")) return this.fullScreen();
+          const part = e.target.closest("[data-tv-part]");
+          if (part) {
+            const before = this.marathon;
+            this.marathon = this.channel().marathons.find((m) => m.video === part.dataset.tvPart) || null;
+            if (!this.playing) this.guide();
+            else if (this.marathon !== before) this.play();
+            return;
+          }
           const ch = e.target.closest("[data-tv-channel], [data-tv-group]");
           if (ch) {
             const group = ch.dataset.tvGroup, before = this.picked;
@@ -13745,6 +13757,7 @@
             else if (this.channel().group !== group) this.picked = this.lastIn[group] || CAFE_TV_CHANNELS.find((c) => c.group === group).id;
             if (this.channel().group) this.lastIn[this.channel().group] = this.picked;
             const same = this.picked === before;
+            if (!same) this.marathon = null;
             if (!this.playing) this.guide();
             else if (!same) this.play();
           } else if (e.target.closest("[data-tv-open]")) this.play();
@@ -13811,6 +13824,10 @@
         }
         document.querySelectorAll("#cafe-tv-backdrop [data-tv-channel], #cafe-tv-backdrop [data-tv-group]").forEach((b) =>
           b.setAttribute("aria-pressed", String(b.dataset.tvGroup ? b.dataset.tvGroup === c.group : b.dataset.tvChannel === c.id)));
+        const parts = this.$(".ctv-parts");
+        parts.hidden = !c.marathons;
+        parts.innerHTML = c.marathons ? [{ name: "Live", video: "" }, ...c.marathons].map((m) =>
+          `<button type="button" data-tv-part="${m.video}" aria-pressed="${m.video === (this.marathon?.video || "")}">${m.name}</button>`).join("") : "";
         this.$("[data-tv-full]").hidden = !this.playing;
         this.$(".ctv-now p").innerHTML = `<b>${c.name}</b> · ${escapeHtml(text || c.about)}`;
         const t = this.$(".ctv-tag");
@@ -13822,7 +13839,7 @@
       // Set off: the picked channel's card on the screen
       guide() {
         const c = this.channel();
-        this.$(".ctv-screen").innerHTML = `<div class="ctv-ident" style="--ch:${c.color}">${this.art(c)}<strong>${c.name}</strong><p>${c.about}</p><button type="button" class="ctv-open" data-tv-open>Open Channel</button></div>`;
+        this.$(".ctv-screen").innerHTML = `<div class="ctv-ident" style="--ch:${c.color}">${this.art(c)}<strong>${c.name}</strong><p>${this.marathon ? `${this.marathon.name}, every episode, nonstop` : c.about}</p><button type="button" class="ctv-open" data-tv-open>Open Channel</button></div>`;
         this.paint();
       },
 
@@ -13835,7 +13852,7 @@
 
       play() {
         const c = this.channel();
-        this.sources = [
+        this.sources = this.marathon ? [{ path: this.marathon.video, marathon: this.marathon }] : [
           ...c.videos.map((v) => ({ path: v, q: {}, liveOnly: true })),
           { path: "live_stream", q: { channel: c.channel }, liveOnly: true },
           { path: "videoseries", q: { list: "UU" + c.channel.slice(2) }, latest: true },
@@ -13851,7 +13868,9 @@
 
       load() {
         this.stopPlayer();
-        const src = this.sources[this.at], c = this.channel();
+        const src = this.sources[this.at], c = this.channel(), m = src.marathon;
+        // Like a real channel: it runs by the clock, so everyone who opens it now sees the same scene
+        if (m) src.q = { start: String(Math.floor(Date.now() / 1000) % m.seconds), loop: "1", playlist: m.video };
         this.heard = this.live = false; this.videoId = ""; this.skips = 0; this.ending = null;
         const q = new URLSearchParams({ autoplay: "1", playsinline: "1", rel: "0", enablejsapi: "1", origin: window.origin, ...src.q });
         const f = document.createElement("iframe");
@@ -13890,7 +13909,7 @@
       trouble(text) {
         const c = this.channel();
         this.stopPlayer();
-        this.$(".ctv-screen").innerHTML = `<div class="ctv-note"><p>${text}</p><button type="button" class="ctv-open" data-tv-open>Try again</button><a href="https://www.youtube.com/channel/${c.channel}/live" target="_blank" rel="noopener noreferrer">Open ${c.name} on YouTube</a></div>`;
+        this.$(".ctv-screen").innerHTML = `<div class="ctv-note"><p>${text}</p><button type="button" class="ctv-open" data-tv-open>Try again</button><a href="https://www.youtube.com/${this.marathon ? `watch?v=${this.marathon.video}` : `channel/${c.channel}/live`}" target="_blank" rel="noopener noreferrer">Open ${c.name} on YouTube</a></div>`;
         this.paint("No signal");
       },
 
@@ -13917,6 +13936,8 @@
         const v = d.info && typeof d.info === "object" ? d.info.videoData : null;
         if (!v || !/^[\w-]{11}$/.test(v.video_id) || v.video_id === "live_stream" || v.video_id === "videoseries") return;
         if (!v.title || v.isPlayable === false) return;
+        const show = this.sources[this.at].marathon;
+        if (show && v.video_id !== show.video) return this.load(); // a suggested video was opened: back to the show
         this.videoId = v.video_id;
         // YouTube first sends a draft without the channel's name, where isLive is false even for a live stream
         if (!v.author) return this.paint(v.title);
@@ -13927,7 +13948,7 @@
           this.timers.push(this.ending);
           return;
         }
-        this.paint(v.title, this.live ? "Live" : "Latest videos", this.live);
+        this.paint(show ? `${show.name}, every episode` : v.title, this.live ? "Live" : show ? "Nonstop" : "Latest videos", this.live);
       },
 
       // The TV has its own sound, so the radio goes quiet while it is on
