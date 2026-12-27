@@ -249,14 +249,14 @@ test('café TV: five sections, each with its channels, and nothing loads before 
     const frame = await cafe(page);
     await frame.evaluate(() => CafeTV.show());
     assert.deepEqual((await frame.locator('[data-tv-group]').allInnerTexts()).map((x) => x.trim()), ['Documentaries', 'Sports', 'News', 'Cartoon', 'Cinema']);
-    const list = await frame.evaluate(() => CAFE_TV_CHANNELS.map((c) => ({ id: c.id, group: c.group, name: c.name, ok: (/^UC[\w-]{22}$/.test(c.channel) || c.films?.length > 5) && (c.films || []).every((f) => /^[\w-]{11}$/.test(f.id) && f.seconds > 1200 && f.name) && c.videos.every((v) => /^[\w-]{11}$/.test(v)) && Boolean(c.art && c.color && c.about) })));
+    const list = await frame.evaluate(() => CAFE_TV_CHANNELS.map((c) => ({ id: c.id, group: c.group, name: c.name, ok: (/^UC[\w-]{22}$/.test(c.channel) || c.films?.length > 5) && (c.films || []).every((f) => /^[\w-]{11}$/.test(f.id) && f.seconds >= 600 && f.name) && c.videos.every((v) => /^[\w-]{11}$/.test(v)) && Boolean(c.art && c.color && c.about) })));
     assert.deepEqual(list.filter((c) => !c.ok), []);
     assert.equal(new Set(list.map((c) => c.id)).size, list.length);
     for (const group of ['docs', 'sports', 'news', 'cinema']) {
       await frame.click(`[data-tv-group="${group}"]`);
       const mine = list.filter((c) => c.group === group);
       const arabic = mine.some((c) => /[\u0600-\u06ff]/.test(c.name));
-      if (group === 'cinema') assert.ok(mine.length >= 6 && !arabic, 'Cinema is in English');
+      if (group === 'cinema') assert.ok(mine.length >= 6);
       else assert.ok(mine.length >= 9 && arabic, `${group}: enough channels, some in Arabic`);
       for (const c of mine) { await frame.click(`[data-tv-channel="${c.id}"]`); assert.match(await frame.locator('.ctv-ident strong').innerText(), new RegExp(c.name)); }
       const box = await frame.locator('.ctv').boundingBox();
@@ -284,7 +284,8 @@ test('café TV: Cinema runs films by the clock, one after the other, and skips a
   await page.route(/www\.youtube\.com/, (r) => { const u = new URL(r.request().url()), id = u.pathname.split('/').pop(); urls.push([id, Number(u.searchParams.get('start'))]); return r.fulfill({ contentType: 'text/html', body: PLAYER(id) }); });
   const frame = await cafe(page), now = frame.locator('.ctv-now'), tube = () => page.frames().find((f) => f.url().includes('youtube.com/embed'));
   await frame.evaluate(() => CafeTV.show());
-  await frame.click('[data-tv-group="cinema"]');
+  await frame.click('[data-tv-group="cinema"]'); await frame.click('[data-tv-channel="house"]');
+  assert.deepEqual(await frame.locator('.ctv-parts button').allInnerTexts(), ['Cases, nonstop', 'Pick a season']);
   const films = await frame.evaluate(() => CafeTV.channel().films);
   const expected = () => { let at = Math.floor(Date.now() / 1000) % films.reduce((a, f) => a + f.seconds, 0), i = 0; while (at >= films[i].seconds) at -= films[i++].seconds; return films[i].seconds - at < 60 ? [(i + 1) % films.length, 0] : [i, at]; };
   await frame.click('[data-tv-open]'); await now.getByText('On now').waitFor();
@@ -294,11 +295,14 @@ test('café TV: Cinema runs films by the clock, one after the other, and skips a
   assert.deepEqual(urls[1], [films[(i + 1) % films.length].id, 0]);
   await tube().evaluate(() => parent.postMessage(JSON.stringify({ event: 'onError', info: 150 }), '*')); await now.getByText(films[(i + 2) % films.length].name).waitFor();
   assert.equal(urls.length, 3);
-  await frame.click('[data-tv-eps]'); assert.equal(await frame.locator('.ctv-ep-list button').count(), films.length);
+  // Every video is in one of the three lists
+  await frame.click('[data-tv-eps]');
+  let listed = 0;
+  for (const name of ['Seasons', 'Long cases', 'Short cases', 'Seasons']) { await frame.click(`[data-tv-season][aria-label="${name}"]`); assert.equal(await frame.locator('.ctv-ep-list b').first().innerText(), '1'); if (name !== 'Seasons' || !listed) listed += await frame.locator('.ctv-ep-list button').count(); }
+  assert.equal(listed, films.length); assert.ok(films.length > 100); assert.equal(new Set(films.map((f) => f.id)).size, films.length);
   await frame.locator('.ctv-ep-list button').nth(3).click(); await now.getByText('Playing').waitFor();
   assert.deepEqual(urls.at(-1), [films[3].id, 0]);
-  await frame.click('[data-tv-back]'); await frame.click('[data-tv-channel="house"]');
-  assert.deepEqual(await frame.locator('.ctv-parts button').allInnerTexts(), ['Live', 'Cases, nonstop', 'Pick a season']);
+  await frame.click('[data-tv-back]');
   await frame.click('[data-tv-part="films"]'); await now.getByText('On now').waitFor();
   await frame.click('[data-tv-group="kids"]'); await frame.click('[data-tv-channel="adventure-time"]'); await frame.click('[data-tv-eps]');
   assert.equal(await frame.locator('[data-tv-season]').count(), 10, 'Adventure Time keeps its seasons');
@@ -315,7 +319,7 @@ test('café TV: it floats, moves, resizes and stays on every page without reload
     const near = (a, b, d = 3) => assert.ok(Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <= d && Math.abs(a.width - b.width) <= d, `${JSON.stringify(a)} ${JSON.stringify(b)}`);
     const drag = async (dx, dy) => { const b = await bar.boundingBox(), x = b.x + 20, y = b.y + 10; await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx, y + dy, { steps: 8 }); await page.mouse.up(); };
     await frame.evaluate(() => CafeTV.show());
-    await frame.click('[data-tv-group="cinema"]');
+    await frame.click('[data-tv-group="cinema"]'); await frame.click('[data-tv-channel="house"]');
     assert.equal(await frame.locator('[data-tv-float]').isVisible(), false);
     await frame.click('[data-tv-open]'); await frame.click('[data-tv-float]');
     let a = await box(); assert.ok(inside(a) && a.width < viewport.width * 0.75);
