@@ -278,6 +278,19 @@ test('café TV: every listed episode has a place inside its video', async (t) =>
   assert.deepEqual(await frame.evaluate(() => CAFE_TV_EPISODES.flat().filter((x) => { const m = CAFE_TV_CHANNELS.find((c) => c.marathons).marathons[x.season < 6 ? 0 : 1]; return !(x.name && x.n && x.at >= 0 && x.at < m.seconds); })), []);
 });
 
+test('café radio: Huberman is in Podcast and opens its playlist', async (t) => {
+  const { page, errors } = await open(t, { viewport: { width: 390, height: 844 } });
+  const urls = [];
+  await page.route(/open\.spotify\.com/, (r) => { urls.push(new URL(r.request().url()).pathname); return r.fulfill({ contentType: 'text/html', body: '' }); });
+  const frame = await cafe(page);
+  await frame.evaluate(() => openCafeRadioPanel());
+  await frame.click('[data-radio-section="podcast"]');
+  await frame.getByText('Huberman', { exact: true }).first().click();
+  await page.waitForTimeout(400);
+  assert.ok(urls.includes('/embed/playlist/2nmSjM2AKvHTP4GN43x1n0'), urls.join());
+  assert.deepEqual(errors, []);
+});
+
 test('deleting an account needs the right password, then leaves nothing behind', async (t) => {
   const { page, errors } = await open(t);
   await signIn(page);
