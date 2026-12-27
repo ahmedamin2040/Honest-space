@@ -13847,10 +13847,6 @@
         art: '<path d="M3 38q10-14 21-6 10-8 21 6v6H3Z" fill="#7cc66a"/><path d="M36 5 19 25l4 4L41 11l1-7Z" fill="#f1e4cb"/><path d="m15 23 10 10M18 30l-6 7" stroke="#8a5834" stroke-width="4" stroke-linecap="round"/><circle cx="11" cy="11" r="5" fill="#ffcf4a"/>' },
       // Cinema: film channels that broadcast day and night. House M.D. has no broadcast of its own: "films" is a list of
       // full videos (id, length in seconds, name, list) from the official channel, run by the clock like a TV channel
-      { id: "hallmark", group: "cinema", kind: "Films", name: "Hallmark Movies", about: "Full mystery and drama films, day and night", channel: "UChlrifINFnag-1txECYqyVg", videos: ["5Xm59AO7wpQ"] },
-      { id: "air-bud", group: "cinema", kind: "Films", name: "Air Bud TV", about: "Family films, one after the other, day and night", channel: "UCHAL_UurzMKDyrpddriiuXA", videos: ["6EZHO_Eiboc"] },
-      { id: "horror", group: "cinema", kind: "Films", name: "Horror Movies", about: "Scary films day and night, most of them short", channel: "UCMOB6uDg7e-h8OuCw8dK2_Q", videos: ["ieWEsxh3R6c"] },
-      { id: "elvira", group: "cinema", kind: "Films", name: "Elvira's Movies", about: "Classic horror films, presented by Elvira", channel: "UCpHaAKu74UHvcYCi2g_PvBQ", videos: ["zGCqDoNiV6Q"] },
       { id: "house", group: "cinema", kind: "Series", name: "House M.D.", about: "Dr. House and his cases, all day long", color: "#1d4f5c", videos: [], pick: "Pick a season", lists: ["Seasons", "Long cases", "Short cases"],
         art: '<rect x="6" y="11" width="36" height="28" rx="6" fill="#f1e4cb"/><path d="M18 11V7h12v4" fill="none" stroke="#f1e4cb" stroke-width="3.5"/><path d="M24 17v16M16 25h16" stroke="#c9404c" stroke-width="6"/>',
         films: [["C1c8o2ZkIUE", 2750, "Season 1: clinic duty", 1],
@@ -14063,6 +14059,8 @@
           ["PrmmnPLxmIw", 600, "\"Like Watching An Accident About To Happen\"", 3],
           ["oS4CTPsJkQw", 600, "Last Day On Earth", 3]] },
       { id: "maspero-drama", group: "cinema", kind: "Series", name: "ماسبيرو دراما", about: "مسلسلات مصرية بحلقات كاملة", channel: "UCrIy5XTmRPwZPOlilXDWacA", videos: ["oEUNOgvim1s"] },
+      { id: "air-bud", group: "cinema", kind: "Films", name: "Air Bud TV", about: "Family films, one after the other, day and night", channel: "UCHAL_UurzMKDyrpddriiuXA", videos: ["6EZHO_Eiboc"] },
+      { id: "elvira", group: "cinema", kind: "Films", name: "Elvira's Movies", about: "Classic horror films, presented by Elvira", channel: "UCpHaAKu74UHvcYCi2g_PvBQ", videos: ["zGCqDoNiV6Q"] },
     ];
     const CAFE_TV_GROUPS = {
       docs: { name: "Documentaries", color: "#0d4f63", art: CAFE_TV_CHANNELS.find((c) => c.id === "bbc-earth").art },
