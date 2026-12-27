@@ -241,6 +241,21 @@ test('café TV: a tap on an episode opens the video at its start', async (t) => 
   assert.deepEqual(errors, []);
 });
 
+test('café: Bald is a hair style, it is saved and wears hats', async (t) => {
+  const { page, errors } = await open(t, { viewport: { width: 390, height: 844 } });
+  const frame = await cafe(page);
+  await frame.evaluate(() => navigate('/wardrobe'));
+  const bald = frame.locator('[data-hair-style="bald"]');
+  assert.equal((await bald.innerText()).trim(), 'Bald');
+  await bald.click();
+  assert.equal(await frame.evaluate(() => state.avatar.hairStyle), 'bald');
+  // The colour of the hair is nowhere on the head, except in the eyebrows, which mix it with brown
+  const figure = (extra) => frame.evaluate((extra) => renderAvatarFigure({ ...state.avatar, hairColor: '#12fe34', headwear: 'none', ...extra }), extra);
+  assert.match(await figure({ hairStyle: 'short' }), /#12fe34/i); assert.doesNotMatch(await figure({}), /#12fe34/i);
+  for (const headwear of await frame.evaluate(() => HEADWEAR_ITEMS)) assert.doesNotMatch(await figure({ headwear }), /undefined|NaN/);
+  assert.deepEqual(errors, []);
+});
+
 test('café TV: five sections, each with its channels, and nothing loads before it is opened', async (t) => {
   for (const viewport of [{ width: 1200, height: 736 }, { width: 390, height: 736 }]) {
     const { page, errors } = await open(t, { viewport });

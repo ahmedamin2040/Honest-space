@@ -2045,7 +2045,7 @@
     };
 
     const MEN_HAIR_STYLES = [
-      "short", "buzz", "wavy", "curly", "high-top",
+      "short", "buzz", "bald", "wavy", "curly", "high-top",
       "low-fade", "mid-fade", "high-fade", "taper-fade", "burst-fade",
       "modern-mullet", "french-crop", "curly-fade", "wolf-cut",
       "side-part", "quiff", "pompadour", "comma-hair"
@@ -2058,6 +2058,7 @@
     const HAIR_LABELS = {
       "short": "Short",
       "buzz": "Buzz Fade",
+      "bald": "Bald",
       "wavy": "Wavy",
       "curly": "Curly",
       "high-top": "3ersan El Ganna",
@@ -9205,6 +9206,7 @@
       const hairTop = {
         "short": () => cap(SWEPT) + s("M-14,-98 Q-4,-110 14,-111 M-4,-101 Q6,-108 19,-105 M-21,-93 Q-16,-104 -6,-111") + g("M-20,-102 Q-13,-112 0,-113.500"),
         "buzz": () => f("M-24,-86 C-27,-121.500 27,-121.500 24,-86 L21.500,-91 L20,-97.500 C10,-101 -10,-101 -20,-97.500 L-21.500,-91 Z", H.b) + f("M24,-86 C25.500,-103 18,-111.500 7,-112.500 Q17,-105 21.500,-91 Z", H.d) + `<path d="M-17,-101 H17 M-15,-104 H16 M-11,-107 H12" stroke="${H.ll}" stroke-width="1.100" stroke-dasharray="0.800 2.400" stroke-linecap="round" opacity="0.7" fill="none" />` + l("M-20,-97.500 C-10,-101 10,-101 20,-97.500", H.dd, 0.9, 0.7),
+        "bald": () => l("M-13.5,-100.5 Q-10.5,-105.8 -4.5,-107", "#ffffff", 2.8, 0.6) + dot(1, -107.2, 1.3, "#ffffff", 0.6), // no hair, only the light on the head
         "wavy": () => f("M-26,-84 C-33,-102 -29,-121 -13,-121 C-7,-124 -3,-121 0,-118 C4,-123 10,-122 14,-120 C30,-119 33,-101 26,-84 C25,-92 19,-93 15,-98 C9,-94 3,-97 0,-103 C-3,-97 -9,-94 -15,-98 C-19,-93 -25,-92 -26,-84 Z", H.b) + f("M26,-84 C33,-101 30,-119 14,-120 C24,-112 23,-101 19,-94.500 Q24,-91 26,-84 Z", H.d) + s("M0,-117 Q-3,-109 0,-103 M-22,-92 Q-27,-104 -18,-113 M-12,-98 Q-15,-107 -7,-115 M12,-98 Q16,-106 9,-115") + g("M-26,-103 Q-24,-115 -13,-117.500 M4,-117 Q9,-119.500 14,-116", 1.900),
         "curly": () => [[-25, -84, 9], [25, -84, 9], [-24, -96, 10], [24, -96, 10], [-16, -108, 10], [17, -107, 10], [-5, -115, 10.5], [8, -114, 10], [-9, -102, 8], [2, -104, 9], [12, -101, 8]].map((q) => curl(...q)).join(""),
         "high-top": () => f("M-20,-96 L-23,-134 Q-12,-146 0,-144 Q12,-146 23,-134 L20,-96 Q0,-102 -20,-96 Z", H.b) + f("M20,-96 L23,-134 Q18,-141 10,-143.500 L11,-99 Z", H.d) + [[-18, -135, 7], [-6, -140, 7.5], [7, -140, 7.5], [18, -135, 7], [-15, -122, 6.5], [-2, -127, 7], [12, -123, 6.5], [-12, -108, 6], [1, -112, 6.5], [13, -108, 6]].map((q) => curl(...q)).join("") + l("M-20,-96 Q0,-102 20,-96", H.dd, 1.200) + fade(-98, -88),
@@ -9282,7 +9284,7 @@
           : _fs === "elw-elw" ? f("M-9.500,-75 Q0,-72.500 9.500,-75 Q6.500,-65.800 0,-65.800 Q-6.500,-65.800 -9.500,-75 Z", "#6d2420") + f("M-8.600,-74.700 Q0,-72.300 8.600,-74.700 L7.300,-71 Q0,-69.300 -7.300,-71 Z", "#ffffff") + f("M-4,-67.300 Q0,-69.500 4,-67.300 Q0,-65.300 -4,-67.300 Z", "#e07a6c") + l("M-9.500,-75 Q0,-72.500 9.500,-75 Q6.500,-65.800 0,-65.800 Q-6.500,-65.800 -9.500,-75 Z", INK, 1.200)
           : l("M-5,-75.500 Q0,-70.300 5,-75.500", INK, 1.900) + l("M-2,-70.200 q2,0.900 4,0", S.dd, 0.9, 0.6)}`;
       // soft shadow the fringe or the hat leaves on the forehead
-      const browShade = hairStyle === "hijab" ? "" : f("M-21.500,-90 Q-20,-101 -8,-102.500 Q8,-104 19,-97 Q21.500,-94 21.800,-90 Q19,-95 12,-96.500 Q-4,-98.500 -14,-95 Q-19,-93 -21.500,-90 Z", S.dd, headwear !== "none" && headwear !== "headphones" ? 0.4 : 0.22);
+      const browShade = hairStyle === "hijab" || (hairStyle === "bald" && !closedHat && headwear !== "beret") ? "" : f("M-21.500,-90 Q-20,-101 -8,-102.500 Q8,-104 19,-97 Q21.500,-94 21.800,-90 Q19,-95 12,-96.500 Q-4,-98.500 -14,-95 Q-19,-93 -21.500,-90 Z", S.dd, headwear !== "none" && headwear !== "headphones" ? 0.4 : 0.22);
       const neckSVG = f("M-6.500,-70 H6.500 V-60.500 Q0,-54.500 -6.500,-60.500 Z", S.b) + f("M-6.500,-68 H6.500 V-61.500 Q0,-56.500 -6.500,-62.500 Z", S.dd, 0.55);
 
       // ------------------------------------------------------------------ accessories
@@ -13846,7 +13848,7 @@
         // Long videos of full episodes, shown like a broadcast (seconds = length of the video)
         marathons: [{ name: "Seasons 1–5", video: "35uAzkqTyp4", seconds: 28376, seasons: [1, 5] }, { name: "Seasons 6–10", video: "FGkoMZa0vtw", seconds: 29626, seasons: [6, 10] }],
         art: '<path d="M3 38q10-14 21-6 10-8 21 6v6H3Z" fill="#7cc66a"/><path d="M36 5 19 25l4 4L41 11l1-7Z" fill="#f1e4cb"/><path d="m15 23 10 10M18 30l-6 7" stroke="#8a5834" stroke-width="4" stroke-linecap="round"/><circle cx="11" cy="11" r="5" fill="#ffcf4a"/>' },
-      { id: "gumball", group: "kids", name: "غامبول", about: "عالم غامبول المدهش بالعربي، طول اليوم", color: "#1b6a94", channel: "UCDeu_yKuIVxQJX1OUWXMedA", videos: ["cwlERd7fCl8"],
+      { id: "gumball", group: "kids", name: "Gumball", about: "The Amazing World of Gumball in Arabic, all day long", color: "#1b6a94", channel: "UCDeu_yKuIVxQJX1OUWXMedA", videos: ["cwlERd7fCl8"],
         art: '<path d="M14 30h20l4 13H10Z" fill="#c9404c"/><circle cx="24" cy="19" r="15" fill="#f1e4cb"/><circle cx="17" cy="21" r="4" fill="#4aa3d8"/><circle cx="26" cy="25" r="4" fill="#f08a3c"/><circle cx="31" cy="17" r="4" fill="#7cc66a"/><circle cx="22" cy="12" r="4" fill="#ffcf4a"/><rect x="20" y="35" width="8" height="5" rx="1.5" fill="#2a1b14"/>' },
       { id: "clarence", group: "kids", name: "Clarence", about: "Clarence episodes, all day long", color: "#4f7a34", channel: "UC_l5NBCJrwEfR0ne-KTlQ5Q", videos: ["HaxHLsTuQsw", "rcAuQyhBZaI"],
         art: '<path d="M8 29a16 16 0 0 1 32 0Z" fill="#ffcf4a"/><path d="M24 13v16" stroke="#c98f2a" stroke-width="2.5"/><path d="M6 29h30q9 0 9 6H20q-8 0-14-6Z" fill="#c9404c"/><circle cx="24" cy="13" r="2.5" fill="#c9404c"/>' },
