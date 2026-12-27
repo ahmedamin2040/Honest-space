@@ -9655,13 +9655,8 @@
           <circle id="sg-ring" cx="0" cy="0" r="24" fill="none" stroke="#ffffff" stroke-width="3" opacity="0" />
           <!-- Seagull container moved every frame via requestAnimationFrame -->
           <g id="sg-bird">
-            <!-- Flying Pose (shown before impact) -->
+            <!-- Flying Pose (shown before impact), drawn every frame by drawSeagullInFlight -->
             <g id="sg-fly">
-              <path id="sg-wing-flap" d="M-26,-4 Q-10,-28 6,-6" fill="none" stroke="${v.wing}" stroke-width="6.5" stroke-linecap="round" />
-              <ellipse cx="0" cy="0" rx="19" ry="9.5" fill="${v.body}" stroke="#1f2430" stroke-width="0.9" />
-              <circle cx="15" cy="-4" r="7.5" fill="${v.cap}" />
-              <path d="M21,-5 L32,-2 L21,-1 Z" fill="#e8a838" />
-              <circle cx="17.5" cy="-6" r="1.5" fill="#111" />
             </g>
             <!-- Flattened Splat Pose (pressed against outside glass, slides down smoothly) -->
             <g id="sg-splat" style="display:none">
@@ -9684,6 +9679,90 @@
       `;
     }
 
+    const SEAGULL_FLIGHT_SEC = 5.2;
+    // The way to the glass: x and y on screen from the point of impact, and size (1 = at the glass)
+    const SEAGULL_PATH = [
+      [470, -150, 0.2], [380, -130, 0.24], [280, -90, 0.32], [165, -40, 0.44], [80, 60, 0.57],
+      [-85, 50, 0.64], [-95, -100, 0.68], [55, -120, 0.71], [85, 45, 0.75], [-45, 85, 0.79], [-112, 5, 0.82], [-85, -70, 0.86],
+    ].map(([x, y, k]) => [x / k, y / k, 600 / k - 600]).concat([[-22, -20, 95], [0, 0, 0], [22, 20, -95]]);
+
+    // Where the bird is at t (0 to 1), its speed and its acceleration, on one smooth curve
+    function seagullPathAt(t) {
+      const n = SEAGULL_PATH.length - 3, at = Math.min(n - 1e-6, t * n), i = Math.floor(at), u = at - i, v = 1 - u;
+      const mix = (w) => [0, 1, 2].map((d) => w.reduce((sum, c, j) => sum + c * SEAGULL_PATH[i + j][d], 0));
+      return {
+        pos: mix([v * v * v / 6, (3 * u * u * u - 6 * u * u + 4) / 6, (-3 * u * u * u + 3 * u * u + 3 * u + 1) / 6, u * u * u / 6]),
+        vel: mix([-v * v / 2, (3 * u * u - 4 * u) / 2, (-3 * u * u + 2 * u + 1) / 2, u * u / 2]),
+        acc: mix([v, 3 * u - 2, 1 - 3 * u, u]),
+      };
+    }
+
+    function drawSeagullInFlight(bird, fly, t) {
+      const look = SEAGULL_VARIANTS[seagullRuntime.variantIdx % SEAGULL_VARIANTS.length];
+      const { pos, vel, acc } = seagullPathAt(t), side = seagullRuntime.side || 1;
+      for (const part of [pos, vel, acc]) part[0] *= side;
+      const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      const unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((c) => c / l); };
+      const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      const smooth = (from, to) => { const q = Math.max(0, Math.min(1, (t - from) / (to - from))); return q * q * (3 - 2 * q); };
+
+      // The body points along the path and leans into the turns; at the glass it is level
+      const flare = smooth(0.86, 1), ahead = unit(vel);
+      let up = acc.map((c, d) => c * (1 - flare) - (d === 1 ? 110 : 0));
+      const along = dot(up, ahead);
+      up = unit(up.map((c, d) => c - along * ahead[d]));
+      let out = cross(ahead, up);
+      const roll = smooth(0.08, 0.3) * Math.PI * 2 * side, cr = Math.cos(roll), sr = Math.sin(roll);
+      [up, out] = [up.map((c, d) => c * cr + out[d] * sr), out.map((c, d) => c * cr - up[d] * sr)];
+      const at = (f, o, h) => [0, 1, 2].map((d) => ahead[d] * f + out[d] * o + up[d] * h);
+
+      const xy = (q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`;
+      const tone = (hex, by) => "#" + [1, 3, 5].map((i) => {
+        const c = parseInt(hex.slice(i, i + 2), 16);
+        return Math.round(by < 0 ? c * (1 + by) : c + (255 - c) * by).toString(16).padStart(2, "0");
+      }).join("");
+      const line = `stroke="#1f2430" stroke-width="0.9" stroke-linejoin="round"`;
+      const parts = [];
+
+      // Long glides between strong beats; the outer half of each wing follows the inner half
+      const beat = 0.35 + 0.65 * Math.max(0, Math.sin(t * Math.PI * 7)) * (1 - flare);
+      const phase = t * SEAGULL_FLIGHT_SEC * 15;
+      const inner = 0.16 + 0.62 * beat * Math.sin(phase) * (1 - flare * 0.7) + flare * 0.2;
+      const outer = inner * 0.5 - 0.12 + 0.6 * beat * Math.sin(phase - 1) * (1 - flare * 0.7) + flare * 0.25;
+      const drop = 3 + 13 * flare;
+      for (const s of [-1, 1]) {
+        const elbow = [5 + 17 * Math.cos(inner), 3 + 17 * Math.sin(inner)];
+        const tip = [elbow[0] + 23 * Math.cos(outer), elbow[1] + 23 * Math.sin(outer)];
+        const a = at(8, s * 5, 3), b = at(11, s * elbow[0], elbow[1]), c = at(-4, s * tip[0], tip[1] - drop * 0.3);
+        const d = at(-5, s * elbow[0], elbow[1] - drop), e = at(-8, s * 5, 3 - drop);
+        const bend = at(9, s * (elbow[0] + tip[0]) / 2, (elbow[1] + tip[1]) / 2 + 1.5);
+        const light = (p, q, w) => {
+          const n = unit(cross(q.map((v, i) => v - p[i]), w.map((v, i) => v - p[i])));
+          return Math.abs(n[1]) * 0.26 - 0.2;
+        };
+        parts.push({ z: (a[2] + b[2] + d[2] + e[2]) / 4, svg: `<path d="M${xy(a)} L${xy(b)} L${xy(d)} L${xy(e)} Z" fill="${tone(look.wing, light(a, b, d))}" ${line} />` });
+        parts.push({ z: (b[2] + c[2] + d[2]) / 3, svg: `<path d="M${xy(b)} Q${xy(bend)} ${xy(c)} L${xy(d)} Z" fill="${tone(look.wing, light(b, c, d) - 0.1)}" ${line} />` });
+      }
+      const tail = [at(-14, -2, 1), at(-29, -8, 1), at(-31, 0, 1), at(-29, 8, 1), at(-14, 2, 1)];
+      parts.push({ z: tail[2][2] * 0.7, svg: `<path d="M${tail.map(xy).join(" L")} Z" fill="${look.wing}" ${line} />` });
+
+      const flat = Math.hypot(ahead[0], ahead[1]), long = Math.hypot(19 * flat, 9.5 * ahead[2]);
+      const turn = Math.atan2(ahead[1], ahead[0]) * 180 / Math.PI;
+      parts.push({ z: 0, svg: `<ellipse rx="${long.toFixed(1)}" ry="9.5" transform="rotate(${turn.toFixed(1)})" fill="${look.body}" ${line} />` });
+
+      const head = at(16, 0, 5), beak = at(30, 0, 3), b1 = at(21, -3, 4.5), b2 = at(21, 3, 4.5), b3 = at(21, 0, 1.5), b4 = at(21, 0, 7);
+      const bill = `<path d="M${xy(b1)} L${xy(b4)} L${xy(b2)} L${xy(b3)} Z M${xy(b1)} L${xy(beak)} L${xy(b2)} Z M${xy(b4)} L${xy(beak)} L${xy(b3)} Z" fill="#e8a838" stroke="#e8a838" stroke-width="0.8" stroke-linejoin="round" />`;
+      const eyes = [-1, 1].map((s) => at(20, s * 5.4, 7.5)).filter((q) => q[2] < head[2] + 1)
+        .map((q) => `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="1.6" fill="#111" />`).join("");
+      const skull = `<circle cx="${head[0].toFixed(1)}" cy="${head[1].toFixed(1)}" r="7.8" fill="${look.cap}" ${line} />`;
+      parts.push({ z: head[2] * 1.2, svg: beak[2] > head[2] ? bill + skull + eyes : skull + eyes + bill });
+
+      fly.innerHTML = parts.sort((p, q) => q.z - p.z).map((part) => part.svg).join("");
+      const size = 600 / (600 + pos[2]);
+      bird.setAttribute("transform", `translate(${(pos[0] * size).toFixed(1)}, ${(pos[1] * size).toFixed(1)}) scale(${(1.3 * size).toFixed(3)})`);
+      bird.setAttribute("opacity", Math.min(1, t * 9).toFixed(2));
+    }
+
     function stepSeagullAnimation(now) {
       if (!seagullRuntime.active) return;
       const bird = document.getElementById("sg-bird");
@@ -9691,13 +9770,14 @@
       const splat = document.getElementById("sg-splat");
       const ring = document.getElementById("sg-ring");
       const trail = document.getElementById("sg-trail");
-      const flap = document.getElementById("sg-wing-flap");
       if (!bird || !fly || !splat) {
         seagullRuntime.rafId = null;
         return;
       }
 
-      const elapsed = (now - seagullRuntime.startMs) / 1000;
+      // The flight ends, and the bonk starts, at elapsed = 1.8
+      const flown = (now - seagullRuntime.startMs) / 1000;
+      const elapsed = flown - SEAGULL_FLIGHT_SEC + 1.8;
       const TOTAL_DUR = 7.4;
 
       if (elapsed >= TOTAL_DUR) {
@@ -9708,21 +9788,10 @@
       }
 
       if (elapsed < 1.8) {
-        // Phase 1: Flying in from upper-left sky towards center of window
-        const t = elapsed / 1.8;
-        const ease = 1 - Math.pow(1 - t, 2.2);
-        const x = -210 * (1 - ease);
-        const y = -115 * (1 - ease);
-        const sc = 0.34 + 0.96 * ease;
-        const rot = -10 * (1 - ease) + 4 * ease;
+        // Phase 1: Out of the distance, a roll, a full loop, then a turn straight at the glass
         fly.style.display = "inline";
         splat.style.display = "none";
-        bird.setAttribute("transform", `translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${sc.toFixed(3)})`);
-        bird.setAttribute("opacity", String(Math.min(1, t * 4.5).toFixed(2)));
-        if (flap) {
-          const flapY = Math.cos(elapsed * 22) * 18;
-          flap.setAttribute("d", `M-26,${(-4 + flapY * 0.4).toFixed(1)} Q-10,${(-22 + flapY).toFixed(1)} 6,-6`);
-        }
+        drawSeagullInFlight(bird, fly, Math.max(0, flown / SEAGULL_FLIGHT_SEC));
         if (ring) ring.setAttribute("opacity", "0");
         if (trail) trail.setAttribute("opacity", "0");
       } else if (elapsed < 2.15) {
@@ -9785,6 +9854,8 @@
       const jitterX = Math.round((Math.random() - 0.5) * 48);
       seagullRuntime.variantIdx = (seagullRuntime.variantIdx + 1 + Math.floor(Math.random() * 3)) % SEAGULL_VARIANTS.length;
       seagullRuntime.windowX = windowCenters[nextWinIdx] + jitterX;
+      // It comes from the side with the most sky
+      seagullRuntime.side = nextWinIdx === 0 ? 1 : nextWinIdx === 2 ? -1 : Math.random() < 0.5 ? 1 : -1;
       seagullRuntime.active = true;
       seagullRuntime.startMs = performance.now();
       setSvgMountContent("cafe-seagull-mount", renderAmbientSeagullSVG());

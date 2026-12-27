@@ -291,6 +291,35 @@ test('café radio: Huberman is in Podcast and opens its playlist', async (t) => 
   assert.deepEqual(errors, []);
 });
 
+test('the seagull flies in smoothly, hits the glass and leaves', async (t) => {
+  const { page, errors } = await open(t, { viewport: { width: 1200, height: 736 } });
+  const frame = await cafe(page);
+  const r = await frame.evaluate(() => {
+    spawnAmbientSeagull();
+    cancelAnimationFrame(seagullRuntime.rafId);
+    seagullRuntime.startMs = 0;
+    const real = window.requestAnimationFrame, el = (id) => document.getElementById(id), at = [];
+    window.requestAnimationFrame = () => 0;
+    for (let s = 0; s < SEAGULL_FLIGHT_SEC; s += 1 / 60) {
+      stepSeagullAnimation(s * 1000);
+      at.push(el('sg-bird').getAttribute('transform').match(/-?[\d.]+/g).map(Number));
+    }
+    const bad = el('sg-fly').innerHTML.includes('NaN') || at.flat().some(Number.isNaN);
+    stepSeagullAnimation((SEAGULL_FLIGHT_SEC + 0.05) * 1000);
+    const splat = el('sg-splat').style.display, ring = Number(el('sg-ring').getAttribute('opacity'));
+    stepSeagullAnimation((SEAGULL_FLIGHT_SEC + 5.7) * 1000);
+    window.requestAnimationFrame = real;
+    return { bad, at, splat, ring, left: !el('sg-bird') };
+  });
+  assert.equal(r.bad, false);
+  assert.ok(r.at.every(([x, y], i) => !i || Math.hypot(x - r.at[i - 1][0], y - r.at[i - 1][1]) < 9), 'no jumps');
+  const [x, y, size] = r.at.at(-1);
+  assert.ok(Math.hypot(x, y) < 6 && size > 1.2, `ends at the glass: ${x}, ${y}, ${size}`);
+  assert.equal(r.splat, 'inline');
+  assert.ok(r.ring > 0.5 && r.left);
+  assert.deepEqual(errors, []);
+});
+
 test('deleting an account needs the right password, then leaves nothing behind', async (t) => {
   const { page, errors } = await open(t);
   await signIn(page);
