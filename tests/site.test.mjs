@@ -167,7 +167,7 @@ test('café TV: Adventure Time full episodes run by the clock, beside the live c
   const urls = [];
   await page.route(/www\.youtube\.com/, (r) => {
     const u = new URL(r.request().url()), id = u.pathname.split('/').pop(); urls.push(u);
-    return r.fulfill({ contentType: 'text/html', body: `<script>const say = (id) => parent.postMessage(JSON.stringify({ event: 'infoDelivery', info: { videoData: { video_id: id, title: 't', author: 'a', isLive: ${id.startsWith('uZka')}, isPlayable: true } } }), '*');
+    return r.fulfill({ contentType: 'text/html', body: `<script>const say = (id) => parent.postMessage(JSON.stringify({ event: 'infoDelivery', info: { videoData: { video_id: id, title: 't', author: 'a', isLive: ${id === 'DCOwDr3NaeA'}, isPlayable: true } } }), '*');
       addEventListener('message', () => say('${id}')); addEventListener('click', () => say('suggested01'));</script>` });
   });
   const frame = await cafe(page);
