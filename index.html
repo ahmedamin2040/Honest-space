@@ -1325,7 +1325,7 @@
     .ctv-seasons { display: flex; gap: 6px; padding-bottom: 6px; overflow-x: auto; scrollbar-width: none; }
     .ctv-seasons button { flex: 1 0 44px; min-height: 38px; border-radius: 9px; background: #2a1b14; border: 2px solid transparent; font-size: 13px; font-weight: 600; color: #f5ead8; }
     .ctv-seasons [data-tv-back] { flex: 0 0 72px; position: sticky; left: 0; z-index: 1; border-color: #5a4030; }
-    .ctv-ep-list { height: 134px; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); grid-auto-rows: 40px; gap: 4px 6px; }
+    .ctv-ep-list { height: 118px; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); grid-auto-rows: 40px; gap: 4px 6px; }
     .ctv-ep-list button { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 10px; border-radius: 8px; background: #2a1b14; border: 2px solid transparent; font-size: 13px; text-align: left; color: #f5ead8; }
     .ctv-ep-list b { flex: none; min-width: 20px; color: #ecb45f; }
     .ctv-ep-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1334,7 +1334,12 @@
     .ctv-list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
     .ctv-tools { display: flex; gap: 8px; }
     .ctv [hidden] { display: none; }
-    .ctv-sub { display: flex; gap: 6px; padding-bottom: 6px; }
+    .ctv-sub { display: flex; gap: 6px; margin-bottom: 6px; }
+    .ctv-mates { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); max-height: 126px; overflow-y: auto; overscroll-behavior: contain; }
+    .ctv-mates button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    @media (max-width: 639px) { .ctv-mates { max-height: 144px; } .ctv-sub.ctv-mates button { padding: 0 2px; font-size: 11.5px; } }
+    @media (max-width: 639px) and (min-height: 660px) { .ctv-mates { max-height: 170px; } }
+    @media (min-width: 640px) { .ctv-mates { grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); } }
     .ctv-sub button { flex: 1; min-height: 38px; padding: 0 8px; border-radius: 9px; background: #2a1b14; border: 2px solid transparent; font-size: 13px; font-weight: 600; color: #f5ead6; }
     .ctv-sub button:hover { background: #3a271c; }
     .ctv-sub button[aria-pressed="true"] { border-color: #ecb45f; background: #3a271c; }
@@ -1344,13 +1349,13 @@
     .is-wide .ctv-screen { flex: 1; min-height: 0; aspect-ratio: auto; border: 0; border-radius: 0; background: #000; }
     .is-wide .ctv-top { padding-bottom: 6px; }
     .is-wide .ctv-now, .is-wide .ctv-eps, .is-wide .ctv-sub, .is-wide .ctv-list { display: none; }
-    .ctv-ch { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; min-height: 82px; padding: 8px 3px; border-radius: 9px; background: #2a1b14; border: 2px solid transparent; font-size: 12px; font-weight: 600; line-height: 1.2; color: #f5ead6; }
+    .ctv-ch { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; min-height: 68px; padding: 6px 3px; border-radius: 9px; background: #2a1b14; border: 2px solid transparent; font-size: 12px; font-weight: 600; line-height: 1.2; color: #f5ead6; }
     .ctv-ch:hover { background: #3a271c; }
     .ctv-ch[aria-pressed="true"] { border-color: #ecb45f; background: #3a271c; }
-    .ctv-ch svg { width: 38px; height: 38px; flex: none; }
+    .ctv-ch svg { width: 32px; height: 32px; flex: none; }
     @media (max-width: 480px) {
       .ctv { padding: 9px; }
-      .ctv-ch { font-size: 11px; }
+      .ctv-ch { font-size: 10.5px; padding: 6px 0; }
       .ctv-ident svg { width: 48px; height: 48px; }
       .ctv-ident strong { font-size: 18px; }
       .ctv-ident { gap: 5px; }
@@ -13692,25 +13697,60 @@
     // follows a channel by itself, but only works while it has a single live stream, so channels that run
     // several at once list theirs in `videos` and those are tried first. A stream that ended is skipped.
     // If nothing is live, the channel's own latest videos play instead, and the set says so.
+    // Checked on 27 December 2026: every one of these was live, and allowed to play outside YouTube.
+    // A broadcast that ended is replaced by whatever its channel has live, then by its latest videos.
     const CAFE_TV_CHANNELS = [
-      { id: "bbc-earth", name: "BBC Earth", about: "Nature, wildlife and documentaries", color: "#0d4f63", channel: "UCwmZiChSryoWQCZMIQezgTg", videos: [],
+      { id: "bbc-earth", group: "docs", name: "BBC Earth", about: "Nature, wildlife and documentaries", color: "#0d4f63", channel: "UCwmZiChSryoWQCZMIQezgTg", videos: [],
         art: '<circle cx="24" cy="24" r="17" fill="#3f9fc4"/><path d="M12 15q8-6 13-2t-2 9-9 3-5-1q-1-6 3-9ZM28 26q8-3 11 1-1 8-8 11-5-5-3-12Z" fill="#8fcf7a"/><ellipse cx="24" cy="24" rx="22" ry="7" fill="none" stroke="#f1e4cb" stroke-width="2" transform="rotate(-24 24 24)"/>' },
-      { id: "explore", name: "Explore.org", about: "Live wildlife and animal cameras", color: "#3d5a2a", channel: "UC-2KSeUU5SMCX6XLRD-AEvw", videos: ["0P_LBKqVbfs", "OOT6YlOYgaU", "DHUnz4dyb54", "Fz6sl9YJZE0"],
+      { id: "explore", group: "docs", name: "Explore.org", about: "Live wildlife and animal cameras", color: "#3d5a2a", channel: "UC-2KSeUU5SMCX6XLRD-AEvw", videos: ["0P_LBKqVbfs", "OOT6YlOYgaU", "DHUnz4dyb54", "Fz6sl9YJZE0"],
         art: '<circle cx="13" cy="14" r="6" fill="#8a5834"/><circle cx="35" cy="14" r="6" fill="#8a5834"/><circle cx="24" cy="26" r="17" fill="#a86c42"/><ellipse cx="24" cy="32" rx="8.500" ry="6.500" fill="#ecd2ae"/><ellipse cx="24" cy="29" rx="3.400" ry="2.500" fill="#2c1a10"/><circle cx="17" cy="22" r="2.200" fill="#2c1a10"/><circle cx="31" cy="22" r="2.200" fill="#2c1a10"/><path d="M24 31v3" stroke="#2c1a10" stroke-width="1.600" stroke-linecap="round"/>' },
+      { id: "aljazeera-doc", group: "docs", name: "الجزيرة الوثائقية", about: "أفلام وثائقية بالعربي على مدار اليوم", channel: "UC0LSnqrwqtMwl2YwfUpO66g", videos: ["TiPYdMXt_XI"] },
+      { id: "asharq-discovery", group: "docs", name: "الشرق ديسكفري", about: "برامج ديسكفري الوثائقية بالعربي", channel: "UCJdfy_z2iMsODx70_c2HHxQ", videos: ["FlzMedKfQOs"] },
+      { id: "quest-arabiya", group: "docs", name: "كويست عربية", about: "مغامرات وعلوم وهندسة بالعربي", channel: "UCR7t5Okz1WlO5WktFE2iKWA", videos: ["t4i5FCXJlP4"] },
+      { id: "natgeo", group: "docs", name: "National Geographic", about: "Investigations into smuggling and crime", channel: "UCpVm7bg6pXKo1Pr6k5kxG9A", videos: ["5Z5z9s-A7Vk"] },
+      { id: "natgeo-animals", group: "docs", name: "Nat Geo Animals", about: "Wildlife, day and night", channel: "UCDPk9MG2RexnOMGTD-YnSnA", videos: ["JEvAKgSY3II", "MiQe9ob9aDc"] },
+      { id: "love-nature", group: "docs", name: "Love Nature", about: "Wildlife and nature films", channel: "UCRZPkuHwaoKwTP3CYPdVldg", videos: ["Zns4k_dICzs"] },
+      { id: "bbc-science", group: "docs", name: "BBC Earth Science", about: "Space and science", channel: "UCdsOTr6SmDrxuWE7sJFrkhQ", videos: ["KGZtDK8hZ60"] },
+      { id: "dateline", group: "docs", name: "Dateline", about: "True crime investigations by NBC", channel: "UCu3sKtOW9TGaErPsAYVPplA", videos: ["wJz2hdgnIlA"] },
+      { id: "fbi-files", group: "docs", name: "The FBI Files", about: "Real cases from the FBI crime lab", channel: "UCVVXDVee0JZ2dlPYtpdTZVg", videos: ["AmqaQouXKhs"] },
+      { id: "unsolved", group: "docs", name: "Unsolved Mysteries", about: "Mysteries and cold cases", channel: "UCzirOgADPOz0eapgwBcX9Gw", videos: ["5CDcgYH0Ot0"] },
+      { id: "talksport", group: "sports", name: "talkSPORT", about: "Football talk, news and analysis in English", color: "#4a3d0a", channel: "UCWw6scNyopJ0yjMu1SyOEyw", videos: ["uLWEssCrXYc"],
+        art: '<circle cx="24" cy="24" r="19" fill="#f3ead9"/><path d="m24 15 8 6-3 9.500H19L16 21Z" fill="#2c2630"/><path d="M24 15V5.500M32 21l9.500-3M29 30.500l6 8.500M19 30.500 13 39M16 21l-9.500-3" stroke="#2c2630" stroke-width="2.200" stroke-linecap="round"/>' },
+      { id: "wwe-arabic", group: "sports", name: "WWE بالعربي", about: "أقوى نزالات المصارعة بالتعليق العربي", channel: "UCOSX-qGZ-ZDHkP_jArz4ZFA", videos: ["qwmTkqunys8"] },
+      { id: "bein-haber", group: "sports", name: "beIN SPORTS", about: "Sports news from beIN, in Turkish", channel: "UCPe9vNjHF1kEExT5kHwc7aw", videos: ["i7UpPgxfZZ8"] },
+      { id: "a-spor", group: "sports", name: "A Spor", about: "Football news and transfers, in Turkish", channel: "UCJElRTCNEmLemgirqvsW63Q", videos: ["w2UJlPU9DRo"] },
+      { id: "top-calcio", group: "sports", name: "Top Calcio 24", about: "Italian football talk, in Italian", channel: "UC3yM6JHZSBlU8crXIDHK-kQ", videos: ["smcQvzsh5Qo"] },
+      { id: "wwe-vault", group: "sports", name: "WWE Vault", about: "Classic wrestling, full matches", channel: "UCNSnSemXKDc9UEZ7m31wY9Q", videos: ["e4L2JCHy45Y"] },
+      { id: "bellator", group: "sports", name: "Bellator MMA", about: "Mixed martial arts fights", channel: "UCnkMTsKYqhHm6l6GQzg4szg", videos: ["8abIh8r3sZg"] },
+      { id: "top-gear", group: "sports", name: "Top Gear", about: "Cars, races and challenges", channel: "UCx6xmIOXqnQ79ZI6VVpARXw", videos: ["Xw2Xu5wKQVw"] },
+      { id: "goodwood", group: "sports", name: "Goodwood Racing", about: "Classic car racing", channel: "UC8rador8CU-pTJ6p7WNiv6w", videos: ["F4bjl7NlRwY", "t9JtHm_NfEM"] },
+      { id: "monster-jam", group: "sports", name: "Monster Jam", about: "Monster trucks in the stadium", channel: "UCngNXEVdMZge3OpnD8Ca0Lw", videos: ["RqKO2ICkXj4"] },
+      { id: "outside", group: "sports", name: "Outside TV", about: "Skiing and mountain sports", channel: "UCl3x43YzlP2RyWCNpOWV2oA", videos: ["w5QXc940uCQ"] },
+      { id: "sky-arabia", group: "news", name: "سكاي نيوز عربية", about: "أخبار العالم بالعربي", channel: "UCIJXOvggjKtCagMfxvcCzAA", videos: ["ppgTP8xQQsM"] },
+      { id: "aljazeera", group: "news", name: "الجزيرة", about: "أخبار على مدار الساعة", channel: "UCfiwzLy-8yKzIbsmZTzxDgw", videos: ["bNyUyrR0PHo"] },
+      { id: "alarabiya", group: "news", name: "العربية", about: "أخبار على مدار الساعة", channel: "UCahpxixMCwoANAftn6IxkTg", videos: ["n7eQejkXbnM"] },
+      { id: "alqahera", group: "news", name: "القاهرة الإخبارية", about: "أخبار من القاهرة", channel: "UCktyejXTxWaKfrgp1Oq7CMQ", videos: ["AzJ2LvNa1Zs"] },
+      { id: "alarabiya-business", group: "news", name: "العربية بيزنس", about: "اقتصاد وأسواق بالعربي", channel: "UC0mthbFRIm_uYkkzMX09sJw", videos: ["27TJ45U-HJ8"] },
+      { id: "bbc-news", group: "news", name: "BBC News", about: "World news", channel: "UC16niRr50-MSBwiO3YDb3RA", videos: ["-NabWfv-VdA"] },
+      { id: "sky-news", group: "news", name: "Sky News", about: "World news from London", channel: "UCoMdktPbSTixAyNGwb-UYkQ", videos: ["53SxFKpbKDE"] },
+      { id: "dw-news", group: "news", name: "DW News", about: "World news from Germany", channel: "UCknLrEdhRCp1aegoMqRaCZg", videos: ["LuKwFajn37U"] },
+      { id: "bloomberg", group: "news", name: "Bloomberg", about: "Business, markets and technology", channel: "UCIALMKvObZNtJ6AmdCLP7Lg", videos: ["QB5BNdBFujE"] },
+      { id: "space", group: "news", name: "Space News", about: "Rockets and launches, by NASASpaceflight", channel: "UCSUu1lih2RifWkKtDOJdsBA", videos: ["mhJRzQsLZGg"] },
+      { id: "fox-weather", group: "news", name: "FOX Weather", about: "Storms and weather", channel: "UC1FbPiXx59_ltnFVx7IxWow", videos: ["wt6SIE7BXS8"] },
       { id: "wb-kids", group: "kids", name: "WB Kids", about: "Cartoons and animated shows", color: "#8c2f6b", channel: "UC9trsD1jCTXXtN3xIOIU8gg", videos: ["PKyeQMwQUWA", "a4osJ3eOF8k"],
         art: '<path d="m24 3 6 12.500 14 1.800-10.200 9.600L36.400 41 24 34.200 11.600 41l2.600-14.100L4 17.300l14-1.800Z" fill="#ffcf4a" stroke="#ffcf4a" stroke-width="3" stroke-linejoin="round"/><circle cx="19.500" cy="21" r="2.300" fill="#3a1a2c"/><circle cx="28.500" cy="21" r="2.300" fill="#3a1a2c"/><path d="M18.500 27q5.500 5.500 11 0" fill="none" stroke="#3a1a2c" stroke-width="2.200" stroke-linecap="round"/>' },
       { id: "adventure-time", group: "kids", name: "Adventure Time", about: "Adventure Time episodes, all day long", color: "#1f5f8c", channel: "UCFuU-5B1eKAWaTeLUu3JuyA", videos: ["DCOwDr3NaeA", "uZkaJ3e9nfY", "X8rdQbshiRs"],
         // Long videos of full episodes, shown like a broadcast (seconds = length of the video)
         marathons: [{ name: "Seasons 1–5", video: "35uAzkqTyp4", seconds: 28376, seasons: [1, 5] }, { name: "Seasons 6–10", video: "FGkoMZa0vtw", seconds: 29626, seasons: [6, 10] }],
         art: '<path d="M3 38q10-14 21-6 10-8 21 6v6H3Z" fill="#7cc66a"/><path d="M36 5 19 25l4 4L41 11l1-7Z" fill="#f1e4cb"/><path d="m15 23 10 10M18 30l-6 7" stroke="#8a5834" stroke-width="4" stroke-linecap="round"/><circle cx="11" cy="11" r="5" fill="#ffcf4a"/>' },
-      { id: "talksport", name: "talkSPORT", about: "Football talk, news and analysis in English", color: "#4a3d0a", channel: "UCWw6scNyopJ0yjMu1SyOEyw", videos: ["uLWEssCrXYc"],
-        art: '<circle cx="24" cy="24" r="19" fill="#f3ead9"/><path d="m24 15 8 6-3 9.500H19L16 21Z" fill="#2c2630"/><path d="M24 15V5.500M32 21l9.500-3M29 30.500l6 8.500M19 30.500 13 39M16 21l-9.500-3" stroke="#2c2630" stroke-width="2.200" stroke-linecap="round"/>' },
-      { id: "sky-arabia", name: "Sky News Arabia", about: "Arabic news, سكاي نيوز عربية", color: "#8f1f2a", channel: "UCIJXOvggjKtCagMfxvcCzAA", videos: [],
-        art: '<rect x="5" y="9" width="38" height="30" rx="5" fill="#f1e4cb"/><rect x="10" y="14" width="15" height="12" rx="2" fill="#c9404c"/><path d="M29 16h9M29 21h9M29 26h9M10 31h28M10 35h18" stroke="#5b2a2e" stroke-width="2.200" stroke-linecap="round"/>' },
     ];
-
-    // One button on the set, several channels inside it
-    const CAFE_TV_GROUPS = { kids: { name: "Cartoon", art: CAFE_TV_CHANNELS.find((c) => c.id === "wb-kids").art } };
+    const CAFE_TV_GROUPS = {
+      docs: { name: "Documentaries", color: "#0d4f63", art: CAFE_TV_CHANNELS.find((c) => c.id === "bbc-earth").art },
+      sports: { name: "Sports", color: "#4a3d0a", art: CAFE_TV_CHANNELS.find((c) => c.id === "talksport").art },
+      news: { name: "News", color: "#8f1f2a", art: '<rect x="5" y="9" width="38" height="30" rx="5" fill="#f1e4cb"/><rect x="10" y="14" width="15" height="12" rx="2" fill="#c9404c"/><path d="M29 16h9M29 21h9M29 26h9M10 31h28M10 35h18" stroke="#5b2a2e" stroke-width="2.200" stroke-linecap="round"/>' },
+      kids: { name: "Cartoon", color: "#8c2f6b", art: CAFE_TV_CHANNELS.find((c) => c.id === "wb-kids").art },
+    };
+    CAFE_TV_CHANNELS.forEach((c) => { const g = CAFE_TV_GROUPS[c.group]; c.art ||= g.art; c.color ||= g.color; });
 
     // Adventure Time: where each episode starts inside the two long videos. One line per season: number~second~name
     const CAFE_TV_EPISODES = [
@@ -13755,7 +13795,7 @@
             <div class="ctv-top"><h2 id="ctv-title">Café TV</h2><div class="ctv-tools"><button type="button" class="ctv-close" data-tv-full hidden>Full screen</button><button type="button" class="ctv-close" data-tv-close>Close ✕</button></div></div>
             <div class="ctv-screen"></div>
             <div class="ctv-now" aria-live="polite"><p></p><span class="ctv-tag" hidden><i></i><span></span></span></div>
-            <div class="ctv-sub" role="group" aria-label="Channels in this group" hidden></div>
+            <div class="ctv-sub ctv-mates" role="group" aria-label="Channels in this group" hidden></div>
             <div class="ctv-sub ctv-parts" role="group" aria-label="Live or full episodes" hidden></div>
             <div class="ctv-eps" role="group" aria-label="Episodes" hidden></div>
             <div class="ctv-list" role="group" aria-label="Channels">
@@ -13856,6 +13896,7 @@
         if (sub.dataset.group !== (c.group || "")) {
           sub.dataset.group = c.group || "";
           sub.innerHTML = mates.map((x) => `<button type="button" data-tv-channel="${x.id}">${x.name}</button>`).join("");
+          sub.scrollTop = 0;
         }
         document.querySelectorAll("#cafe-tv-backdrop [data-tv-channel], #cafe-tv-backdrop [data-tv-group]").forEach((b) =>
           b.setAttribute("aria-pressed", String(b.dataset.tvGroup ? b.dataset.tvGroup === c.group : b.dataset.tvChannel === c.id)));

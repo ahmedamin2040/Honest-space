@@ -162,6 +162,8 @@ test('café: the study book stays beside a drink and a sweet', async (t) => {
   }
 });
 
+const TUBE = '<body style="background:#035"></body>';
+
 test('café TV: Adventure Time full episodes run by the clock, beside the live channel', async (t) => {
   const { page, errors } = await open(t, { viewport: { width: 390, height: 844 } });
   const urls = [];
@@ -236,6 +238,32 @@ test('café TV: a tap on an episode opens the video at its start', async (t) => 
   const clock = Math.floor(Date.now() / 1000) % 29626;
   assert.ok(Math.abs(clock - Number(urls[2].split(' ')[1])) < 10, 'back on the clock');
   assert.deepEqual(errors, []);
+});
+
+test('café TV: four sections, each with its channels, and nothing loads before it is opened', async (t) => {
+  for (const viewport of [{ width: 1200, height: 736 }, { width: 390, height: 736 }]) {
+    const { page, errors } = await open(t, { viewport });
+    const urls = [];
+    await page.route(/www\.youtube\.com/, (r) => { urls.push(r.request().url()); return r.fulfill({ contentType: 'text/html', body: TUBE }); });
+    const frame = await cafe(page);
+    await frame.evaluate(() => CafeTV.show());
+    assert.deepEqual((await frame.locator('[data-tv-group]').allInnerTexts()).map((x) => x.trim()), ['Documentaries', 'Sports', 'News', 'Cartoon']);
+    const list = await frame.evaluate(() => CAFE_TV_CHANNELS.map((c) => ({ id: c.id, group: c.group, name: c.name, ok: /^UC[\w-]{22}$/.test(c.channel) && c.videos.every((v) => /^[\w-]{11}$/.test(v)) && Boolean(c.art && c.color && c.about) })));
+    assert.deepEqual(list.filter((c) => !c.ok), []);
+    assert.equal(new Set(list.map((c) => c.id)).size, list.length);
+    for (const group of ['docs', 'sports', 'news']) {
+      await frame.click(`[data-tv-group="${group}"]`);
+      const mine = list.filter((c) => c.group === group);
+      assert.ok(mine.length >= 10 && mine.some((c) => /[\u0600-\u06ff]/.test(c.name)), `${group}: ten channels, some in Arabic`);
+      for (const c of mine) { await frame.click(`[data-tv-channel="${c.id}"]`); assert.match(await frame.locator('.ctv-ident strong').innerText(), new RegExp(c.name)); }
+      const box = await frame.locator('.ctv').boundingBox();
+      assert.ok(box.y >= 0 && box.y + box.height <= viewport.height, `${group} fits the window`);
+    }
+    assert.equal(urls.length, 0);
+    await frame.click('[data-tv-open]'); await page.waitForTimeout(300);
+    assert.equal(urls.length, 1);
+    assert.deepEqual(errors, []);
+  }
 });
 
 test('café TV: every listed episode has a place inside its video', async (t) => {
