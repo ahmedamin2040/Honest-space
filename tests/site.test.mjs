@@ -255,7 +255,9 @@ test('café TV: five sections, each with its channels, and nothing loads before 
     for (const group of ['docs', 'sports', 'news', 'cinema']) {
       await frame.click(`[data-tv-group="${group}"]`);
       const mine = list.filter((c) => c.group === group);
-      assert.ok(mine.length >= 9 && mine.some((c) => /[\u0600-\u06ff]/.test(c.name)), `${group}: enough channels, some in Arabic`);
+      const arabic = mine.some((c) => /[\u0600-\u06ff]/.test(c.name));
+      if (group === 'cinema') assert.ok(mine.length >= 6 && !arabic, 'Cinema is in English');
+      else assert.ok(mine.length >= 9 && arabic, `${group}: enough channels, some in Arabic`);
       for (const c of mine) { await frame.click(`[data-tv-channel="${c.id}"]`); assert.match(await frame.locator('.ctv-ident strong').innerText(), new RegExp(c.name)); }
       const box = await frame.locator('.ctv').boundingBox();
       assert.ok(box.y >= 0 && box.y + box.height <= viewport.height, `${group} fits the window`);
