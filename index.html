@@ -10300,11 +10300,12 @@
 
     const ocmP1Runtime = { mouseHouseOpen: false };
 
-    // While any menu is open the room behind it stands still, so the screen only has to draw the menu
+    // While any menu is open the room behind it stands still, so the screen only has to draw the menu.
+    // Behind a floating TV the room is in full view, so it goes on as usual
     let _pageMenuOpen = false; // a window of the main site is covering the café
     function syncRoomStill() {
       const open = currentRoute === "/cafe" && Boolean(
-        _pageMenuOpen || CafeTV.open || friendsModalOpen || baristaState.menuOpen ||
+        _pageMenuOpen || CafeTV.coversRoom() || friendsModalOpen || baristaState.menuOpen ||
         (!Life.isPreviewing() && (chatState.open || cafeRadioState.isOpen)) || // side panels: a replay stays visible next to them
         achievementRuntime.secretMenuOpen || ocmP1Runtime.mouseHouseOpen || post500Runtime.menuOpenFor || post500Runtime.nestCloseupOpen ||
         document.getElementById("chalkboard-stats-backdrop"));
@@ -14258,6 +14259,7 @@
       },
 
       frameBox() { const r = window.frameElement?.getBoundingClientRect(); return { x: r?.left || 0, y: r?.top || 0 }; },
+      coversRoom() { return this.open && (!this.mini || this.isAway()); },
       isAway() { return Boolean(window.frameElement?.closest(".view-section")?.classList.contains("hidden")); },
 
       // Keeps the window inside the café, or inside the site's page when you are out of the café
@@ -14265,6 +14267,7 @@
         const view = window.frameElement?.parentElement, away = this.mini && this.isAway();
         document.documentElement.classList.toggle("tv-only", away);
         view?.classList.toggle("cafe-float", away);
+        syncRoomStill();
         if (!this.mini) return;
         const page = window.frameElement ? window.parent : window, inside = away ? { x: 0, y: 0 } : this.frameBox();
         const menu = away ? page.document.getElementById("mobile-bottom-nav")?.offsetHeight || 0 : 0;

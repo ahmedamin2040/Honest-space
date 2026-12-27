@@ -322,6 +322,9 @@ test('café TV: it floats, moves, resizes and stays on every page without reload
     await frame.click('[data-tv-group="cinema"]'); await frame.click('[data-tv-channel="house"]');
     assert.equal(await frame.locator('[data-tv-float]').isVisible(), false);
     await frame.click('[data-tv-open]'); await frame.click('[data-tv-float]');
+    // The room stands still behind the big set, and lives on behind the floating one
+    const moving = () => frame.evaluate(() => !document.body.classList.contains('room-still') && document.getAnimations().filter((m) => m.playState === 'running' && m.effect.target?.closest('#cafe-scroller')).length > 10);
+    assert.equal(await moving(), true);
     let a = await box(); assert.ok(inside(a) && a.width < viewport.width * 0.75);
     await drag(-40, 150); let b = await box(); near(b, { ...a, x: Math.max(b.x, a.x - 40), y: a.y + 150 });
     await drag(3000, -3000); assert.ok(inside(await box()), 'it cannot be lost off the screen'); await drag(-60, 120);
@@ -333,14 +336,15 @@ test('café TV: it floats, moves, resizes and stays on every page without reload
     a = await box(); await frame.evaluate(() => navigate('/wardrobe')); await page.waitForTimeout(600); near(await box(), a);
     // Other pages of the site
     await page.evaluate(() => navigateTo('tasks')); await page.waitForTimeout(600);
-    b = await box(); near(b, a); assert.ok(inside(b));
+    b = await box(); near(b, a); assert.ok(inside(b)); assert.equal(await moving(), false, 'nothing moves while nobody can see the room');
     assert.equal(await page.locator('#view-tasks').isVisible(), true);
     await drag(-30, 60); a = await box(); near(a, { ...b, x: Math.max(a.x, b.x - 30), y: b.y + 60 });
     await page.evaluate(() => navigateTo('today')); near(await box(), a);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/float-${viewport.width}.png` });
     await page.evaluate(() => navigateTo('cafe')); near(await box(), a);
+    await frame.evaluate(() => navigate('/cafe')); await page.waitForTimeout(500); assert.equal(await moving(), true, 'back in the room, it lives on');
     await page.evaluate(() => navigateTo('gym')); await frame.click('[data-tv-dock]');
-    await frame.locator('.ctv-list').waitFor();
+    await frame.locator('.ctv-list').waitFor(); await page.waitForTimeout(300); assert.equal(await moving(), false);
     assert.equal(await page.locator('#view-cafe').evaluate((v) => v.className.includes('hidden') || v.className.includes('cafe-float')), false);
     assert.equal(await frame.evaluate(() => currentRoute), '/cafe');
     assert.equal(loads, 1, 'the same player all the way');
