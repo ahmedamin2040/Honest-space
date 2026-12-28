@@ -259,6 +259,49 @@ test('café: Bald is a hair style, it is saved and wears hats', async (t) => {
   assert.deepEqual(errors, []);
 });
 
+test('café: a big body reshapes the guest, is saved, and leaves the regular body as it was', async (t) => {
+  const { page, errors } = await open(t, { viewport: { width: 390, height: 844 } });
+  const frame = await cafe(page);
+  await frame.evaluate(() => navigate('/wardrobe'));
+  assert.deepEqual((await frame.locator('[data-body-type]').allInnerTexts()).map((x) => x.trim()), ['Regular', 'Big']);
+  await frame.click('[data-body-type="big"]');
+  assert.equal(await frame.evaluate(() => state.avatar.bodyType), 'big');
+  await frame.click('#randomize-avatar-btn');
+  assert.equal(await frame.evaluate(() => state.avatar.bodyType), 'big');
+  const r = await frame.evaluate(() => {
+    const draw = (x, legs = 68) => renderAvatarFigure({ ...DEFAULT_AVATAR, ...x }, legs);
+    const width = (bodyType) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.innerHTML = draw({ bodyType, outfit: 'polo', pants: 'slim', hairStyle: 'short' }); document.body.append(s); const w = s.firstElementChild.getBBox().width; s.remove(); return w; };
+    const old = { ...DEFAULT_AVATAR }; delete old.bodyType;
+    return {
+      broken: BODY_TYPES.flatMap((bodyType) => OUTFITS.flatMap((outfit) => PANTS.flatMap((pants) => [0, 68].map((legs) => draw({ bodyType, outfit, pants }, legs))))).filter((x) => /NaN|undefined|Infinity/.test(x)).length,
+      same: ['regular', 'constructor', 'nonsense', null].every((bodyType) => draw({ bodyType }) === renderAvatarFigure(old, 68)),
+      regular: width('regular'), big: width('big'),
+    };
+  });
+  assert.equal(r.broken, 0); assert.equal(r.same, true);
+  assert.ok(r.regular < r.big, JSON.stringify(r));
+  assert.deepEqual(errors, []);
+});
+
+test('café: the thobe is one piece, worn from either list and taken off in one go', async (t) => {
+  const { page, errors } = await open(t, { viewport: { width: 390, height: 844 } });
+  const frame = await cafe(page);
+  await frame.evaluate(() => navigate('/wardrobe'));
+  const worn = () => frame.evaluate(() => [state.avatar.outfit, state.avatar.pants, state.avatar.outfitColor]);
+  await frame.click('[data-outfit="hoodie"]'); await frame.click('[data-pants="cargo"]'); await frame.click('[data-outfit-color="#5f7896"]');
+  await frame.click('[data-outfit="thobe"]');
+  assert.deepEqual(await worn(), ['thobe', 'thobe', '#f7f4ec']);
+  await frame.click('[data-pants="slim"]');
+  assert.deepEqual(await worn(), ['hoodie', 'slim', '#5f7896']);
+  await frame.click('[data-pants="thobe"]');
+  assert.deepEqual(await worn(), ['thobe', 'thobe', '#f7f4ec']);
+  await frame.click('[data-outfit-color="#1c1c21"]'); await frame.click('[data-outfit="polo"]');
+  assert.deepEqual(await worn(), ['polo', 'slim', '#1c1c21']);
+  // Half a thobe is never drawn, whatever another device sends
+  assert.equal(await frame.evaluate(() => { const a = { ...DEFAULT_AVATAR, outfitColor: '#5f7896' }, d = (x) => renderAvatarFigure({ ...a, ...x }, 68), both = d({ outfit: 'thobe', pants: 'thobe' }); return d({ outfit: 'thobe' }) === both && d({ pants: 'thobe' }) === both; }), true);
+  assert.deepEqual(errors, []);
+});
+
 test('café TV: a floating broadcast that YouTube gives up on comes back by itself', async (t) => {
   const { page, errors } = await open(t, { viewport: { width: 1200, height: 736 } });
   await page.clock.install();
