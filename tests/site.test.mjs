@@ -947,6 +947,30 @@ test('before a game: B on the controller stays on the card, and a tablet with a 
   assert.deepEqual(errors, []);
 });
 
+test('football: every pass ends at a player and every shot goes to the goal, whatever is pressed', async (t) => {
+  const { page, errors } = await open(t);
+  const frame = await cafe(page);
+  await frame.evaluate(() => Arcade.show());
+  const ends = await frame.evaluate(() => {
+    const G = HonestArcade.GAMES.find((g) => g.id === 'soccer'), out = { player: 0, shot: 0, lost: 0 }; let x = 7; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
+    for (let g = 1; g <= 12; g++) {
+      const run = new HonestArcade.Run(G, { seed: g, mode: 'local' }), S = run.play.state, keys = [{}, {}]; let open = '', wait = 0;
+      for (let n = 0; n < 7000 && S[0] !== 3; n++) {
+        if (n % 12 === 0) for (const i of [0, 1]) keys[i] = { left: rnd() < 0.35, right: rnd() < 0.35, up: rnd() < 0.3, down: rnd() < 0.3, a: rnd() < 0.15, b: rnd() < 0.2, c: rnd() < 0.12, d: rnd() < 0.3 };
+        run.step(keys[0], keys[1]);
+        const e = S[6], had = open; if (open && (wait++ > 300 || S[0] === 4)) { out.lost++; open = ''; } // out of play, or nobody got it
+        else if (open && (S[14] || S[0] === 2 || e & 48)) { out[open]++; open = ''; } // somebody has it, a goal, a save or a block
+        if (!open && !S[14] && !(had && e & 48) && e & 6) { open = e & 2 ? 'player' : 'shot'; wait = 0; }
+        else if (open && e & 64) open = ''; // the post
+      }
+    }
+    return out;
+  });
+  assert.equal(ends.lost, 0, JSON.stringify(ends));
+  assert.ok(ends.player > 100 && ends.shot > 30, JSON.stringify(ends));
+  assert.deepEqual(errors, []);
+});
+
 test('football and penalties: whole matches end, and the buttons do what they say', async (t) => {
   const { page, errors } = await open(t);
   const frame = await cafe(page);

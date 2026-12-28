@@ -978,7 +978,7 @@
     function fresh(seed = 1) { const S = new Float64Array(SIZE); S[SEED] = (Math.abs(Math.floor(seed)) % 2147483000) + 1; S[CLOCK] = MATCH; for (let i = 0; i < 4; i++) rnd(S); kickoff(S, 0, 2.6); return S; }
 
     const gap = (S, o, x, y) => Math.hypot(S[o + X] - x, S[o + Y] - y);
-    function loose(S, n) { S[KP] = n; S[KT] = 0.28; S[OWN] = 0; S[HOLD] = 0; S[RECV] = 0; }
+    function loose(S, n) { S[BX] = lim(S[BX], L + 2, R - 2); S[BY] = lim(S[BY], T + 2, B - 2); S[KP] = n; S[KT] = 0.28; S[OWN] = 0; S[HOLD] = 0; S[RECV] = 0; }
     function take(S, n) { S[OWN] = n; S[LAST] = side(n); S[HOLD] = 0; S[RECV] = 0; S[BZ] = S[BVZ] = 0; S[KP] = 0; S[KT] = 0; }
 
     // The best teammate in the direction the player looks
@@ -1001,7 +1001,7 @@
     }
     function shoot(S, n, bits, power) {
       const o = who(n), t = side(n), aim = (bits & 8 ? 1 : 0) - (bits & 4 ? 1 : 0), dx = mouth(t) - S[BX], far = Math.max(12, Math.abs(dx)), slip = (rnd(S) + rnd(S) - 1) * (3 + far * 0.09) * (0.5 + power * 0.8);
-      const ty = MID + aim * (POST - 5) + slip, dy = ty - S[BY], len = Math.hypot(dx, dy) || 1, v = 175 + power * 140, time = len / v, high = power > 0.88 ? 13 + rnd(S) * 16 : power * 15;
+      const ty = MID + lim(aim * (POST - 5) + slip, 5 - POST, POST - 5), dy = ty - S[BY], len = Math.hypot(dx, dy) || 1, v = 175 + power * 140, time = -Math.log(1 - (0.16 * len) / v) / 0.16, high = power * 15;
       loose(S, n); S[LAST] = t; S[BVX] = (dx / len) * v; S[BVY] = (dy / len) * v; S[BVZ] = high / time + 80 * time; S[BZ] = 1; S[o + DX] = Math.sign(dx); S[o + DY] = 0; S[EV] |= SFX.shot;
     }
     function dead(S, team, kind, x, y) {
@@ -1051,12 +1051,12 @@
           if (S[o + SLIDE] > 0) { S[o + SLIDE] -= dt; vx = S[o + VX]; vy = S[o + VY]; if (S[o + SLIDE] <= 0) { S[o + SLIDE] = 0; S[o + STUN] = i ? 0.45 : 0.3; } } else if (S[o + STUN] > 0) { S[o + STUN] = Math.max(0, S[o + STUN] - dt); vx = vy = 0; rate = 7; } else {
             idea(S, t, i, ball, press, go); let v = go[2], dx = go[0] - S[o + X], dy = go[1] - S[o + Y];
             if (me && live) {
-              if (ix || iy) { dx = ix * 40; dy = iy * 40; v = (S[OWN] === n ? 69 : 77) * run; S[o + DX] = ix; S[o + DY] = iy; }
+              if ((ix || iy) && S[RECV] !== n) { dx = ix * 40; dy = iy * 40; v = (S[OWN] === n ? 69 : 77) * run; S[o + DX] = ix; S[o + DY] = iy; }
               else if (!S[OWN]) { const lead = S[BZ] > 14 ? 0.7 : lim(gap(S, o, S[BX], S[BY]) / 150, 0, 0.7); dx = S[BX] + S[BVX] * lead - S[o + X]; dy = S[BY] + S[BVY] * lead - S[o + Y]; v = 77; } else if (S[OWN] === n || mine || i) { dx = dy = 0; }
               if (S[OWN] !== n && (b & 32) && !(old & 32) && i && !(S[RECV] === n) && S[KP] !== n) { const f = Math.hypot(S[BX] - S[o + X], S[BY] - S[o + Y]) || 1, sx = ix || iy ? ix : (S[BX] - S[o + X]) / f, sy = ix || iy ? iy : (S[BY] - S[o + Y]) / f; S[o + SLIDE] = 0.36; S[o + VX] = sx * 140; S[o + VY] = sy * 140; S[o + DX] = sx; S[o + DY] = sy; }
             }
             const far = Math.hypot(dx, dy); if (S[o + SLIDE] > 0) { vx = S[o + VX]; vy = S[o + VY]; } else { const k = far > 1.5 ? v * Math.min(1, far / 9) / far : 0; vx = dx * k; vy = dy * k; }
-            if (!(me && live && (ix || iy)) && far > 6 && S[OWN] !== n) { S[o + DX] = dx / far; S[o + DY] = dy / far; }
+            if (!(me && live && (ix || iy) && S[RECV] !== n) && far > 6 && S[OWN] !== n) { S[o + DX] = dx / far; S[o + DY] = dy / far; }
           }
           if (S[o + SLIDE] <= 0) { S[o + VX] += (vx - S[o + VX]) * Math.min(1, rate * dt); S[o + VY] += (vy - S[o + VY]) * Math.min(1, rate * dt); }
           S[o + X] = lim(S[o + X] + S[o + VX] * dt, L - 6, R + 6); S[o + Y] = lim(S[o + Y] + S[o + VY] * dt, T - 5, B + 5);
@@ -1086,6 +1086,10 @@
         return;
       }
       if (S[KT] > 0) S[KT] -= dt; else S[KP] = 0;
+      if (S[RECV]) { // a pass always finds its man: the ball turns after him, and only another player on the way can have it
+        const q = who(S[RECV]), dx = lim(S[q + X], L + 3, R - 3) - S[BX], dy = lim(S[q + Y], T + 3, B - 3) - S[BY], far = Math.hypot(dx, dy), v = Math.min(Math.max(Math.hypot(S[BVX], S[BVY]), 105), far / dt);
+        if (far > 0.5) { S[BVX] = (dx / far) * v; S[BVY] = (dy / far) * v; } else S[BVX] = S[BVY] = 0;
+      }
       S[BVZ] -= 160 * dt; S[BZ] += S[BVZ] * dt; if (S[BZ] <= 0) { S[BZ] = 0; S[BVZ] = S[BVZ] < -26 ? -S[BVZ] * 0.5 : 0; } const drag = 1 - (S[BZ] > 0.5 ? 0.16 : 0.72) * dt; S[BVX] *= drag; S[BVY] *= drag; S[BX] += S[BVX] * dt; S[BY] += S[BVY] * dt;
       for (const t of [0, 1]) { const b = bits[t], r = S[RECV] && side(S[RECV]) === t; if (r && (b & 32)) S[CH0 + t] = Math.min(0.5, S[CH0 + t] + dt); else if (!r) S[CH0 + t] = 0; }
       const speed = Math.hypot(S[BVX], S[BVY]); let best = 0, near = 1e9;
