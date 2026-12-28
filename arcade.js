@@ -688,7 +688,7 @@
       this.api = api; this.keys = {}; this.held = new Map(); this.run = null; this.duel = null; this.paused = false;
       if (!document.getElementById("arcade-css")) { const s = document.createElement("style"); s.id = "arcade-css"; s.textContent = CSS; document.head.appendChild(s); }
       green = Boolean(api.load("green", 0));
-      this.quiet = api.load("sound", api.muted() ? 1 : 2) === 1;
+      this.quiet = api.load("sound", api.muted?.() ? 1 : 2) === 1;
       const el = this.el = document.createElement("div");
       el.id = "arcade";
       el.innerHTML = `<div class="arc" role="dialog" aria-modal="true" aria-label="Honest Arcade" tabindex="-1">

@@ -640,6 +640,8 @@ test('the arcade: games in order, harder as they go, sound with its own switch',
   assert.equal(await frame.evaluate(() => Boolean(Arcade.app.tuneOut)), false);
   await frame.evaluate(() => { Arcade.close(); return Arcade.show(); });
   assert.equal(await frame.getAttribute('[data-arc=sound]', 'aria-pressed'), 'false', 'the choice is remembered');
+  // A page left open since before an update still gets the newest games: they must open there too
+  await frame.evaluate(() => { Arcade.close(); const app = HonestArcade.open({ me: () => 'x', best: () => 0, saveBest: () => false, load: (k, other) => other, keep() {}, audio: () => null, friends: () => [], ended() {}, send() {}, close() {} }); app.solo('flight'); app.close(); });
   // The pigeon flies faster through narrower gaps the further it gets; the same go is easy at first
   const levels = await frame.evaluate(() => ['flight', 'stack', 'cookies', 'island'].map((id) => { const run = new HonestArcade.Run(HonestArcade.GAMES.find((g) => g.id === id), { seed: 9 }); for (let i = 0; i < 60 * 150 && !run.over; i++) run.step(run.play.bot()); return run.g.level; }));
   assert.ok(levels.every((l) => l > 1), `levels ${levels}`);
