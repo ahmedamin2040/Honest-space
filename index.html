@@ -12048,6 +12048,15 @@
       updateAchievementCountdownDOM();
     }
 
+    // Who studied most this week: the account and the numbers live in the main page, the button lives here
+    function studyRanks() { try { return (window.parent !== window && window.parent.HonestStudyRanks) || null; } catch { return null; } }
+    function leaderboardLabel() { return studyRanks()?.signedIn() ? "Leaderboard" : "Sign in to view the leaderboard"; }
+    document.addEventListener("click", (e) => { if (e.target?.closest?.("#open-leaderboard-btn")) studyRanks()?.open(); });
+    setInterval(() => { // signing in or out changes the button
+      const label = document.hidden ? null : document.getElementById("leaderboard-btn-label");
+      if (label && label.textContent !== leaderboardLabel()) label.textContent = leaderboardLabel();
+    }, 1500);
+
     function renderCafeTopHUD() {
       const friendCount = state.friends.length;
       const nextAch = getNextAchievementInfo();
@@ -12060,6 +12069,10 @@
             <i data-lucide="users" class="size-4 text-primary"></i>
             <span id="friends-btn-label">Friends${friendCount > 0 ? ` (${friendCount})` : ""}</span>
           </button>
+          ${studyRanks() ? `<button id="open-leaderboard-btn" type="button" class="glass-panel pointer-events-auto inline-flex items-center gap-2 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-foreground transition-colors hover:border-primary/50">
+            <i data-lucide="bar-chart-3" class="size-4 text-primary"></i>
+            <span id="leaderboard-btn-label">${leaderboardLabel()}</span>
+          </button>` : ""}
           <button id="toggle-chat-btn" class="glass-panel pointer-events-auto relative inline-flex items-center gap-2 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-foreground transition-colors hover:border-primary/50">
             <i data-lucide="message-circle" class="size-4 text-primary"></i>
             <span>Chat</span>
@@ -24157,6 +24170,7 @@ window.addEventListener("pagehide", () => {
         this.inboxChannel = null;
         this._inboxName = '';
         this._dismissedBannerIds.clear();
+        StudyRanks.reset();
         this.serverUsername = '';
         this.loaded = false;
         this.serverMissing = false;
@@ -24340,6 +24354,7 @@ window.addEventListener("pagehide", () => {
       onAccountReady() {
         if (!this.ready()) return;
         this.subscribeInbox();
+        StudyRanks.tick();
         return this.refresh(true);
       },
 
@@ -24351,6 +24366,55 @@ window.addEventListener("pagehide", () => {
       }
     };
     FriendHub.init();
+
+    // ---- Who studied most this week. Weeks run Monday to Sunday for everybody.
+    // Only time measured by a timer counts, here and in the café; time typed in by hand does not.
+    const StudyRanks = {
+      sent: '', data: null, error: '',
+      week() { return DateUtils.getWeekStartKey(DateUtils.todayKey(), 1); },
+      minutes() {
+        const from = this.week(), to = DateUtils.addDays(from, 6);
+        return Math.round(Store.data.studySessions.filter((s) => s.focusRunId && s.sessionType === 'focus' && s.date >= from && s.date <= to)
+          .reduce((sum, s) => sum + (Number(s.durationMinutes) || 0), 0));
+      },
+      async load() {
+        if (!FriendHub.ready()) { this.error = 'offline'; return; }
+        const epoch = SupabaseSync._epoch, week = this.week(), minutes = this.minutes();
+        try {
+          const { data, error } = await SupabaseSync.client.rpc('hs_study_week', { p_week: week, p_minutes: minutes });
+          if (epoch !== SupabaseSync._epoch) return;
+          this.error = !error ? '' : error.code === 'PGRST202' || error.code === '42883' ? 'missing' : 'offline';
+          if (!error) { this.data = data; this.sent = `${week}:${minutes}`; }
+        } catch { this.error = 'offline'; }
+      },
+      // New study time goes to the board by itself, also for people who never open it
+      tick() {
+        if (document.hidden || !SupabaseSync.user || !FriendHub.ready() || this.error === 'missing') return;
+        const now = `${this.week()}:${this.minutes()}`;
+        if (this.sent !== now && (this.sent || !now.endsWith(':0'))) this.load();
+      },
+      reset() { this.sent = ''; this.data = null; this.error = ''; },
+      html() {
+        const d = this.data, row = (p) => `<li class="flex items-center gap-3 rounded-lg border px-3 py-2 ${p.me ? 'border-accent bg-accent/10' : 'border-custom'}"><b class="w-7 shrink-0 text-accent tabular-nums">${Number(p.place)}</b><span class="min-w-0 flex-1 truncate font-semibold text-primary">${escapeHtml(p.name || 'A student')}${p.me ? ' <span class="text-xs font-normal text-secondary">you</span>' : p.username ? ` <span class="text-xs font-normal text-secondary">@${escapeHtml(p.username)}</span>` : ''}</span><strong class="shrink-0 tabular-nums text-primary">${DateUtils.formatMinutes(Number(p.minutes) || 0)}</strong></li>`;
+        if (!d) return `<p class="text-sm text-secondary">${this.error === 'missing' ? 'The leaderboard is not switched on yet. Your study time is saved and will join it.' : this.error ? 'Could not reach the leaderboard. Check your internet and open it again.' : 'Loading…'}</p>`;
+        const left = 7 - Math.round((Date.parse(DateUtils.todayKey()) - Date.parse(this.week())) / 86400000), n = Number(d.players) || 0, top = d.top || [], last = d.last || [];
+        return `<div class="space-y-3 text-sm"><p class="text-secondary">This week · ${n} ${n === 1 ? 'student' : 'students'} · starts again in ${left} ${left === 1 ? 'day' : 'days'}</p>
+          ${top.length ? `<ol class="space-y-1.5">${top.map(row).join('')}${d.mine && !top.some((p) => p.me) ? row({ ...d.mine, me: true, name: 'You' }) : ''}</ol>` : '<p class="text-primary">Nobody has studied yet this week. Start a timer and be the first!</p>'}
+          ${!d.mine && top.length ? '<p class="text-secondary">Start a timer to be on the list.</p>' : ''}
+          ${last.length ? `<p class="text-secondary">Last week: ${last.map((p) => `<b class="text-primary">${Number(p.place)}. ${escapeHtml(p.name || 'A student')}</b> ${DateUtils.formatMinutes(Number(p.minutes) || 0)}`).join(' · ')}</p>` : ''}
+          <p class="text-xs text-secondary">Counted from the study timers. Time added by hand is not included.</p></div>`;
+      },
+      async open() {
+        if (!SupabaseSync.user) { openAuthModal(); return; }
+        const show = () => { openModal('Study leaderboard', `<div id="study-ranks">${this.html()}</div>`); };
+        show();
+        await this.load();
+        const el = document.getElementById('study-ranks');
+        if (el) el.innerHTML = this.html();
+      },
+    };
+    window.HonestStudyRanks = { signedIn: () => Boolean(SupabaseSync.user), open: () => StudyRanks.open() };
+    setInterval(() => StudyRanks.tick(), 60000);
 
     // The arcade machine lives in the café; the account lives here. This is all it may ask for.
     window.HonestArcadeRanks = {

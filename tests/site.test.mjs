@@ -29,6 +29,7 @@ const FAKE = `(() => {
   window.supabase = { createClient: () => ({
     from: table, removeChannel() {}, channel: () => { const c = { on: () => c, subscribe: () => c, send() {}, track() {}, untrack() {}, presenceState: () => ({}) }; return c; },
     async rpc(name, args) { calls.push(name);
+      if (name === 'hs_study_week') { window.__studied = args; return window.__week ? { data: window.__week(args), error: null } : { data: null, error: { code: 'PGRST202' } }; }
       if (name === 'hs_arcade') { if (!window.__ranks) return { data: null, error: { code: 'PGRST202' } }; window.__sent = args.p_scores; return { data: window.__ranks(args.p_scores), error: null }; }
       if (name === 'hs_delete_account') { if (window.__noDelete) return { data: null, error: { code: 'PGRST202' } }; delete rows[user.id]; return { data: { ok: true }, error: null }; }
       return { data: { friends: [], incoming: [], outgoing: [], me: null }, error: null }; },
@@ -771,5 +772,36 @@ test('football and penalties: whole matches end, and the buttons do what they sa
   assert.deepEqual(await frame.evaluate(() => [...Arcade.app.run.play.state.slice(9, 11)]), [3, 5]);
   await page.keyboard.down('f'); await frame.waitForFunction(() => Arcade.app.run.play.state[12] > 0.4); await page.keyboard.up('f');
   await frame.waitForFunction(() => Arcade.app.run.play.state[8] === 1 && Arcade.app.run.play.state[0] === 1, null, { timeout: 15000 });
+  assert.deepEqual(errors, []);
+});
+
+test('the weekly study leaderboard needs an account and counts timers only', async (t) => {
+  const { page, errors } = await open(t);
+  let frame = await cafe(page);
+  assert.equal(await frame.locator('#leaderboard-btn-label').innerText(), 'Sign in to view the leaderboard');
+  await frame.click('#open-leaderboard-btn');
+  await page.waitForSelector('#auth-email-input');
+  assert.ok(!(await page.evaluate(() => __calls.includes('hs_study_week'))));
+  await page.evaluate(async () => { closeModal(); await SupabaseSync.client.auth.signInWithPassword({ email: 'me@test', password: 'secret1' }); });
+  await page.waitForFunction(() => FriendHub.ready());
+  frame = await cafe(page);
+  await frame.waitForFunction(() => document.getElementById('leaderboard-btn-label')?.textContent === 'Leaderboard');
+  await frame.click('#open-leaderboard-btn');
+  await page.waitForFunction(() => /not switched on yet/.test(document.getElementById('study-ranks')?.innerText));
+  await page.evaluate(() => {
+    closeModal();
+    const day = DateUtils.todayKey(), old = DateUtils.addDays(StudyRanks.week(), -1), one = (id, date, durationMinutes, o) => ({ id, date, durationMinutes, subjectId: 'x', createdAt: new Date().toISOString(), ...o });
+    Store.data.studySessions = [one('a', day, 50, { sessionType: 'focus', focusRunId: 'r1' }), one('b', day, 25, { sessionType: 'focus', focusRunId: 'cafe_2' }), one('c', day, 600, { sessionType: 'manual' }), one('d', old, 90, { sessionType: 'focus', focusRunId: 'r3' })];
+    window.__week = ({ p_week, p_minutes }) => ({ week: p_week, players: 30, mine: { place: 24, minutes: p_minutes }, top: [{ place: 1, name: '<img src=x>', username: 'omar', minutes: 1500, me: false }], last: [{ place: 1, name: 'Nour', minutes: 1200, me: false }] });
+  });
+  await frame.click('#open-leaderboard-btn');
+  await page.waitForFunction(() => /30 students/.test(document.getElementById('study-ranks')?.innerText));
+  assert.deepEqual(await page.evaluate(() => [__studied.p_minutes, new Date(__studied.p_week + 'T12:00').getDay()]), [75, 1]);
+  const text = await page.locator('#study-ranks').innerText();
+  assert.match(text, /@omar/); assert.match(text, /24\s*You/); assert.match(text, /Last week: 1\. Nour/);
+  assert.equal(await page.locator('#study-ranks img').count(), 0);
+  // More study time goes there without opening anything
+  await page.evaluate(() => { closeModal(); Store.data.studySessions[0].durationMinutes = 60; StudyRanks.tick(); });
+  assert.equal(await page.evaluate(() => __studied.p_minutes), 85);
   assert.deepEqual(errors, []);
 });
