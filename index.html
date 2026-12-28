@@ -5619,7 +5619,7 @@
       guess: "Guess the Number",
       // The arcade machine: every game there can be played against a friend
       "arc-cookies": "Cup vs Cookies", "arc-breaker": "Sweet Breaker", "arc-maze": "Crumb Run", "arc-stack": "Book Stack",
-      "arc-boxes": "R3d's Boxes", "arc-flight": "Pigeon Flight", "arc-island": "R3d's Island", "arc-circus": "Mohsen's Circus",
+      "arc-boxes": "R3d's Boxes", "arc-flight": "Pigeon Flight", "arc-island": "R3d's Island", "arc-circus": "Mohsen's Circus", "arc-rocket": "Rocket Paws", "arc-soccer": "Pixel Cup", "arc-penalty": "Penalty Shootout",
     };
     const isArcadeGame = (key) => String(key).startsWith("arc-");
 
@@ -6034,9 +6034,9 @@
       updateXOPanelDOM();
     }
 
-    function applyRemoteGameState(gameKey, s) {
+    function applyRemoteGameState(gameKey, s, relayed = false) {
       if (!s || typeof s !== "object") return;
-      if (isArcadeGame(gameKey)) { Arcade.app?.hear(gameKey.slice(4), s); return; }
+      if (isArcadeGame(gameKey)) { Arcade.app?.hear(gameKey.slice(4), s, relayed); return; }
       if (gameKey === "c4" && Array.isArray(s.board) && s.board.length === 42) {
         c4GameState.board = s.board.map((v) => (v === "1" || v === "2" ? v : ""));
         c4GameState.turn = s.turn === 2 ? 2 : 1;
@@ -7694,7 +7694,7 @@
         return;
       }
       if (msg.type === "game-state" && msg.game && msg.state) {
-        applyRemoteGameState(msg.game, msg.state);
+        applyRemoteGameState(msg.game, msg.state, true);
         return;
       }
       if (msg.type === "timer-sync" && msg.timer) {
@@ -14702,7 +14702,7 @@
     });
 
     // ---- The arcade machine. The games live in arcade.js and are fetched the first time somebody opens it.
-    const ARCADE_FILE = "arcade.js?v=aa0017eb"; // the end of this address follows the file's contents (a test checks it)
+    const ARCADE_FILE = "arcade.js?v=e2225b23"; // the end of this address follows the file's contents (a test checks it)
     const Arcade = {
       open: false, app: null, asked: "", loading: null,
 
@@ -14739,6 +14739,13 @@
           friendsPage: () => document.getElementById("open-friends-btn")?.click(),
           challenge: (id, f) => sendGameChallenge("arc-" + id, f.id, f.name),
           send: (id, s) => broadcastGamePacket("game-state", "arc-" + id, s),
+          // Many small messages of a shared match: straight to the others, through the server only when asked
+          fast: (id, s, relay) => {
+            const msg = { type: "game-state", game: "arc-" + id, state: s };
+            if (peerChannel) { try { peerChannel.postMessage({ ...msg, tabId }); } catch {} }
+            p2pRoom.conns.forEach((conn) => { if (conn.open) { try { conn.send(msg); } catch {} } });
+            if (relay && p2pRoom.code) supabaseRoomSend(msg);
+          },
           ended: (id) => { this.asked = ""; delete gameChallengeState.activeMatches["arc-" + id]; },
           beat: () => { if (currentRoute !== "/cafe" || (window.frameElement && !window.frameElement.getClientRects().length)) this.app?.pause(true); },
           close: () => this.close(),

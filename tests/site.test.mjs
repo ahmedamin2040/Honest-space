@@ -550,7 +550,7 @@ test('the arcade address changes with the games, so nobody is left with an old c
   assert.equal(page.match(/arcade\.js\?v=([0-9a-f]{8})/)[1], createHash('sha256').update(file).digest('hex').slice(0, 8));
 });
 
-test('all eight arcade games open from the machine and can be played', async (t) => {
+test('all eleven arcade games open from the machine and can be played', async (t) => {
   const { page, errors } = await open(t);
   const frame = await cafe(page);
   assert.equal(await frame.evaluate(() => Boolean(window.HonestArcade)), false, 'the games are not loaded before somebody asks');
@@ -558,7 +558,7 @@ test('all eight arcade games open from the machine and can be played', async (t)
   await page.keyboard.press('Enter');
   await frame.waitForSelector('#arcade [data-arc=play]');
   await frame.waitForFunction(() => document.body.classList.contains('room-still'));
-  assert.equal(await frame.locator('#arcade [data-arc=play]').count(), 8);
+  assert.equal(await frame.locator('#arcade [data-arc=play]').count(), 11);
   const played = await frame.evaluate(() => HonestArcade.GAMES.map((game) => {
     const ctx = Object.assign(document.createElement('canvas'), { width: 720, height: 540 }).getContext('2d');
     const go = (seed) => { const run = new HonestArcade.Run(game, { seed }); for (let i = 0; i < 2400 && !run.over; i++) { run.step(run.play.bot()); if (i % 60 === 0) run.draw(ctx); } return run; };
@@ -630,7 +630,7 @@ test('the arcade: games in order, harder as they go, sound with its own switch',
   const { page, errors } = await open(t);
   const frame = await cafe(page);
   await frame.evaluate(() => { audioMixer.muted = false; return Arcade.show(); });
-  assert.deepEqual(await frame.evaluate(() => [...document.querySelectorAll('[data-arc=play]')].map((b) => b.dataset.game).slice(0, 3)), ['flight', 'circus', 'island']);
+  assert.deepEqual(await frame.evaluate(() => [...document.querySelectorAll('[data-arc=play]')].map((b) => b.dataset.game).slice(0, 6)), ['rocket', 'soccer', 'penalty', 'flight', 'circus', 'island']);
   await frame.click('[data-arc=play][data-game=stack]');
   await frame.waitForFunction(() => Arcade.app.tuneOut);
   await page.keyboard.press('p');
@@ -678,5 +678,98 @@ test('the arcade ranking is for people with an account', async (t) => {
   await frame.evaluate(() => { Arcade.app.run.g.score = 44; Arcade.app.run.over = true; });
   await frame.waitForFunction(() => document.querySelector('.arc-place')?.textContent === 'You are number 11 of 12 players');
   assert.equal(await page.evaluate(() => __sent.flight), 44);
+  assert.deepEqual(errors, []);
+});
+
+test('rocket football: the bot is strong, and a controller drives', async (t) => {
+  const { page, errors } = await open(t);
+  const frame = await cafe(page);
+  await frame.evaluate(() => Arcade.show());
+  // The bot against somebody who only runs after the ball
+  const [me, bot] = await frame.evaluate(() => {
+    const game = HonestArcade.GAMES.find((g) => g.id === 'rocket'); let a = 0, b = 0;
+    for (const seed of [1, 2, 3]) { const run = new HonestArcade.Run(game, { seed, mode: 'bot' }); const S = run.play.state; for (let i = 0; i < 60 * 60; i++) { const dx = S[8] - S[16]; run.step({ right: dx > 3, left: dx < -3, a: dx > 0 && dx < 40 && S[9] < 225, b: dx > 50 }); if (run.g.level > 1 || run.g.lives < 2) break; } const [x, y] = run.play.goals(); a += x; b += y; }
+    return [a, b];
+  });
+  assert.ok(bot > me + 5, `bot ${bot}, simple driver ${me}`);
+  await frame.evaluate(() => { const button = (on) => ({ pressed: on, value: on ? 1 : 0 }); window.__pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, () => button(false)) }; window.__hold = (i, on) => { __pad.buttons[i] = button(on); }; navigator.getGamepads = () => [__pad]; });
+  const tap = async (i) => { await frame.evaluate((i) => __hold(i, true), i); await page.waitForTimeout(120); await frame.evaluate((i) => __hold(i, false), i); await page.waitForTimeout(120); };
+  await frame.focus('[data-arc=play][data-game=rocket]');
+  await tap(0); // A opens the game
+  assert.match(await frame.locator('.arc-over').innerText(), /Play the bot/);
+  await tap(0); // and A chooses the bot
+  await frame.waitForFunction(() => Arcade.app.run?.play.state[0] === 1);
+  const from = await frame.evaluate(() => { __pad.axes[0] = 1; __hold(7, true); return Arcade.app.run.play.state[16]; });
+  await frame.waitForFunction((x) => Arcade.app.run.play.state[16] > x + 30, from);
+  assert.ok(await frame.evaluate(() => Arcade.app.run.play.state[16 + 13] & 32), 'the right trigger is the rocket');
+  await tap(9);
+  assert.equal(await frame.locator('.arc-over h3').textContent(), 'Paused');
+  await frame.evaluate(() => { __pad.axes[0] = 0; __hold(7, false); });
+  // Two people on one keyboard
+  await frame.evaluate(() => Arcade.app.solo('rocket', 'local'));
+  await frame.waitForFunction(() => Arcade.app.run.play.state[0] === 1);
+  await page.keyboard.down('d'); await page.keyboard.down('ArrowLeft');
+  await frame.waitForFunction(() => Arcade.app.run.play.state[16] > 110 && Arcade.app.run.play.state[32] < 290);
+  await page.keyboard.up('d'); await page.keyboard.up('ArrowLeft');
+  assert.deepEqual(errors, []);
+});
+
+test('two friends share one match of rocket football, football and penalties', async (t) => {
+  const { page, errors } = await open(t);
+  const a = await cafe(page), other = await page.context().newPage();
+  other.on('pageerror', (e) => errors.push(e.message));
+  await other.goto(page.url());
+  await other.waitForFunction(() => { try { return Boolean(Store.data && SupabaseSync.client); } catch { return false; } });
+  const b = await cafe(other);
+  for (const [f, g, name] of [[a, b, 'Omar'], [b, a, 'Mona']]) { const id = await g.evaluate(() => tabId); await f.evaluate(([id, name]) => { p2pRoom.code = 'ROOM2'; state.friends = [{ id, name, status: 'present' }]; }, [id, name]); }
+  await a.evaluate(() => Arcade.show());
+  for (const game of ['rocket', 'soccer', 'penalty']) {
+    await page.bringToFront();
+    await a.click(`[data-arc=ask][data-game=${game}]`);
+    await a.click('[data-arc=send]');
+    await b.click('#cafe-floating-challenge [data-challenge-action=accept]');
+    for (const f of [a, b]) await f.waitForFunction((game) => Arcade.app?.game?.id === game && Arcade.app.run?.play.state[0] === 1, game);
+    // What Mona presses on the second device happens on the first
+    await other.bringToFront();
+    const where = { rocket: 32, soccer: null, penalty: 10 }[game]; // her car, or where her keeper stands
+    const from = await a.evaluate((w) => { const S = Arcade.app.run.play.state; return S[w ?? 32 + (S[19] - 1) * 8]; }, where);
+    await b.evaluate(() => { Arcade.app.keys.left = true; });
+    if (game === 'soccer') await a.waitForFunction(() => { const S = Arcade.app.run.play.state; return S[32 + (S[19] - 1) * 8 + 2] < -40; }); // her player runs left
+    else await a.waitForFunction(([w, from]) => Arcade.app.run.play.state[w] < from, [where, from]);
+    await b.evaluate(() => { Arcade.app.keys.left = false; });
+    // The first device keeps the score; the match ends the same on both
+    await a.evaluate((game) => { const S = Arcade.app.run.play.state; S[3] = 1; S[4] = 2; if (game === 'penalty') { S[8] = 9; S[0] = 2; S[1] = 0.05; } else { S[2] = 0.05; if (game === 'soccer') S[18 - 4] = 1; } }, game);
+    await a.waitForFunction(() => document.querySelector('.arc-over h3')?.textContent === 'Omar won', null, { timeout: 15000 });
+    await b.waitForFunction(() => document.querySelector('.arc-over h3')?.textContent === 'You won!');
+    assert.match(await b.locator('.arc-over').innerText(), /You 2 · Mona 1/);
+    assert.equal(await a.evaluate((g) => state.arcade?.[g], game), undefined, 'goals against a friend are not a ranking score');
+    for (const f of [a, b]) await f.evaluate(() => Arcade.app.menu());
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('football and penalties: whole matches end, and the buttons do what they say', async (t) => {
+  const { page, errors } = await open(t);
+  const frame = await cafe(page);
+  await frame.evaluate(() => Arcade.show());
+  // A person who stands still loses twice and the game is over
+  for (const id of ['soccer', 'penalty']) {
+    const end = await frame.evaluate((id) => { const run = new HonestArcade.Run(HonestArcade.GAMES.find((g) => g.id === id), { seed: 5, mode: 'bot' }); let n = 0; while (!run.over && n < 60 * 900) { run.step({}); n++; } return [run.over, run.g.lives, run.play.state.every(Number.isFinite)]; }, id);
+    assert.deepEqual(end, [true, 0, true], id);
+  }
+  // Football: hold B and let go: a shot. A: a pass
+  await frame.evaluate(() => Arcade.app.solo('soccer', 'local'));
+  await frame.waitForFunction(() => Arcade.app.run.play.state[0] === 1);
+  assert.equal(await frame.evaluate(() => Arcade.app.run.play.state[14]), 4, 'blue kicks off');
+  await page.keyboard.press('f', { delay: 60 });
+  await frame.waitForFunction(() => Arcade.app.run.play.state[14] !== 4);
+  // Penalties: choose left, hold for power, let go
+  await frame.evaluate(() => Arcade.app.solo('penalty', 'local'));
+  await frame.waitForFunction(() => Arcade.app.run.play.state[0] === 1);
+  await page.keyboard.press('a', { delay: 60 });
+  await page.keyboard.press('ArrowRight', { delay: 60 });
+  assert.deepEqual(await frame.evaluate(() => [...Arcade.app.run.play.state.slice(9, 11)]), [3, 5]);
+  await page.keyboard.down('f'); await frame.waitForFunction(() => Arcade.app.run.play.state[12] > 0.4); await page.keyboard.up('f');
+  await frame.waitForFunction(() => Arcade.app.run.play.state[8] === 1 && Arcade.app.run.play.state[0] === 1, null, { timeout: 15000 });
   assert.deepEqual(errors, []);
 });

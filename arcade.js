@@ -99,7 +99,7 @@
       const rnd = dice(o.seed ?? (Math.random() * 1e9) | 0);
       this.game = game; this.keys = {}; this.last = {}; this.over = false; this.t = 0; this.marks = [];
       const g = this.g = {
-        score: 0, lives: o.duel ? game.duelLives || 3 : game.lives || 3, duel: Boolean(o.duel), from: o.from || 0, fromScore: o.fromScore || 0, level: 1, note: "", noteT: 0, attack: 0, incoming: 0,
+        score: 0, lives: o.duel ? game.duelLives || 3 : game.lives || 3, duel: Boolean(o.duel), from: o.from || 0, fromScore: o.fromScore || 0, mode: o.mode || "", side: o.side || 0, names: o.names || [], fx: Math.random, level: 1, note: "", noteT: 0, attack: 0, incoming: 0,
         rnd, int: (a, b) => a + Math.floor(rnd() * (b - a + 1)), pick: (l) => l[Math.floor(rnd() * l.length)],
         sfx: o.sfx || (() => {}), keep: o.keep || (() => {}),
         add: (n, x, y) => { g.score += n; if (x !== undefined) this.marks.push({ x, y, n, t: 0.7 }); },
@@ -110,7 +110,7 @@
       };
       this.play = game.make(g);
     }
-    step(keys) {
+    step(keys, other) { // other: the buttons of a second player on this device
       if (this.over) return;
       const hit = {};
       for (const k in keys) hit[k] = Boolean(keys[k]) && !this.last[k];
@@ -119,7 +119,7 @@
       const g = this.g;
       if (g.noteT > 0) g.noteT -= STEP;
       this.marks = this.marks.filter((m) => (m.t -= STEP) > 0);
-      this.play.step({ ...keys, hit });
+      this.play.step({ ...keys, hit }, other);
     }
     draw(ctx) {
       const p = pen(ctx), g = this.g;
@@ -618,6 +618,676 @@
     } },
   ];
 
+  // ------------------------------------------------------------------ Matches where both sides share one field.
+  // The whole match is one row of numbers with a pure step, so two devices can keep the same match:
+  // the host's is the real one; the guest plays ahead at once and is put right by the host.
+  const KEYS64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-"; // one letter for every mix of buttons
+  const wire = (scale) => ({ // whole numbers in a short text
+    pack: (S) => Array.from(S, (v, i) => Math.round(v * scale[i]).toString(36)).join(" "),
+    unpack: (text) => { const l = String(text).split(" "); if (l.length !== scale.length) return null; const S = new Float64Array(l.length); for (let i = 0; i < l.length; i++) { const v = parseInt(l[i], 36) / scale[i]; if (!Number.isFinite(v) || Math.abs(v) > 3e9) return null; S[i] = v; } return S; },
+  });
+  function sharedMatch(g, Q, o) {
+    const seed = () => Math.floor(g.rnd() * 2e9) + 1, S = Q.fresh(seed()), mode = g.mode || "bot", me = mode === "net" ? g.side : 0, bits = (i) => (i.left ? 1 : 0) | (i.right ? 2 : 0) | (i.up ? 4 : 0) | (i.down ? 8 : 0) | (i.a ? 16 : 0) | (i.b ? 32 : 0);
+    const names = mode === "bot" ? ["You", o.them] : mode === "local" ? ["Blue", "Orange"] : g.names, off = new Array(Math.max(2, Q.SPOTS.length * 2)).fill(0);
+    const net = { tick: 0, sent: [], queue: [], done: 0, foe: 0, last: 0, quiet: 0, seen: -1, mine: 0, own: [], next: [], at: [], trip: 0 };
+    let bot = new Q.Bot(1, g.rnd, g.level), pilot = null, ended = false, wait = 0;
+    const m = { mode, me, names, off, frame: 0,
+      goal(t) { if (mode === "bot" && !t) g.add(o.unit * g.level); g.say(`${names[t]} ${names[t] === "You" ? "score" : "scores"}!`, 1.8); },
+      labels(p, y, a, b) { p.text(String(names[0]).slice(0, 12), 6, y - 3, a, 8); p.text(String(names[1]).slice(0, 12), W - 6, y - 3, b, 8, "right"); } };
+    const finish = () => {
+      const a = S[Q.S0 + me], b = S[Q.S1 - me];
+      if (mode !== "bot") { g.score = mode === "net" ? a : Math.max(a, b); g.end(); return; }
+      if (a > b) { g.add(500 * g.level + Math.min(5, a - b) * 50); g.say(`Won ${a}–${b}!`, 2.4); g.sfx("win"); g.level += 1; } else if (a < b) { g.say(`Lost ${a}–${b}`, 2.4); if (!g.lose()) return; } else g.say(`Draw ${a}–${b}`, 2.4);
+      wait = 2.4;
+    };
+    const spots = () => Q.SPOTS.flatMap((i) => [S[i], S[i + 1]]);
+    return {
+      info: () => { if (o.info) return o.info(S); const t = Math.max(0, S[Q.CLOCK]); return `${S[Q.S0]} – ${S[Q.S1]}  ${S[Q.OT] ? "+" : ""}${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`; },
+      goals: () => [S[Q.S0 + me], S[Q.S1 - me]],
+      clock: () => S[Q.CLOCK],
+      step(i, other) {
+        m.frame += 1; o.tick(S);
+        if (wait > 0) { if ((wait -= STEP) <= 0) { S.set(Q.fresh(seed())); bot = new Q.Bot(1, g.rnd, g.level); ended = false; g.say(`Match ${g.level}`); } return; }
+        let mine = bits(i), foe = 0;
+        if (mode === "bot") foe = bot.input(S);
+        else if (mode === "local") foe = bits(other || {});
+        else if (me === 0) { // host: use the friend's buttons one by one, in their order
+          while (net.queue.length > 14) { net.foe = net.queue.shift(); net.done += 1; }
+          if (net.queue.length) { net.foe = net.queue.shift(); net.done += 1; }
+          foe = net.foe;
+          // Fair play on a slow line: my own buttons wait a moment (up to a twentieth of a second), and the guest hears of them early
+          net.own.push(mine); const hold = Math.min(3, Math.round(net.trip / 6)); if (net.own.length > hold) net.mine = net.own.shift(); if (net.own.length > hold) net.mine = net.own.shift(); mine = net.mine;
+        } else { net.tick += 1; net.sent.push(mine); if (net.sent.length > 90) net.sent.shift(); if (net.next.length) net.foe = net.next.shift(); foe = net.foe; net.quiet += STEP; }
+        if (mode === "net" && me) { S[Q.EV] = 0; if (net.quiet < 1.5 && S[Q.PHASE] !== 3) { const was = Float64Array.from(S); Q.step(S, foe, mine, STEP); if (S[Q.PHASE] === 3) S.set(was); } if (S[Q.PHASE] === 3) S[Q.EV] = 0; for (let k = 0; k < off.length; k++) off[k] *= 0.86; } else Q.step(S, mine, foe, STEP);
+        if (S[Q.EV]) o.listen(S[Q.EV], S, m);
+        if (mode !== "bot") g.score = S[Q.S0 + me];
+        if (S[Q.PHASE] === 3 && !ended) { ended = true; finish(); }
+      },
+      // What this side tells the other, about twenty times a second
+      out() { if (!me) { net.at[++net.last % 64] = m.frame; return { t: net.last, ok: net.done, s: Q.pack(S), b: net.mine, q: net.own.map((b) => KEYS64[b]).join("") }; } return { t: net.tick, a: net.seen, k: net.sent.slice(-40).map((b) => KEYS64[b]).join("") }; },
+      hear(h) {
+        if (!h || typeof h !== "object") return;
+        const t = Math.floor(Number(h.t)); if (!Number.isFinite(t)) return;
+        if (me === 0) { // buttons up to tick t; take the ones not seen yet
+          const k = String(h.k || "").slice(0, 60), have = net.done + net.queue.length, from = t - k.length;
+          if (t <= have) return;
+          const a = Math.floor(Number(h.a)); if (a > 0 && a <= net.last && net.last - a < 60) net.trip += (m.frame - net.at[a % 64] - net.trip) * 0.1;
+          if (from > have) net.done = from - net.queue.length; // some were lost for good
+          for (let n = Math.max(have, from); n < t; n++) net.queue.push(Math.max(0, KEYS64.indexOf(k[n - from])));
+          return;
+        }
+        if (t <= net.seen) return; const N = Q.unpack(h.s); if (!N) return;
+        net.seen = t; net.quiet = 0; net.foe = Math.floor(Number(h.b)) & 63; net.next = Array.from(String(h.q || "").slice(0, 8), (c) => Math.max(0, KEYS64.indexOf(c)));
+        const before = spots(), phase = S[Q.PHASE], score = S[Q.S0] + S[Q.S1];
+        S.set(N); const late = clamp(net.tick - Math.floor(Number(h.ok) || 0), 0, 45), again = late ? net.sent.slice(-late) : [];
+        if (S[Q.PHASE] !== 3) for (const b of again) { const was = Float64Array.from(S); if (net.next.length) net.foe = net.next.shift(); Q.step(S, net.foe, b, STEP); if (S[Q.PHASE] === 3) { S.set(was); break; } } // only the host ends a match
+        // glide to the right place instead of jumping there
+        spots().forEach((v, k) => { const d = off[k] + before[k] - v; off[k] = Math.abs(d) > 70 || phase !== S[Q.PHASE] ? 0 : d; });
+        if (S[Q.S0] + S[Q.S1] > score && S[Q.PHASE] === 2 && phase !== 2) o.listen(Q.SFX.goal, S, m);
+        S[Q.EV] = 0;
+      },
+      draw(p, ctx) { o.draw(p, ctx, S, m); if (mode === "net" && me && net.quiet > 1.5) p.text("Waiting for the other side…", W / 2, 100, "#fffaf0", 9, "center"); },
+      state: S,
+      bot: () => { pilot ||= new Q.Bot(0, g.rnd, 2); const b = pilot.input(S); return { left: b & 1, right: b & 2, up: b & 4, down: b & 8, a: b & 16, b: b & 32 }; },
+    };
+  }
+
+  // ------------------------------------------------------------------ Rocket Paws: football with flying cars.
+  // The whole match lives in one row of numbers, so the bot can try things out in a copy of it
+  // and two devices can send it to each other.
+  const Rocket = (() => {
+    const AW = 400, AH = 280, FLOOR = 262, WALL = 30, MOUTH = 176, SILL = 232, R = 13, SIZE = 56, MATCH = 90;
+    const [PHASE, PT, CLOCK, S0, S1, OT, KICKS, EV, BX, BY, BVX, BVY, BA, BW] = Array.from({ length: 14 }, (_, i) => i);
+    const [X, Y, VX, VY, A, W_, FACE, ON, JUMPS, JT, FLIP, BOOST, DEAD, PREV, FDIR] = Array.from({ length: 15 }, (_, i) => i);
+    const CAR = [16, 32], PADS = 48, PAD_X = [56, 110, 165, 235, 290, 344];
+    const LEFT = 1, RIGHT = 2, UP = 4, DOWN = 8, JUMP = 16, GO = 32;
+    const SFX = { kick: 1, jump: 2, hit: 4, goal: 8, big: 16, boom: 32, flip: 64, pad: 128, mine: 256 };
+    const lim = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+    function kickoff(S, wait) {
+      S[PHASE] = 0; S[PT] = wait; S[KICKS] += 1;
+      S[BX] = AW / 2; S[BY] = 190; S[BVX] = S[BVY] = S[BA] = S[BW] = 0;
+      CAR.forEach((o, i) => { S.fill(0, o, o + 15); S[o + X] = i ? 300 : 100; S[o + Y] = FLOOR - 6; S[o + FACE] = i ? -1 : 1; S[o + ON] = 1; S[o + BOOST] = 40; });
+      S.fill(0, PADS, PADS + 6);
+    }
+    function fresh() { const S = new Float64Array(SIZE); S[CLOCK] = MATCH; kickoff(S, 3); return S; }
+
+    function drive(S, o, bits, dt) {
+      if (S[o + DEAD] > 0) {
+        S[o + DEAD] -= dt; S[o + PREV] = bits;
+        if (S[o + DEAD] <= 0) { const i = o === CAR[0] ? 0 : 1; S.fill(0, o, o + 15); S[o + X] = i ? 340 : 60; S[o + Y] = FLOOR - 6; S[o + FACE] = i ? -1 : 1; S[o + ON] = 1; S[o + BOOST] = 33; S[o + PREV] = bits; }
+        return;
+      }
+      const dir = (bits & RIGHT ? 1 : 0) - (bits & LEFT ? 1 : 0), jump = (bits & JUMP) && !(S[o + PREV] & JUMP);
+      const go = (bits & GO) && S[o + BOOST] > 0;
+      if (go) S[o + BOOST] = Math.max(0, S[o + BOOST] - 33 * dt);
+      if (S[o + ON]) {
+        let v = S[o + VX];
+        if (dir) { if (v * dir < 30) S[o + FACE] = dir; if (v * dir < 140) v += dir * (v * dir < 0 ? 700 : 300) * dt; } else v -= Math.sign(v) * Math.min(Math.abs(v), 170 * dt);
+        if (go) v += S[o + FACE] * 340 * dt;
+        if (!go && Math.abs(v) > 140) v -= Math.sign(v) * 60 * dt;
+        S[o + VX] = lim(v, -235, 235); S[o + A] = 0; S[o + W_] = 0; S[o + VY] = 0;
+        if (jump) { S[o + VY] = -165; S[o + ON] = 0; S[o + JUMPS] = 1; S[o + JT] = 0; S[EV] |= SFX.jump; }
+      } else {
+        S[o + JT] += dt;
+        if (S[o + JUMPS] === 1 && (bits & JUMP) && S[o + JT] < 0.18) S[o + VY] -= 420 * dt; // a longer press jumps higher
+        S[o + VY] += 330 * dt;
+        if (S[o + FLIP] > 0) { S[o + FLIP] -= dt; S[o + A] += (S[o + FDIR] * 6.2832 / 0.5) * dt; if (S[o + FLIP] > 0.28) S[o + VY] -= 270 * dt; } else {
+          const f = S[o + FACE], turn = lim(dir + (bits & UP ? -f : 0) + (bits & DOWN ? f : 0), -1, 1);
+          S[o + W_] += (turn * 6.8 - S[o + W_]) * Math.min(1, 11 * dt); S[o + A] += S[o + W_] * dt;
+        }
+        if (jump && S[o + JUMPS] < 2 && S[o + JT] < 1.5) {
+          S[o + JUMPS] = 2;
+          if (dir) { S[o + FLIP] = 0.5; S[o + FDIR] = dir; S[o + VX] = lim(S[o + VX] + dir * 125, -240, 240); S[o + VY] = Math.min(S[o + VY], 0) * 0.4 - 25; S[EV] |= SFX.flip; } else { S[o + VY] = Math.min(S[o + VY], 0) - 150; S[EV] |= SFX.jump; }
+        }
+        if (go) { S[o + VX] += S[o + FACE] * Math.cos(S[o + A]) * 440 * dt; S[o + VY] += S[o + FACE] * Math.sin(S[o + A]) * 440 * dt; }
+        const s = Math.hypot(S[o + VX], S[o + VY]); if (s > 250) { S[o + VX] *= 250 / s; S[o + VY] *= 250 / s; }
+      }
+      S[o + X] += S[o + VX] * dt; S[o + Y] += S[o + VY] * dt; S[o + PREV] = bits;
+      // floor, ceiling, walls. A touched wall gives the second jump back.
+      if (S[o + Y] >= FLOOR - 6 && !S[o + ON] && S[o + VY] >= 0) { const nx = S[o + FACE] * Math.cos(S[o + A]); if (Math.abs(nx) > 0.2) S[o + FACE] = Math.sign(nx); S[o + A] = S[o + W_] = S[o + VY] = S[o + FLIP] = S[o + JUMPS] = 0; S[o + ON] = 1; }
+      if (S[o + ON] || S[o + Y] > FLOOR - 6) S[o + Y] = FLOOR - 6;
+      if (S[o + Y] < 9) { S[o + Y] = 9; S[o + VY] = Math.max(0, S[o + VY]); }
+      if (S[o + X] < WALL + 12 || S[o + X] > AW - WALL - 12) { S[o + X] = lim(S[o + X], WALL + 12, AW - WALL - 12); S[o + VX] *= -0.15; if (!S[o + ON] && S[o + JUMPS] === 2) { S[o + JUMPS] = 1; S[o + JT] = 0.2; } }
+      for (let i = 0; i < 6; i++) if (!S[PADS + i] && Math.abs(S[o + X] - PAD_X[i]) < 14 && S[o + Y] > FLOOR - 22 && S[o + BOOST] < 100) { const big = i === 0 || i === 5; S[o + BOOST] = Math.min(100, S[o + BOOST] + (big ? 100 : 25)); S[PADS + i] = big ? 9 : 4; S[EV] |= SFX.pad; }
+    }
+
+    function touch(S, o) { // the car is a box, the ball a circle
+      if (S[o + DEAD] > 0) return;
+      const c = Math.cos(S[o + A]), s = Math.sin(S[o + A]), dx = S[BX] - S[o + X], dy = S[BY] - S[o + Y];
+      const lx = dx * c + dy * s, ly = -dx * s + dy * c, qx = lim(lx, -14, 14), qy = lim(ly, -6, 6);
+      let nx = lx - qx, ny = ly - qy, d = Math.hypot(nx, ny);
+      if (d >= R) return;
+      if (d < 0.01) { nx = 0; ny = -1; d = 0; } else { nx /= d; ny /= d; }
+      const wx = nx * c - ny * s, wy = nx * s + ny * c;
+      S[BX] += wx * (R - d); S[BY] += wy * (R - d);
+      const vn = (S[BVX] - S[o + VX]) * wx + (S[BVY] - S[o + VY]) * wy;
+      if (vn >= 0) return;
+      const push = -vn * 1.32; S[BVX] += wx * push; S[BVY] += wy * push; S[o + VX] -= wx * push * 0.16; if (!S[o + ON]) S[o + VY] -= wy * push * 0.16;
+      // and a little extra away from the middle of the car: good hits feel good
+      const m = Math.hypot(dx, dy * 0.6) || 1, extra = Math.min(130, -vn * (S[o + FLIP] > 0 ? 0.5 : 0.2)); S[BVX] += (dx / m) * extra; S[BVY] += (dy * 0.6 / m) * extra;
+      S[BW] = S[BVX] / R; S[EV] |= (-vn > 150 ? SFX.big : SFX.hit) | (o === CAR[0] ? SFX.mine : 0);
+    }
+
+    function roll(S, dt) { // the ball on its own
+      S[BVY] += 250 * dt; S[BVX] *= 1 - 0.32 * dt;
+      const sp = Math.hypot(S[BVX], S[BVY]); if (sp > 330) { S[BVX] *= 330 / sp; S[BVY] *= 330 / sp; }
+      S[BX] += S[BVX] * dt; S[BY] += S[BVY] * dt; S[BA] += S[BW] * dt;
+      if (S[BY] > FLOOR - R) { S[BY] = FLOOR - R; if (S[BVY] > 0) S[BVY] = S[BVY] > 24 ? -S[BVY] * 0.64 : 0; S[BVX] *= 1 - 0.5 * dt; S[BW] = S[BVX] / R; }
+      if (S[BY] < R) { S[BY] = R; S[BVY] = Math.abs(S[BVY]) * 0.64; }
+      // the walls above and below each goal, corners included: a goal needs the ball off the ground
+      for (const side of [0, 1]) for (const low of [0, 1]) {
+        const ex = side ? AW - WALL : WALL, px = side ? Math.max(S[BX], ex) : Math.min(S[BX], ex), py = low ? Math.max(S[BY], SILL) : Math.min(S[BY], MOUTH), dx = S[BX] - px, dy = S[BY] - py, d = Math.hypot(dx, dy);
+        if (d < R) {
+          const nx = d > 0.01 ? dx / d : side ? -1 : 1, ny = d > 0.01 ? dy / d : 0, vn = S[BVX] * nx + S[BVY] * ny;
+          if (d > 0.01) { S[BX] = px + nx * R; S[BY] = py + ny * R; } else S[BX] = ex + nx * R;
+          if (vn < 0) { S[BVX] -= 1.66 * vn * nx; S[BVY] -= 1.66 * vn * ny; }
+        }
+        // round corners up at the ceiling
+        const cx = side ? AW - WALL - 45 : WALL + 45, ox = S[BX] - cx, oy = S[BY] - 45, far = Math.hypot(ox, oy);
+        if ((side ? ox > 0 : ox < 0) && oy < 0 && far > 45 - R) { const nx = -ox / far, ny = -oy / far, vn = S[BVX] * nx + S[BVY] * ny; S[BX] = cx - nx * (45 - R); S[BY] = 45 - ny * (45 - R); if (vn < 0) { S[BVX] -= 1.64 * vn * nx; S[BVY] -= 1.64 * vn * ny; } }
+      }
+      return S[BX] < WALL - R ? 1 : S[BX] > AW - WALL + R ? 0 : -1; // who scored
+    }
+
+    function meet(S) { // car against car
+      const [a, b] = CAR; if (S[a + DEAD] > 0 || S[b + DEAD] > 0) return;
+      const dx = S[b + X] - S[a + X], dy = S[b + Y] - S[a + Y], d = Math.hypot(dx * 0.75, dy * 1.35); if (d > 17) return;
+      const n = Math.hypot(dx, dy) || 1, nx = dx / n || 1, ny = dy / n, va = S[a + VX] * nx + S[a + VY] * ny, vb = S[b + VX] * nx + S[b + VY] * ny;
+      const boom = (o, v, w) => { if (Math.abs(v) > 205 && Math.abs(v) > Math.abs(w) + 40) { S[o + DEAD] = 2; S[EV] |= SFX.boom; return true; } return false; };
+      if (va - vb > 0) { if (va > 0 && boom(b, va, vb)) return; if (vb < 0 && boom(a, vb, va)) return; const j = (va - vb) * 0.8; S[a + VX] -= nx * j; S[b + VX] += nx * j; if (!S[a + ON]) S[a + VY] -= ny * j; if (!S[b + ON]) S[b + VY] += ny * j; S[EV] |= SFX.hit; }
+      const push = (17 - d) / 2; S[a + X] -= nx * push; S[b + X] += nx * push;
+      for (const o of CAR) S[o + X] = lim(S[o + X], WALL + 12, AW - WALL - 12);
+    }
+
+    function step(S, i0, i1, dt) {
+      S[EV] = 0;
+      if (S[PHASE] === 3) return;
+      if (S[PHASE] === 0) { S[CAR[0] + PREV] = i0; S[CAR[1] + PREV] = i1; if ((S[PT] -= dt) <= 0) { S[PHASE] = 1; S[EV] |= SFX.kick; } return; }
+      for (let i = 0; i < 6; i++) if (S[PADS + i] > 0) S[PADS + i] = Math.max(0, S[PADS + i] - dt);
+      drive(S, CAR[0], i0, dt); drive(S, CAR[1], i1, dt); meet(S);
+      if (S[PHASE] === 2) { if ((S[PT] -= dt) <= 0) { if (S[OT] || S[CLOCK] <= 0) { if (S[S0] !== S[S1]) S[PHASE] = 3; else { S[OT] = 1; S[CLOCK] = 0; kickoff(S, 3); } } else kickoff(S, 2); } return; }
+      const goal = roll(S, dt); touch(S, CAR[0]); touch(S, CAR[1]);
+      S[BX] = lim(S[BX], 2, AW - 2); S[BY] = lim(S[BY], R, FLOOR - R);
+      if (goal >= 0) {
+        S[S0 + goal] += 1; S[PHASE] = 2; S[PT] = 2.2; S[EV] |= SFX.goal;
+        for (const o of CAR) { const dx = S[o + X] - S[BX], f = Math.max(0, 1 - Math.abs(dx) / 160) * 260; if (f) { S[o + VX] += Math.sign(dx || 1) * f; S[o + VY] = -f * 0.8; S[o + ON] = 0; S[o + JUMPS] = 1; } }
+        return;
+      }
+      if (S[OT]) { S[CLOCK] += dt; if (S[CLOCK] > 120) S[PHASE] = 3; } else {
+        S[CLOCK] = Math.max(0, S[CLOCK] - dt); // the last ball counts until it lands
+        if (!S[CLOCK] && S[BY] > FLOOR - R - 1) { if (S[S0] !== S[S1]) S[PHASE] = 3; else { S[OT] = 1; kickoff(S, 3); } }
+      }
+    }
+
+    // ---- the bot. It never cheats: it presses the same buttons, but first tries many plans in a copy of the match.
+    // A plan: drive one way, then maybe the other, with a jump, a second jump and rocket at chosen moments.
+    const T = new Float64Array(SIZE), DT = 1 / 30;
+    const plan = (rnd, d) => { const j = rnd() < 0.62 ? Math.floor(rnd() * rnd() * 26) : 99; return { d1: rnd() < 0.6 ? d : -d, sw: rnd() < 0.45 ? Math.floor(rnd() * 26) : 99, j, hold: rnd() < 0.6 ? 6 : 1, j2: j < 99 && rnd() < 0.6 ? j + 3 + Math.floor(rnd() * 16) : 99, jd: rnd() < 0.7 ? d : rnd() < 0.5 ? 0 : -d, up: rnd() < 0.6 ? 2 + Math.floor(rnd() * 8) : 0, b0: rnd() < 0.65 ? Math.floor(rnd() * 14) : 99, b1: Math.floor(rnd() * 34) }; };
+    const press = (p, f) => { // f: thirtieths of a second since the plan began
+      const air = p.j < 99 && f > p.j, second = f >= p.j2 && f < p.j2 + 2; let bits = 0, dir = f >= p.sw ? -p.d1 : p.d1;
+      if (air) dir = second ? p.jd : 0;
+      if (dir > 0) bits |= RIGHT; if (dir < 0) bits |= LEFT;
+      if ((f >= p.j && f < p.j + p.hold && f < p.j2 - 1) || second) bits |= JUMP;
+      if (air && !second && f - p.j <= p.up) bits |= UP;
+      if (f >= p.b0 && f < p.b0 + p.b1) bits |= GO;
+      return bits;
+    };
+    // A simple driver: what the bot expects of the other side
+    const simple = (S, me) => {
+      const o = CAR[me], d = me ? -1 : 1, dx = S[BX] - S[o + X]; if (S[o + DEAD] > 0) return 0;
+      const behind = dx * d > 6, to = behind ? dx : S[BX] - d * 45 - S[o + X]; let bits = to > 3 ? RIGHT : to < -3 ? LEFT : 0;
+      if (behind && Math.abs(dx) > 50 && S[o + FACE] === Math.sign(dx)) bits |= GO;
+      if (behind && Math.abs(dx) < 40 && S[BY] < FLOOR - 32 && S[BY] > 180) bits |= JUMP;
+      return bits;
+    };
+    function judge(S, me) {
+      const d = me ? -1 : 1, o = CAR[me], e = CAR[1 - me], rel = (S[BX] - S[o + X]) * d, far = Math.hypot(S[BX] - S[o + X], (S[BY] - S[o + Y]) * 0.8);
+      let v = (S[BX] - AW / 2) * d * 0.5 + S[BVX] * d * 0.42 + Math.min(S[o + BOOST], 60) * 0.12 - far * 0.3;
+      if (S[BX] * d < (AW / 2) * d && rel > 8) v += 14; // between the ball and my own goal
+      if (rel < 8) v -= 42 + Math.min(120, 8 - rel) * 0.8;
+      if (S[o + DEAD] > 0) v -= 60; if (S[e + DEAD] > 0) v += 35;
+      if (!S[o + ON] && Math.sin(S[o + A]) * S[o + FACE] > 0.5) v -= 8;
+      // where does the ball go when nobody touches it?
+      for (let i = 0; i < 36; i++) { const g = roll(S, 0.045); if (g >= 0) { v += g === me ? 330 - i * 5 : -(420 - i * 6); break; } }
+      return v;
+    }
+    class Bot {
+      constructor(me, rnd, level) { this.me = me; this.rnd = rnd; this.level = level; this.p = null; this.f = 0; this.wait = 0; }
+      think(S) {
+        const tries = Math.min(60, 4 + this.level * 8), me = this.me, d = S[BX] > S[CAR[me] + X] ? 1 : -1; let best = null, top = -1e9;
+        const old = this.p, base = this.f;
+        for (let n = 0; n < tries; n++) {
+          const p = n === 0 && old ? old : n < 3 ? { d1: n === 1 ? d : -d, sw: 99, j: 99, hold: 1, j2: 99, jd: 0, up: 0, b0: n === 1 && S[CAR[me] + BOOST] > 20 ? 0 : 99, b1: 20 } : plan(this.rnd, d), from = p === old ? base : 0;
+          T.set(S); let v = 0, i = 0;
+          for (; i < 42; i++) {
+            const b = press(p, from + i), other = simple(T, 1 - me);
+            const was = T[S0 + me], lost = T[S1 - me];
+            step(T, me ? other : b, me ? b : other, DT);
+            if (T[S0 + me] > was) { v = 1200 - i * 6; break; } if (T[S1 - me] > lost) { v = -1200 + i * 6; break; }
+          }
+          if (i === 42) v = judge(T, me);
+          if (p === old) v += 6;
+          if (v > top) { top = v; best = p; }
+        }
+        if (best !== old) { this.p = best; this.f = 0; }
+      }
+      input(S) { // called sixty times a second
+        if (S[PHASE] === 0 || S[PHASE] === 3) { this.p = null; this.wait = 0; return 0; }
+        if (S[PHASE] === 2) return 0;
+        if (this.wait-- <= 0) { this.think(S); this.wait = Math.max(5, 16 - this.level * 3); }
+        const bits = press(this.p, Math.floor(this.f)); this.f += 0.5; return bits;
+      }
+    }
+
+    const SCALE = new Float64Array(SIZE).fill(10); for (const o of CAR) { SCALE[o + A] = SCALE[o + W_] = SCALE[o + JT] = SCALE[o + FLIP] = SCALE[o + DEAD] = 100; } SCALE[PT] = SCALE[BA] = SCALE[BW] = 100;
+
+    return { AW, AH, FLOOR, WALL, MOUTH, SILL, R, CAR, PADS, PAD_X, SFX, LEFT, RIGHT, UP, DOWN, JUMP, GO, MATCH, PHASE, PT, CLOCK, S0, S1, OT, EV, BX, BY, BVX, BVY, BA, X, Y, VX, VY, A, FACE, ON, FLIP, BOOST, DEAD, SPOTS: [BX, ...CAR], fresh, step, simple, Bot, ...wire(SCALE) };
+  })();
+
+  GAMES.push({ id: "rocket", name: "Rocket Paws", about: "Football with flying cars. Beat the bot, or play a friend.", help: "◀ ▶ drive, tilt in the air · A jump, again to flip · B rocket", like: "Rocket football", live: true, lives: 2,
+    how: "Hit the ball into the high goal. A jumps, A again in the air flips, B is the rocket: tilt up and fly.", vs: "One pitch, you against them, 90 seconds. Most goals wins.", two: "Two on this device: A D + F G against ◀ ▶ + K L, or a controller each.",
+    make(g) {
+    const Q = Rocket; let bitsOf = [], shake = 0, frame = 0, shown = 0;
+    const dust = (x, y, vx, vy, c, t, r = 2) => { if (bitsOf.length < 160) bitsOf.push({ x, y, vx, vy, c, t, r }); };
+    return sharedMatch(g, Q, {
+      them: "Mohsen", unit: 100,
+      listen(e, S, m) {
+        const F = Q.SFX;
+      if (e & F.goal) { g.sfx("win"); shake = 0.5; const c = S[Q.BX] < 200 ? "#e88f42" : "#4a9be0"; for (let i = 0; i < 46; i++) { const a = g.fx() * 6.28, v = 40 + g.fx() * 190; dust(S[Q.BX], S[Q.BY], Math.cos(a) * v, Math.sin(a) * v, i % 3 ? c : "#fffaf0", 0.5 + g.fx() * 0.8, 3); } m.goal(S[Q.BX] < 200 ? 1 : 0); }
+      if (e & F.boom) { g.sfx("lose"); shake = 0.3; for (const o of Q.CAR) if (S[o + Q.DEAD] > 1.9) for (let i = 0; i < 24; i++) dust(S[o + Q.X], S[o + Q.Y], (g.fx() - 0.5) * 260, (g.fx() - 0.7) * 220, i % 2 ? "#f2c14e" : "#d9483b", 0.6, 3); }
+      if (e & F.big) { if (m.mode === "bot" && e & F.mine) g.add(5 * g.level); g.sfx("hit"); shake = Math.max(shake, 0.12); } else if (e & F.hit) g.sfx("tick");
+      if (e & F.jump) g.sfx("flap"); if (e & F.flip) g.sfx("jump"); if (e & F.pad) g.sfx("tick"); if (e & F.kick) g.sfx("bonus");
+      },
+      tick(S) {
+        frame += 1; shake = Math.max(0, shake - STEP);
+        bitsOf = bitsOf.filter((p) => { p.x += p.vx * STEP; p.y += p.vy * STEP; p.vy += 120 * STEP; return (p.t -= STEP) > 0; });
+          for (const o of Q.CAR) if (S[o + Q.DEAD] <= 0 && Math.hypot(S[o + Q.VX], S[o + Q.VY]) > 205 && frame % 2) dust(S[o + Q.X], S[o + Q.Y] + 2, 0, -8, o === Q.CAR[0] ? "#9fd0f0" : "#f6c79a", 0.35, 2);
+          if (S[Q.PHASE] === 0 && Math.ceil(S[Q.PT]) !== shown) { shown = Math.ceil(S[Q.PT]); if (shown > 0 && shown < 4) g.sfx("tick"); }
+      },
+      draw(p, ctx, S, m) {
+        ctx.save(); if (shake > 0) ctx.translate((g.fx() - 0.5) * 5 * shake, (g.fx() - 0.5) * 5 * shake); ctx.translate(0, TOP); ctx.scale(0.6, 0.6);
+        const F = Q.FLOOR, o6 = m.off;
+        p.rect(-4, -4, 408, 290, "#141a33"); for (let r = 0; r < 4; r++) for (let i = 0; i < 26; i++) p.circle(i * 16 + (r % 2) * 8, 132 + r * 13 + (m.frame % 40 < 20 && (i + r) % 5 === 0 ? -2 : 0), 5, ["#26305a", "#2f3b6d", "#222a50"][(i * 7 + r) % 3]);
+        for (const x of [70, 200, 330]) { p.rect(x - 24, 34, 48, 8, "#3a4680"); for (let i = 0; i < 4; i++) p.rect(x - 20 + i * 11, 36, 7, 4, "#fffaf0"); }
+        p.rect(0, 184, 400, 80, "#1f5a44"); for (let i = 0; i < 5; i++) p.rect(i * 80, 184, 40, 80, "#24664d"); p.rect(199, 184, 2, 78, "#8fd3b4"); p.oval(200, 232, 34, 14, "#8fd3b4", 1.5);
+        for (const [side, c, l] of [[0, "#2f78b8", "#9fd0f0"], [1, "#c26a24", "#f6c79a"]]) {
+          const x = side ? 370 : 0; p.rect(x, 0, 30, Q.MOUTH, side ? "#5a3a24" : "#223f66"); p.rect(side ? 370 : 27, 0, 3, Q.MOUTH, c);
+          p.rect(x, Q.MOUTH, 30, Q.SILL - Q.MOUTH, "#0f1428"); for (let i = 0; i < 5; i++) p.rect(x + i * 7, Q.MOUTH, 1, 56, c); for (let i = 0; i < 8; i++) p.rect(x, Q.MOUTH + i * 8, 30, 1, c);
+          p.rect(x, Q.SILL, 30, F - Q.SILL, side ? "#5a3a24" : "#223f66"); p.rect(side ? 370 : 27, Q.SILL, 3, F - Q.SILL, c); p.rect(x, Q.MOUTH - 3, 30, 4, l); p.rect(x, Q.SILL - 1, 30, 4, l);
+        }
+        p.rect(-4, F, 408, 24, "#143d2f"); p.rect(-4, F, 408, 2, "#8fd3b4");
+        Q.PAD_X.forEach((x, i) => { const big = i === 0 || i === 5, on = !S[Q.PADS + i]; p.rect(x - (big ? 11 : 7), F - 1, big ? 22 : 14, 3, on ? "#f2b45c" : "#4b464b"); if (on && big) p.circle(x, F - 9 + Math.sin(m.frame / 14) * 1.5, 5, "#f2b45c"); else if (on) p.rect(x - 2, F - 5, 4, 4, "#ffd57e"); });
+        bitsOf.forEach((q) => p.rect(q.x - q.r / 2, q.y - q.r / 2, q.r, q.r, q.c));
+        if (S[Q.PHASE] !== 2) {
+          const x = S[Q.BX] + o6[0], y = S[Q.BY] + o6[1]; p.oval(x, F + 1, Math.max(4, 13 - (F - y) / 26), 2.500, "#0f2e24");
+          p.circle(x, y, Q.R, "#fffaf0"); p.circle(x, y, Q.R - 0.6, "#8f6bb5", 1.4); ctx.save(); ctx.translate(x, y); ctx.rotate(S[Q.BA]); for (const a of [-6, 0, 6]) { p.oval(a, 0, 3, 11, "#8f6bb5", 1.2); } p.oval(0, 0, 11, 4, "#c9a9e0", 1.2); ctx.restore();
+        }
+        Q.CAR.forEach((o, i) => {
+          if (S[o + Q.DEAD] > 0) return; const x = S[o + Q.X] + o6[2 + i * 2], y = S[o + Q.Y] + o6[3 + i * 2], c = i ? "#e88f42" : "#4a9be0", d = i ? "#a55a1c" : "#26629c", go = (S[o + 13] & Q.GO) && S[o + Q.BOOST] > 0 && S[Q.PHASE] !== 0;
+          p.oval(x, F + 1, 13, 2, "#0f2e24"); ctx.save(); ctx.translate(x, y); ctx.rotate(S[o + Q.A]); if (S[o + Q.FACE] < 0) ctx.scale(-1, 1);
+          if (go) { const n = 7 + (m.frame % 4) * 2; p.rect(-15 - n, -2, n, 5, "#f2c14e"); p.rect(-15 - n * 0.6, -1, n * 0.6, 3, "#fffaf0"); }
+          p.pic("head", 0, -1, { coat: i ? "mohsen" : "r3d", scale: 1.1 });
+          p.rect(-14, -2, 28, 5, c); p.rect(-14, 1, 28, 2, d); p.rect(6, -5, 6, 3, c); p.rect(-15, -7, 5, 3, d); p.rect(-13, -5, 2, 4, d); p.rect(12, -1, 2, 2, "#fffaf0");
+          p.circle(-8, 3.500, 3, "#1b1622"); p.circle(8, 3.500, 3, "#1b1622"); p.rect(-9, 2.500, 2, 2, "#b9b2aa"); p.rect(7, 2.500, 2, 2, "#b9b2aa"); ctx.restore();
+          if (m.mode !== "local" && i === m.me) { p.rect(x - 3, y - 27, 6, 3, "#fffaf0"); p.rect(x - 1.500, y - 24, 3, 3, "#fffaf0"); }
+        });
+        ctx.restore();
+        Q.CAR.forEach((o, i) => { const x = i ? W - 66 : 6; p.rect(x, H - 9, 60, 6, "#0f1428"); const n = S[o + Q.BOOST] * 0.58; p.rect(i ? x + 59 - n : x + 1, H - 8, n, 4, i ? "#e88f42" : "#4a9be0"); p.text(String(m.names[i]).slice(0, 12), i ? W - 6 : 6, 21, i ? "#f6c79a" : "#9fd0f0", 8, i ? "right" : "left"); });
+        if (S[Q.PHASE] === 0 && S[Q.PT] < 3) p.text(String(Math.max(1, Math.ceil(S[Q.PT]))), W / 2, 66, "#ffd57e", 26, "center");
+        if (S[Q.OT] && S[Q.PHASE] === 0) p.text("Next goal wins", W / 2, 84, "#fffaf0", 10, "center");
+      },
+    });
+  } });
+
+  // ------------------------------------------------------------------ Pixel Cup: six against six, pass, shoot, tackle.
+  // Little footballers, used here and in the penalty shootout. x, y: between the feet.
+  const SKINS = ["#f0c39a", "#c98d5e", "#8a5a3a", "#e2ab7c"], HAIR = ["#2b1d18", "#4b2f1c", "#1b1622", "#a8763a"];
+  const KITS = [["#3f8fd8", "#fffaf0"], ["#e07a2e", "#2b2340"]], GLOVES = ["#8fd36b", "#f2d04e"];
+  function footballer(p, x, y, { team, n, keeper, run = 0, face = 1, down = 0, arms = 0, back = false }) {
+    x = Math.round(x * K) / K; y = Math.round(y * K) / K; const [shirt, shorts] = keeper ? [GLOVES[team], "#2b2340"] : KITS[team], skin = SKINS[(n * 7 + team) % 4], hair = HAIR[(n * 5 + team * 3) % 4], leg = Math.sin(run) * 2;
+    if (down) { const f = down; p.rect(x - 6 * f - (f < 0 ? 4 : 0), y - 5, 4, 4, skin); p.rect(x - 6 * f - (f < 0 ? 4 : 0), y - 6, 4, 2, hair); p.rect(x - 3, y - 5, 6, 4, shirt); p.rect(f > 0 ? x + 3 : x - 6, y - 4, 3, 3, shorts); p.rect(f > 0 ? x + 6 : x - 9, y - 3, 3, 2, skin); return; }
+    p.rect(x - 2.5 + (leg > 0 ? leg * 0.5 : 0), y - 4 - Math.max(0, leg), 2, 4, skin); p.rect(x + 0.5 - (leg < 0 ? leg * 0.5 : 0), y - 4 - Math.max(0, -leg), 2, 4, skin);
+    p.rect(x - 2.5, y - 6, 5, 3, shorts); p.rect(x - 3, y - 11, 6, 5, shirt);
+    if (arms) { p.rect(x - 5, y - 15, 2, 5, shirt); p.rect(x + 3, y - 15, 2, 5, shirt); p.rect(x - 5, y - 17, 2, 2, skin); p.rect(x + 3, y - 17, 2, 2, skin); } else { p.rect(x - 4, y - 11 + (leg > 0 ? 1 : 0), 1, 4, skin); p.rect(x + 3, y - 11 + (leg < 0 ? 1 : 0), 1, 4, skin); }
+    p.rect(x - 2, y - 15, 4, 4, skin); p.rect(x - 2, y - 16, 4, 2, hair); if (back) p.rect(x - 2, y - 15, 4, 3, hair); else p.rect(face < 0 ? x + 1 : x - 2, y - 15, 1, 3, hair);
+  }
+
+  const Pitch = (() => {
+    const FW = 480, FH = 260, L = 20, R = 460, T = 24, B = 240, MID = 132, POST = 25, BAR = 20, MATCH = 120, P = 32, F = 8, SIZE = P + 12 * F;
+    const [PHASE, PT, CLOCK, S0, S1, OT, EV, SEED, BX, BY, BZ, BVX, BVY, BVZ, OWN, LAST, KT, KP, C0, C1, CH0, CH1, P0, P1, HOLD, RECV, RT, RX, RY, RK, TAKER, SIDE] = Array.from({ length: 32 }, (_, i) => i);
+    const [X, Y, VX, VY, DX, DY, STUN, SLIDE] = Array.from({ length: 8 }, (_, i) => i);
+    const SFX = { kick: 1, pass: 2, shot: 4, goal: 8, save: 16, tackle: 32, post: 64, whistle: 128, mine: 256 };
+    const HOME = [[28, 0], [118, -46], [118, 46], [205, 0], [292, -54], [292, 54]];
+    const lim = (v, a, b) => (v < a ? a : v > b ? b : v), at = (t, i) => P + (t * 6 + i) * F, who = (n) => P + (n - 1) * F, side = (n) => (n > 6 ? 1 : 0), dirOf = (t) => (t ? -1 : 1), mouth = (t) => (t ? L : R);
+    const rnd = (S) => (S[SEED] = (S[SEED] * 16807) % 2147483647) / 2147483647;
+
+    function kickoff(S, team, wait) {
+      S[PHASE] = 0; S[PT] = wait; S[BX] = FW / 2; S[BY] = MID; S[BZ] = S[BVX] = S[BVY] = S[BVZ] = S[KT] = S[KP] = S[CH0] = S[CH1] = S[HOLD] = S[RECV] = 0; S[SIDE] = team;
+      for (const t of [0, 1]) for (let i = 0; i < 6; i++) { const o = at(t, i), d = dirOf(t); let x = Math.min(HOME[i][0], 212); if (i === 3) x = t === team ? 234 : 196; S.fill(0, o, o + F); S[o + X] = t ? FW - x : x; S[o + Y] = MID + HOME[i][1]; S[o + DX] = d; }
+      S[OWN] = team * 6 + 4; S[LAST] = team; S[C0] = team ? 3 : 4; S[C1] = team ? 10 : 9; if (!team) S[C1] = 10;
+    }
+    function fresh(seed = 1) { const S = new Float64Array(SIZE); S[SEED] = (Math.abs(Math.floor(seed)) % 2147483000) + 1; S[CLOCK] = MATCH; for (let i = 0; i < 4; i++) rnd(S); kickoff(S, 0, 2.6); return S; }
+
+    const gap = (S, o, x, y) => Math.hypot(S[o + X] - x, S[o + Y] - y);
+    function loose(S, n) { S[KP] = n; S[KT] = 0.28; S[OWN] = 0; S[HOLD] = 0; S[RECV] = 0; }
+    function take(S, n) { S[OWN] = n; S[LAST] = side(n); S[HOLD] = 0; S[RECV] = 0; S[BZ] = S[BVZ] = 0; S[KP] = 0; S[KT] = 0; }
+
+    // The best teammate in the direction the player looks
+    function mate(S, n) {
+      const o = who(n), t = side(n), d = dirOf(t); let best = 0, top = -9;
+      for (let i = 0; i < 6; i++) {
+        const m = t * 6 + i + 1, q = who(m); if (m === n) continue;
+        const dx = S[q + X] - S[o + X], dy = S[q + Y] - S[o + Y], far = Math.hypot(dx, dy) || 1, cos = (dx * S[o + DX] + dy * S[o + DY]) / far;
+        let v = cos * 1.7 - far / 240 + (dx * d > 0 ? 0.12 : 0) - (i ? 0 : 0.9) - (far < 26 ? 0.4 : 0);
+        for (let j = 1; j < 6; j++) { const e = at(1 - t, j), k = lim(((S[e + X] - S[o + X]) * dx + (S[e + Y] - S[o + Y]) * dy) / (far * far), 0.12, 1); if (Math.hypot(S[o + X] + dx * k - S[e + X], S[o + Y] + dy * k - S[e + Y]) < 11) v -= 0.3; }
+        if (v > top) { top = v; best = m; }
+      }
+      return best;
+    }
+    function pass(S, n) {
+      const o = who(n), m = mate(S, n); if (!m) return; const q = who(m), t = side(n), near = (R - L) / 2 - Math.abs(S[o + X] - FW / 2) < 95 && (S[o + X] - FW / 2) * dirOf(t) > 0 && Math.abs(S[o + Y] - MID) > 58 && Math.abs(S[q + Y] - S[o + Y]) > 34;
+      let far = Math.hypot(S[q + X] - S[o + X], S[q + Y] - S[o + Y]); const lead = lim(far / 190, 0.1, 0.8), tx = lim(S[q + X] + S[q + VX] * lead, L + 6, R - 6), ty = lim(S[q + Y] + S[q + VY] * lead, T + 6, B - 6), dx = tx - S[BX], dy = ty - S[BY]; far = Math.hypot(dx, dy) || 1;
+      const high = near || far > 150, v = high ? lim(far * 1.05, 95, 215) : lim(70 + far * 0.95, 95, 235);
+      loose(S, n); S[LAST] = t; S[RECV] = m; S[BVX] = (dx / far) * v; S[BVY] = (dy / far) * v; S[BVZ] = high ? (far / v) * 72 : 0; S[BZ] = high ? 2 : 0; S[EV] |= SFX.pass | (t ? 0 : SFX.mine);
+    }
+    function shoot(S, n, bits, power) {
+      const o = who(n), t = side(n), aim = (bits & 8 ? 1 : 0) - (bits & 4 ? 1 : 0), dx = mouth(t) - S[BX], far = Math.max(12, Math.abs(dx)), slip = (rnd(S) + rnd(S) - 1) * (3 + far * 0.09) * (0.5 + power * 0.8);
+      const ty = MID + aim * (POST - 5) + slip, dy = ty - S[BY], len = Math.hypot(dx, dy) || 1, v = 175 + power * 140, time = len / v, high = power > 0.88 ? 13 + rnd(S) * 16 : power * 15;
+      loose(S, n); S[LAST] = t; S[BVX] = (dx / len) * v; S[BVY] = (dy / len) * v; S[BVZ] = high / time + 80 * time; S[BZ] = 1; S[o + DX] = Math.sign(dx); S[o + DY] = 0; S[EV] |= SFX.shot;
+    }
+    function dead(S, team, kind, x, y) {
+      S[PHASE] = 4; S[PT] = 0.95; S[RT] = team; S[RK] = kind; S[RX] = x; S[RY] = y; S[BX] = x; S[BY] = y; S[BZ] = S[BVX] = S[BVY] = S[BVZ] = 0; loose(S, 0); S[KT] = 0; S[CH0] = S[CH1] = 0; S[EV] |= SFX.whistle;
+      let best = 1, near = 1e9; for (let i = 1; i < 6; i++) { const d = gap(S, at(team, i), x, y); if (d < near) { near = d; best = i; } }
+      S[TAKER] = team * 6 + (kind === 3 ? 0 : best) + 1;
+    }
+
+    // Where a player without orders runs
+    function idea(S, t, i, ball, press, out) {
+      const o = at(t, i), d = dirOf(t), has = S[OWN] ? side(S[OWN]) === t : S[LAST] === t, bx = S[BX], by = S[BY];
+      if (S[PHASE] === 4 && S[TAKER] === t * 6 + i + 1) { out[0] = S[RX] - d * 2; out[1] = S[RY]; out[2] = 150; return; }
+      if (i === 0) {
+        const line = t ? R - 8 : L + 8, own = t ? R : L; let x = line, y = lim(MID + (by - MID) * 0.42, MID - POST + 3, MID + POST - 3), v = 62; const far = Math.abs(bx - own);
+        if (!S[OWN]) {
+          const vx = S[BVX] * -d, time = vx > 60 ? Math.abs(bx - line) / vx : 9;
+          if (time < 1 && S[LAST] !== t) { const yy = by + S[BVY] * time; if (Math.abs(yy - MID) < POST + 9) { y = lim(yy, MID - POST - 2, MID + POST + 2); v = 84; if (time < 0.34 && Math.abs(y - S[o + Y]) > 6 && !S[o + SLIDE]) { S[o + SLIDE] = 0.36; S[o + VX] = 0; S[o + VY] = Math.sign(y - S[o + Y]) * 118; } } }
+          else if (far < 62 && Math.abs(by - MID) < 58 && ball === t * 6 + 1) { x = bx; y = by; v = 80; }
+        } else if (side(S[OWN]) !== t && far < 74 && Math.abs(by - MID) < 44) { x = own + d * Math.min(34, far * 0.55); y = MID + (by - MID) * 0.6; v = 78; }
+        out[0] = x; out[1] = y; out[2] = v; return;
+      }
+      const home = t ? FW - HOME[i][0] : HOME[i][0]; let x = home + (bx - FW / 2) * 0.66 + d * (has ? 40 : -16), y = MID + HOME[i][1] + (by - MID) * (has ? 0.3 : 0.5), v = 70;
+      if (has && i > 3) { x = Math.max(x * d, (bx + d * 45) * d) * d; if ((bx - FW / 2) * d > 70) y = MID + Math.sign(HOME[i][1]) * (Math.sign(by - MID) === Math.sign(HOME[i][1]) ? 34 : 14); }
+      if (!has && i < 4) { x = Math.min(x * d, (bx - d * 14) * d) * d; if (i < 3 && (bx - FW / 2) * d < -60) y = MID + Math.sign(HOME[i][1]) * 16 + (by - MID) * 0.45; }
+      if (press === i) { x = bx - d * 13; y = by + (MID - by) * 0.12; v = 74; }
+      out[0] = lim(x, L + 14, R - 14); out[1] = lim(y, T + 8, B - 8); out[2] = v;
+    }
+
+    const go = [0, 0, 0], ERR = [0, 0];
+    function people(S, bits, dt, dt2) {
+      const px = S[BX] + S[BVX] * 0.3, py = S[BY] + S[BVY] * 0.3, live = S[PHASE] === 1; let ball = 0, nb = 1e9;
+      if (!S[OWN]) for (let n = 1; n <= 12; n++) { const d = gap(S, who(n), S[BX] + S[BVX] * 0.2, S[BY] + S[BVY] * 0.2); if (d < nb && S[who(n) + STUN] <= 0) { nb = d; ball = n; } }
+      for (const t of [0, 1]) {
+        // whom the player steers
+        const cc = C0 + t, mine = S[OWN] && side(S[OWN]) === t;
+        if (mine) S[cc] = S[OWN]; else if (S[RECV] && side(S[RECV]) === t) S[cc] = S[RECV]; else {
+          let best = 0, near = 1e9; for (let i = 1; i < 6; i++) { const n = t * 6 + i + 1, o = who(n); const d = gap(S, o, px - dirOf(t) * 6, py) + (S[o + STUN] > 0 ? 60 : 0) - (n === S[cc] ? 14 : 0); if (d < near) { near = d; best = n; } } S[cc] = best;
+        }
+        let press = 0, near = 1e9; for (let i = 1; i < 6; i++) if (t * 6 + i + 1 !== S[cc]) { const d = gap(S, at(t, i), S[BX], S[BY]); if (d < near) { near = d; press = i; } } if (mine || S[LAST] === t && !S[OWN]) press = 0;
+        const b = bits[t], old = S[P0 + t]; let ix = (b & 2 ? 1 : 0) - (b & 1 ? 1 : 0), iy = (b & 8 ? 1 : 0) - (b & 4 ? 1 : 0); if (ix && iy) { ix *= 0.7071; iy *= 0.7071; }
+        for (let i = 0; i < 6; i++) {
+          const n = t * 6 + i + 1, o = who(n), me = n === S[cc]; let vx, vy, rate = 11;
+          if (S[o + SLIDE] > 0) { S[o + SLIDE] -= dt; vx = S[o + VX]; vy = S[o + VY]; if (S[o + SLIDE] <= 0) { S[o + SLIDE] = 0; S[o + STUN] = i ? 0.45 : 0.3; } } else if (S[o + STUN] > 0) { S[o + STUN] = Math.max(0, S[o + STUN] - dt); vx = vy = 0; rate = 7; } else {
+            idea(S, t, i, ball, press, go); let v = go[2], dx = go[0] - S[o + X], dy = go[1] - S[o + Y];
+            if (me && live) {
+              if (ix || iy) { dx = ix * 40; dy = iy * 40; v = S[OWN] === n ? 69 : 77; S[o + DX] = ix; S[o + DY] = iy; }
+              else if (!S[OWN]) { const lead = S[BZ] > 14 ? 0.7 : lim(gap(S, o, S[BX], S[BY]) / 150, 0, 0.7); dx = S[BX] + S[BVX] * lead - S[o + X]; dy = S[BY] + S[BVY] * lead - S[o + Y]; v = 77; } else if (S[OWN] === n || mine || i) { dx = dy = 0; }
+              if (S[OWN] !== n && (b & 32) && !(old & 32) && i && !(S[RECV] === n) && S[KP] !== n) { const f = Math.hypot(S[BX] - S[o + X], S[BY] - S[o + Y]) || 1, sx = ix || iy ? ix : (S[BX] - S[o + X]) / f, sy = ix || iy ? iy : (S[BY] - S[o + Y]) / f; S[o + SLIDE] = 0.36; S[o + VX] = sx * 140; S[o + VY] = sy * 140; S[o + DX] = sx; S[o + DY] = sy; }
+            }
+            const far = Math.hypot(dx, dy); if (S[o + SLIDE] > 0) { vx = S[o + VX]; vy = S[o + VY]; } else { const k = far > 1.5 ? v * Math.min(1, far / 9) / far : 0; vx = dx * k; vy = dy * k; }
+            if (!(me && live && (ix || iy)) && far > 6 && S[OWN] !== n) { S[o + DX] = dx / far; S[o + DY] = dy / far; }
+          }
+          if (S[o + SLIDE] <= 0) { S[o + VX] += (vx - S[o + VX]) * Math.min(1, rate * dt); S[o + VY] += (vy - S[o + VY]) * Math.min(1, rate * dt); }
+          S[o + X] = lim(S[o + X] + S[o + VX] * dt, L - 6, R + 6); S[o + Y] = lim(S[o + Y] + S[o + VY] * dt, T - 5, B + 5);
+        }
+      }
+      // nobody stands inside another
+      for (let a = 1; a < 12; a++) for (let b = a + 1; b <= 12; b++) { const o = who(a), q = who(b), dx = S[q + X] - S[o + X], dy = S[q + Y] - S[o + Y], d2 = dx * dx + dy * dy; if (d2 < 49 && d2 > 0.01) { const d = Math.sqrt(d2), k = (7 - d) * 0.25 / d; S[o + X] -= dx * k; S[o + Y] -= dy * k; S[q + X] += dx * k; S[q + Y] += dy * k; } }
+    }
+
+    function fight(S, bits, dt) { // who has the ball now
+      const n = S[OWN];
+      if (n) {
+        const o = who(n), t = side(n), keeper = (n - 1) % 6 === 0; S[HOLD] += dt;
+        const k = Math.min(1, 16 * dt); S[BX] += (S[o + X] + S[o + DX] * (keeper ? 3 : 6) - S[BX]) * k; S[BY] += (S[o + Y] + S[o + DY] * (keeper ? 3 : 5) - S[BY]) * k; S[BVX] = S[o + VX]; S[BVY] = S[o + VY]; S[BZ] = keeper ? 6 : 0;
+        if (S[o + STUN] > 0) { loose(S, n); return; }
+        const b = bits[t], old = S[P0 + t], ch = CH0 + t;
+        if (b & 32) S[ch] += dt; if (S[ch] > 0 && (!(b & 32) || S[ch] > 0.7)) { const p = lim(S[ch] / 0.6, 0, 1); S[ch] = 0; shoot(S, n, b, p); return; }
+        if ((b & 16) && !(old & 16)) { S[ch] = 0; pass(S, n); return; }
+        if (keeper) { if (S[HOLD] > 2.5) { S[o + DX] = dirOf(t); S[o + DY] = 0; pass(S, n); } return; } // safe in his hands
+        for (let i = 1; i < 6; i++) {
+          const e = at(1 - t, i), m = (1 - t) * 6 + i + 1; if (S[e + STUN] > 0) continue; const d = gap(S, e, S[BX], S[BY]);
+          if (S[e + SLIDE] > 0) { if (d < 9) { S[o + STUN] = 0.55; loose(S, n); S[LAST] = 1 - t; S[BVX] = S[e + VX] * 0.8; S[BVY] = S[e + VY] * 0.8; S[EV] |= SFX.tackle | (t ? SFX.mine : 0); return; } continue; }
+          if (S[HOLD] < 0.35) continue; const press = m === S[C0 + 1 - t] && (bits[1 - t] & 16) && !(S[P0 + 1 - t] & 16);
+          if (press && d < 15) { S[EV] |= SFX.tackle; if (rnd(S) < 0.66) { S[o + STUN] = 0.35; take(S, m); if (t) S[EV] |= SFX.mine; return; } S[e + STUN] = 0.4; } else if (d < 6.5 && rnd(S) < (S[e + X] * dirOf(t) > S[o + X] * dirOf(t) ? 4.5 : 1.2) * dt) { S[o + STUN] = 0.25; take(S, m); S[EV] |= SFX.tackle; return; }
+        }
+        return;
+      }
+      if (S[KT] > 0) S[KT] -= dt; else S[KP] = 0;
+      S[BVZ] -= 160 * dt; S[BZ] += S[BVZ] * dt; if (S[BZ] <= 0) { S[BZ] = 0; S[BVZ] = S[BVZ] < -26 ? -S[BVZ] * 0.5 : 0; } const drag = 1 - (S[BZ] > 0.5 ? 0.16 : 0.72) * dt; S[BVX] *= drag; S[BVY] *= drag; S[BX] += S[BVX] * dt; S[BY] += S[BVY] * dt;
+      for (const t of [0, 1]) { const b = bits[t], r = S[RECV] && side(S[RECV]) === t; if (r && (b & 32)) S[CH0 + t] = Math.min(0.5, S[CH0 + t] + dt); else if (!r) S[CH0 + t] = 0; }
+      const speed = Math.hypot(S[BVX], S[BVY]); let best = 0, near = 1e9;
+      for (let m = 1; m <= 12; m++) {
+        const o = who(m), i = (m - 1) % 6, t = side(m); if (S[KP] === m || S[o + STUN] > 0) continue;
+        if (!i && Math.abs(S[o + X] - (t ? R : L)) < 60) { // the keeper's hands
+          const dx = Math.abs(S[BX] - S[o + X]), dy = Math.abs(S[BY] - S[o + Y]);
+          if (dx < 8 && dy < 12 && S[BZ] < 21) {
+            if (S[LAST] !== t && speed > 120) {
+              if (rnd(S) > 0.98 - Math.max(0, speed - 200) / 480 - dy * 0.015) { S[KP] = m; S[KT] = 0.4; continue; } // too good for him
+              S[EV] |= SFX.save | (t ? 0 : SFX.mine); if (speed > 225) { S[LAST] = t; S[KP] = m; S[KT] = 0.35; S[BVX] = dirOf(t) * (40 + rnd(S) * 50); S[BVY] = (S[BY] < MID ? -1 : 1) * (70 + rnd(S) * 60); S[BVZ] = 45; S[RECV] = 0; return; }
+            }
+            take(S, m); return;
+          } continue;
+        }
+        const d = gap(S, o, S[BX], S[BY]); if (S[BZ] > 13 || d > (S[RECV] === m ? 10 : 8)) continue;
+        if (speed > 195 && S[RECV] !== m) { if (S[LAST] !== t) { S[KP] = m; S[KT] = 0.25; if (rnd(S) < 0.5) { S[BVX] *= -0.22; S[BVY] = S[BVY] * 0.3 + (rnd(S) - 0.5) * 80; S[LAST] = t; S[RECV] = 0; S[EV] |= SFX.tackle; return; } } continue; }
+        if (d < near) { near = d; best = m; }
+      }
+      if (best) { const t = side(best), c = S[CH0 + t], r = S[RECV] === best; take(S, best); S[CH0 + t] = r ? c : 0; S[CH1 - t] = 0; }
+    }
+
+    function lines(S) {
+      const x = S[BX], y = S[BY];
+      for (const t of [0, 1]) {
+        const line = mouth(t), past = t ? x < line : x > line; if (!past) continue; const off = Math.abs(y - MID);
+        if (off < POST && S[BZ] < BAR) { S[S0 + t] += 1; S[PHASE] = 2; S[PT] = 2.6; S[RT] = t; S[OWN] = 0; S[RECV] = 0; S[CH0] = S[CH1] = 0; S[EV] |= SFX.goal; return; }
+        if (!S[OWN] && Math.abs(off - POST) < 2.2 && S[BZ] < BAR + 1) { S[BX] = line - dirOf(t) * 2; S[BVX] *= -0.6; S[EV] |= SFX.post; return; }
+        if (S[LAST] === t) dead(S, 1 - t, 3, line - dirOf(t) * 26, MID + (y < MID ? -14 : 14)); else dead(S, t, 2, line - dirOf(t) * 3, y < MID ? T + 3 : B - 3); return;
+      }
+      if (y < T || y > B) dead(S, 1 - S[LAST], 1, lim(x, L + 8, R - 8), y < T ? T + 2 : B - 2);
+    }
+
+    const both = [0, 0];
+    function step(S, i0, i1, dt) {
+      S[EV] = 0; if (S[PHASE] === 3) return; both[0] = i0; both[1] = i1;
+      if (S[PHASE] === 0) { if ((S[PT] -= dt) <= 0) { S[PHASE] = 1; S[EV] |= SFX.whistle | SFX.kick; } }
+      else if (S[PHASE] === 2) {
+        S[BVX] *= 1 - 5 * dt; S[BVY] *= 1 - 5 * dt; S[BX] = lim(S[BX] + S[BVX] * dt, L - 11, R + 11); S[BY] = lim(S[BY] + S[BVY] * dt, MID - POST + 2, MID + POST - 2); S[BZ] = Math.max(0, S[BZ] - 50 * dt);
+        for (let n = 1; n <= 12; n++) { const o = who(n); S[o + VX] *= 1 - 5 * dt; S[o + VY] *= 1 - 5 * dt; S[o + X] += S[o + VX] * dt; S[o + Y] += S[o + VY] * dt; if (S[o + SLIDE] > 0) S[o + SLIDE] = Math.max(0, S[o + SLIDE] - dt); }
+        if ((S[PT] -= dt) <= 0) { if (S[S0] !== S[S1] && (S[OT] || S[CLOCK] <= 0)) S[PHASE] = 3; else kickoff(S, 1 - S[RT], 1.4); }
+      } else if (S[PHASE] === 4) {
+        people(S, both, dt); if ((S[PT] -= dt) <= 0) {
+          const n = S[TAKER], o = who(n), t = side(n); S[PHASE] = 1; S[o + X] = S[RX]; S[o + Y] = S[RY]; S[o + VX] = S[o + VY] = S[o + STUN] = S[o + SLIDE] = 0; const cx = FW / 2 - S[RX], cy = MID - S[RY], c = Math.hypot(cx, cy) || 1;
+          S[o + DX] = S[RK] === 1 ? 0 : S[RK] === 3 ? dirOf(t) : 0; S[o + DY] = S[RK] === 3 ? 0 : Math.sign(cy); take(S, n); S[HOLD] = -0.6;
+          for (let i = 1; i < 6; i++) { const e = at(1 - t, i), d = gap(S, e, S[RX], S[RY]); if (d < 32) { S[e + X] += (cx / c) * (32 - d); S[e + Y] += (cy / c) * (32 - d); } }
+        }
+      } else {
+        people(S, both, dt); fight(S, both, dt); lines(S);
+        if (S[PHASE] === 1) { if (S[OT]) { S[CLOCK] += dt; if (S[CLOCK] > 60) S[PHASE] = 3; } else { S[CLOCK] = Math.max(0, S[CLOCK] - dt); if (!S[CLOCK] && (S[OWN] || S[RECV])) { if (S[S0] !== S[S1]) S[PHASE] = 3; else { S[OT] = 1; kickoff(S, rnd(S) < 0.5 ? 0 : 1, 2.6); } } } } // a shot in the air still counts
+      }
+      S[P0] = i0; S[P1] = i1;
+    }
+
+    // The other manager: the same buttons as anybody
+    const aimBits = (x, y) => (x > 0.38 ? 2 : x < -0.38 ? 1 : 0) | (y > 0.38 ? 8 : y < -0.38 ? 4 : 0);
+    class Bot {
+      constructor(me, rnd, level) { this.me = me; this.rnd = rnd; this.skill = Math.min(1, (level + 4) / 7); this.wait = 0; this.bits = 0; this.power = 0; this.aim = 0; this.rest = 0; }
+      room(S, x, y) { let near = 99; for (let i = 0; i < 6; i++) near = Math.min(near, gap(S, at(1 - this.me, i), x, y)); return near; }
+      input(S) {
+        const t = this.me, d = dirOf(t); if (S[PHASE] !== 1) { this.power = 0; this.bits = 0; this.wait = 0; return 0; }
+        if (this.rest > 0) this.rest--; const n = S[OWN], mine = n && side(n) === t, r = S[RECV] && side(S[RECV]) === t;
+        if (mine && this.power) { if (S[CH0 + t] >= this.power) { this.power = 0; this.wait = 6; return this.aim; } return 32 | this.aim; }
+        this.power = 0; if (this.wait-- > 0) return this.bits & ~48; this.wait = Math.round(9 - this.skill * 5);
+        if (mine) {
+          const o = who(n), x = S[o + X], y = S[o + Y], goal = Math.abs(mouth(t) - x), k = at(1 - t, 0), wide = Math.abs(y - MID);
+          if ((n - 1) % 6 === 0) { if (S[HOLD] < 0.7) return (this.bits = 0); }
+          else if (goal < 125 && wide < 26 + goal * 0.45) { let clear = true; for (let i = 1; i < 6; i++) { const e = at(1 - t, i), dx = (S[e + X] - x) * d; if (dx > 0 && dx < goal - 10 && Math.abs(S[e + Y] - (y + (MID - y) * (dx / goal))) < 7) clear = false; } if (clear || goal < 45) { if (goal < 95 || this.rnd() < 0.25) { this.aim = S[k + Y] > MID + (this.rnd() - 0.5) * 4 ? 4 : 8; this.power = 0.2 + this.rnd() * 0.2 + goal / 600; return 32 | this.aim; } } }
+          const hot = this.room(S, x + d * 10, y); let best = null, top = hot < 22 ? 4 : 30 - S[HOLD] * 6; if (S[HOLD] > 0.25) for (let i = 1; i < 6; i++) { const q = at(t, i); if (q === o) continue; const dx = S[q + X] - x, dy = S[q + Y] - y, far = Math.hypot(dx, dy); if (far < 28 || far > 210) continue; let v = dx * d * 0.32 + Math.min(40, this.room(S, S[q + X], S[q + Y])) * 0.7 - far * 0.09; for (let j = 1; j < 6; j++) { const e = at(1 - t, j), s = lim(((S[e + X] - x) * dx + (S[e + Y] - y) * dy) / (far * far), 0.1, 0.95); if (Math.hypot(x + dx * s - S[e + X], y + dy * s - S[e + Y]) < 11) v -= 30 * this.skill; } if (v > top) { top = v; best = [dx / far, dy / far]; } }
+          if (best || (n - 1) % 6 === 0) { this.bits = best ? aimBits(best[0], best[1]) : aimBits(d, 0); return this.bits | 16; }
+          let turn = null, max = -1e9; for (let a = 0; a < 8; a++) { const ux = Math.cos(a * 0.7854), uy = Math.sin(a * 0.7854), nx = x + ux * 22, ny = y + uy * 22; let v = ux * d * 20 - Math.abs(ny - MID) * (goal < 130 ? 0.45 : 0.08); const e = this.room(S, nx, ny); v -= Math.max(0, 26 - e) * 2.2; if (nx < L + 10 || nx > R - 10 || ny < T + 8 || ny > B - 8) v -= 60; if (v > max) { max = v; turn = [ux, uy]; } }
+          return (this.bits = aimBits(turn[0], turn[1]));
+        }
+        if (r) { const o = who(S[RECV]); return (this.bits = Math.abs(mouth(t) - S[o + X]) < 70 && Math.abs(S[o + Y] - MID) < 45 ? 32 | (S[at(1 - t, 0) + Y] > MID ? 4 : 8) : 0); }
+        const o = who(S[C0 + t]), lead = n ? 0.22 : 0.35, dx = S[BX] + S[BVX] * lead - (n ? d * 5 : 0) - S[o + X], dy = S[BY] + S[BVY] * lead - S[o + Y], far = Math.hypot(dx, dy) || 1, ball = gap(S, o, S[BX], S[BY]);
+        this.bits = far > 3 ? aimBits(dx / far, dy / far) : 0;
+        if (n && !this.rest && (n - 1) % 6) { if (ball < 13) { this.rest = Math.round(46 - this.skill * 26); return this.bits | 16; } if (ball < 24 && this.rnd() < 0.04 + this.skill * 0.1) { this.rest = 60; return this.bits | 32; } }
+        return this.bits;
+      }
+    }
+    const SCALE = new Float64Array(SIZE).fill(10); for (const i of [PT, CLOCK, KT, CH0, CH1, HOLD]) SCALE[i] = 100; SCALE[SEED] = 1; for (let n = 1; n <= 12; n++) for (const k of [DX, DY, STUN, SLIDE]) SCALE[who(n) + k] = 100;
+    const SPOTS = [BX]; for (let n = 1; n <= 12; n++) SPOTS.push(who(n));
+    return { FW, FH, L, R, T, B, MID, POST, BAR, MATCH, SFX, PHASE, PT, CLOCK, S0, S1, OT, EV, BX, BY, BZ, OWN, C0, CH0, RT, RK, RECV, X, Y, VX, VY, DX, DY, STUN, SLIDE, SPOTS, who, side, fresh, step, Bot, ...wire(SCALE) };
+  })();
+
+  GAMES.push({ id: "soccer", name: "Pixel Cup", about: "Pixel football, six against six. Beat the bot, or play a friend.", help: "Arrows run · A pass, or tackle · B hold and let go to shoot, or slide", like: "Football", live: true, lives: 2,
+    how: "With the ball: A passes to the player you face, hold B and let go to shoot, ▲ ▼ pick the corner. Without it: A tackles, B slides.", vs: "Six against six, two minutes. Most goals wins.", two: "Two on this device: W A S D + F G against the arrows + K L, or a controller each.",
+    make(g) {
+      const Q = Pitch; let camX = 120, camY = 48, party = [];
+      return sharedMatch(g, Q, {
+        them: "Mohsen FC", unit: 100,
+        listen(e, S, m) {
+          const F = Q.SFX, mine = e & F.mine && m.mode === "bot";
+          if (e & F.goal) { g.sfx("win"); const t = S[Q.RT]; m.goal(t); for (let i = 0; i < 50; i++) party.push({ x: S[Q.BX], y: S[Q.BY] - 6, vx: (g.fx() - 0.5) * 190, vy: -g.fx() * 130, t: 0.7 + g.fx(), c: i % 3 ? KITS[t][0] : "#fffaf0" }); }
+          if (e & F.save) { g.sfx("bonus"); g.say("Saved!", 0.9); } if (e & F.post) { g.sfx("hit"); g.say("Off the post!", 0.9); }
+          if (e & F.shot) g.sfx("hit"); if (e & F.pass) g.sfx("tick"); if (e & F.tackle) g.sfx("brick"); if (e & F.whistle) g.sfx("bonus");
+          if (mine) g.add(e & F.save ? 20 : 2);
+          if (S[Q.PHASE] === 4 && e & F.whistle) g.say(["", "Throw-in", "Corner!", "Goal kick"][S[Q.RK]], 0.9);
+        },
+        tick() { party = party.filter((q) => { q.x += q.vx * STEP; q.y += q.vy * STEP; q.vy += 160 * STEP; return (q.t -= STEP) > 0; }); },
+        draw(p, ctx, S, m) {
+          const bx = S[Q.BX] + m.off[0], by = S[Q.BY] + m.off[1], tx = clamp(bx - W / 2, 0, Q.FW - W), ty = clamp(by - 92, 0, Q.FH - (H - TOP)); const k = m.frame > 1 ? 0.09 : 1; camX += (tx - camX) * k; camY += (ty - camY) * k;
+          const cx = Math.round(camX * K) / K, cy = Math.round(camY * K) / K; ctx.save(); ctx.beginPath(); ctx.rect(0, TOP, W, H - TOP); ctx.clip(); ctx.translate(-cx, TOP - cy);
+          for (let i = Math.floor(cx / 40); i <= (cx + W) / 40; i++) p.rect(i * 40, 0, 40, Q.FH, i % 2 ? "#2f7d46" : "#35874d");
+          p.rect(cx, 0, W, 13, "#1b2240"); for (let i = Math.floor(cx / 8); i < (cx + W) / 8; i++) { p.rect(i * 8 + 1, 2 + ((i * 7 + (m.frame >> 4)) % 3 ? 0 : 1), 4, 4, ["#e0a458", "#d9483b", "#7fb7e0", "#f0c39a", "#a9e0c2"][(i * 11) % 5 >> 0]); }
+          p.rect(cx, 9, W, 6, "#fffaf0"); for (let i = 0; i < 4; i++) p.text(["HONEST CAFÉ", "R3D COLA", "PIXEL CUP", "MOHSEN CATS"][i], i * 125 + 14, 14, ["#c0392b", "#26629c", "#2f7d46", "#a55a1c"][i], 6);
+          const w = "#d8efdc", { L, R, T, B, MID, POST } = Q; p.rect(L, T, R - L, 1, w); p.rect(L, B, R - L, 1, w); p.rect(L, T, 1, B - T, w); p.rect(R, T, 1, B - T + 1, w); p.rect(240, T, 1, B - T, w); p.circle(240, MID, 30, w, 1); p.circle(240, MID, 1.5, w);
+          for (const s of [0, 1]) { const x = s ? R : L, d = s ? -1 : 1, box = (a, h) => { p.rect(Math.min(x, x + d * a), MID - h, a, 1, w); p.rect(Math.min(x, x + d * a), MID + h, a, 1, w); p.rect(x + d * a, MID - h, 1, h * 2 + 1, w); }; box(62, 58); box(24, 36); const gx = s ? R + 1 : L - 13; p.rect(gx, MID - POST - 5, 13, POST * 2 + 5, "#1f5a35"); for (let i = 0; i < 4; i++) p.rect(gx + i * 4, MID - POST - 5, 0.7, POST * 2 + 5, "#cfe3d4"); for (let i = 0; i < 12; i++) p.rect(gx, MID - POST - 5 + i * 5, 13, 0.7, "#cfe3d4"); p.rect(x - 1, MID - POST - 6, 2, 7, "#fffaf0"); p.rect(x - 1, MID + POST - 6, 2, 7, "#fffaf0"); p.rect(x - 1, MID - POST - 6, 2, POST * 2, "#fffaf0"); }
+          const list = []; for (let n = 1; n <= 12; n++) list.push(n); const py = (n) => S[Q.who(n) + 1] + m.off[n * 2 + 1]; list.sort((a, b) => py(a) - py(b)); let ball = false;
+          const drawBall = () => { ball = true; const z = S[Q.BZ]; p.oval(bx, by + 0.5, 2.6, 1.2, "#1f5a35"); p.circle(bx, by - 2.5 - z, 2.7, "#1b1622"); p.circle(bx, by - 2.5 - z, 2.1, "#fffaf0"); p.rect(bx - 0.7 + Math.sin(bx) * 0.8, by - 3.2 - z, 1.2, 1.2, "#1b1622"); };
+          for (const n of list) {
+            const o = Q.who(n), x = S[o + Q.X] + m.off[n * 2], y = py(n), t = Q.side(n), i = (n - 1) % 6, v = Math.hypot(S[o + Q.VX], S[o + Q.VY]), down = S[o + Q.SLIDE] > 0 || S[o + Q.STUN] > 0.3; if (!ball && y > by) drawBall(); if (x < cx - 12 || x > cx + W + 12) continue;
+            const mine = m.mode === "local" ? n === S[Q.C0 + t] : t === m.me && n === S[Q.C0 + t]; p.oval(x, y, 5, 1.8, "#1f5a35"); if (mine) p.oval(x, y, 6.5, 3, t ? "#ffd57e" : "#bfe3ff", 1);
+            footballer(p, x, y, { team: t, n: i, keeper: !i, run: v > 8 ? m.frame * 0.36 + n : 0, face: S[o + Q.DX] < 0 ? -1 : 1, down: down ? (S[o + Q.VX] < 0 || (!S[o + Q.VX] && t) ? 1 : -1) : 0, arms: S[Q.PHASE] === 2 && S[Q.RT] === t ? 1 : 0 });
+            if (mine) { p.rect(x - 2.5, y - 23, 5, 2, "#fffaf0"); p.rect(x - 1, y - 21, 2, 2, "#fffaf0"); const c = S[Q.CH0 + t]; if (c > 0) { const f = Math.min(1, c / 0.6); p.rect(x - 9, y - 28, 18, 3, "#1b1622"); p.rect(x - 8, y - 27.5, 16 * f, 2, f > 0.88 ? "#d9483b" : f > 0.4 ? "#f2c14e" : "#8fd36b"); } }
+          }
+          if (!ball) drawBall(); party.forEach((q) => p.rect(q.x, q.y, 2, 2, q.c)); ctx.restore();
+          // the little map
+          const rx = W / 2 - 29, ry = H - 31, s = 58 / Q.FW; p.rect(rx - 1, ry - 1, 60, 30, "#1b1622"); p.rect(rx, ry, 58, 28, "#24603a"); p.rect(W / 2, ry, 0.7, 28, "#5fa877"); for (let n = 1; n <= 12; n++) { const o = Q.who(n); p.rect(rx + S[o] * s - 1, ry + S[o + 1] * 0.107 - 1, 2, 2, KITS[Q.side(n)][0]); } p.rect(rx + bx * s - 1, ry + by * 0.107 - 1, 2, 2, "#fffaf0");
+          p.rect(0, TOP, W, 14, "#1b2240"); m.labels(p, 25, "#9fd0f0", "#f6c79a");
+          if (S[Q.OT] && S[Q.PHASE] === 0) p.text("Next goal wins", W / 2, 60, "#fffaf0", 10, "center"); else if (S[Q.PHASE] === 0 && S[Q.CLOCK] === Q.MATCH) p.text("Kick-off!", W / 2, 60, "#ffd57e", 14, "center");
+        },
+      });
+    } });
+
+  // ------------------------------------------------------------------ Penalties: pick a corner to shoot at, or to dive to.
+  const Spot = (() => {
+    const [PHASE, PT, CLOCK, S0, S1, OT, EV, SEED, N, ZS, ZK, READY, PW, P0, P1, RES, TX, TY, H0, H1, AGE, KS] = Array.from({ length: 22 }, (_, i) => i), SIZE = 24, THINK = 12;
+    const SFX = { goal: 8, save: 16, miss: 32, shot: 4, whistle: 128, move: 1, mine: 256 }, lim = (v, a, b) => (v < a ? a : v > b ? b : v);
+    const rnd = (S) => (S[SEED] = (S[SEED] * 16807) % 2147483647) / 2147483647;
+    const next = (S) => { S[PHASE] = 1; S[PT] = THINK; S[ZS] = S[ZK] = 4; S[READY] = S[PW] = S[RES] = S[AGE] = 0; S[EV] |= SFX.whistle; };
+    function fresh(seed = 1) { const S = new Float64Array(SIZE); S[SEED] = (Math.abs(Math.floor(seed)) % 2147483000) + 1; for (let i = 0; i < 4; i++) rnd(S); S[PT] = 1.6; S[CLOCK] = THINK; return S; }
+    // Six places: 0 1 2 high, 3 4 5 low
+    const move = (z, b, old) => { const hit = (k) => (b & k) && !(old & k); let c = z % 3, r = z > 2 ? 1 : 0; if (hit(1)) c = Math.max(0, c - 1); if (hit(2)) c = Math.min(2, c + 1); if (hit(4)) r = 0; if (hit(8)) r = 1; return r * 3 + c; };
+    function strike(S) {
+      const z = S[ZS], k = S[ZK], p = S[PW], col = z % 3, luck = rnd(S), same = k % 3 === col; S[PHASE] = 5; S[PT] = 0.42; S[EV] |= SFX.shot; S[TX] = (col - 1) * 0.76 + (rnd(S) - 0.5) * 0.1; S[TY] = z < 3 ? 0.74 : 0.16; let res = 1;
+      if (p > 0.9) { if (luck < 0.8) res = 3; } else if (z === k) { if (luck < (p > 0.6 ? 0.86 : 0.98)) res = 2; } else if (same) { if (luck < (p > 0.6 ? 0.16 : 0.45)) res = 2; } else if (p < 0.3 && Math.abs((k % 3) - col) === 1 && luck < 0.45) res = 2; else if (col !== 1 && z < 3 && p > 0.6 && luck > 0.95) res = 4;
+      if (res === 3) S[TY] = 1.32; if (res === 4) { S[TX] = (col - 1) * 1.01; } S[RES] = res;
+    }
+    function step(S, i0, i1, dt) {
+      S[EV] = 0; if (S[PHASE] === 3) return; const t = S[N] % 2, b = t ? i1 : i0, ob = S[P0 + t], k = t ? i0 : i1, ok = S[P1 - t]; S[P0] = i0; S[P1] = i1; S[CLOCK] = S[PHASE] === 1 ? S[PT] : THINK;
+      if (S[PHASE] === 0) { if ((S[PT] -= dt) <= 0) next(S); return; }
+      if (S[PHASE] === 1 || S[PHASE] === 4) { S[AGE] += dt; const z = move(S[ZK], k, ok); if (z !== S[ZK]) { S[ZK] = z; S[EV] |= SFX.move; } if ((k & 16) && !(ok & 16)) S[READY] = 1; }
+      if (S[PHASE] === 1) {
+        const z = move(S[ZS], b, ob); if (z !== S[ZS]) { S[ZS] = z; S[EV] |= SFX.move; } S[PT] -= dt; const hold = b & 48;
+        if (hold && (S[PW] > 0 || !(ob & 48))) S[PW] = Math.min(1, S[PW] + dt / 1.05); if (S[PT] <= 0 && !S[PW]) S[PW] = 0.5;
+        if (S[PW] > 0 && (!hold || S[PT] <= 0)) { S[PHASE] = 4; S[PT] = 0.85; } return;
+      }
+      if (S[PHASE] === 4) { if (S[PT] > 0.6 && !S[READY] && S[AGE] < 4) return; if ((S[PT] -= dt) <= 0) strike(S); return; } // the keeper gets a moment to choose
+      if (S[PHASE] === 5) {
+        if ((S[PT] -= dt) > 0) return; const goal = S[RES] === 1; if (goal) { S[S0 + t] += 1; S[H0 + t] += 2 ** Math.floor(S[N] / 2); } S[EV] |= (goal ? SFX.goal : S[RES] === 2 ? SFX.save : SFX.miss) | (goal ? (t ? 0 : SFX.mine) : S[RES] === 2 && t ? SFX.mine : 0); S[PHASE] = 2; S[PT] = 1.7; return;
+      }
+      if ((S[PT] -= dt) > 0) return; if (S[PHASE] !== 2) return; S[N] += 1; const a = Math.ceil(S[N] / 2), c = Math.floor(S[N] / 2), left = (n) => Math.max(0, 5 - n), lead = S[S0] - S[S1];
+      if (S[N] < 10 ? lead > left(c) || -lead > left(a) : a === c && (lead || a >= 10)) S[PHASE] = 3; else { if (S[N] >= 10) S[OT] = 1; next(S); }
+    }
+    class Bot { // it remembers where you like to shoot and to dive, and sometimes reads your run-up
+      constructor(me, rnd, level) { this.me = me; this.rnd = rnd; this.level = level; this.shots = [1, 0.6, 1, 1.3, 0.6, 1.3]; this.dives = [1, 1, 1, 1, 1, 1]; this.n = -1; this.seen = -1; this.old = 0; }
+      pick(w) { let s = 0; for (const v of w) s += v; let r = this.rnd() * s; for (let i = 0; i < 6; i++) if ((r -= w[i]) <= 0) return i; return 5; }
+      input(S) {
+        const shooter = S[N] % 2 === this.me;
+        if (S[PHASE] === 5 && this.seen !== S[N]) { this.seen = S[N]; const l = shooter ? this.dives : this.shots; for (let i = 0; i < 6; i++) l[i] *= 0.9; l[shooter ? S[ZK] : S[ZS]] += 1.6; }
+        if (S[PHASE] !== 1 && S[PHASE] !== 4) { this.old = 0; return 0; }
+        if (this.n !== S[N]) { this.n = S[N]; this.f = 0; this.wait = 50 + this.rnd() * 60; this.read = this.rnd() < Math.min(0.5, 0.12 + this.level * 0.05); this.to = shooter ? this.pick(this.dives.map((v, i) => (i % 3 === 1 ? 0.35 : 1) / (v * v))) : this.pick(this.shots.map((v) => v * v)); this.power = 0.66 + this.rnd() * 0.2 + (this.rnd() < 0.06 ? 0.1 : 0); }
+        this.f += 1; if (!shooter && S[PHASE] === 4 && S[PT] < 0.5 && this.read && this.f) { this.to = this.rnd() < 0.72 ? S[ZS] : (S[ZS] + 3) % 6; this.read = false; }
+        let bits = 0; const z = shooter ? S[ZS] : S[ZK], late = !shooter && S[PHASE] === 4;
+        if (this.f > 20 && z !== this.to && (this.f % 8 === 0 || late) && !this.old) { const dc = (this.to % 3) - (z % 3); bits = dc ? (dc > 0 ? 2 : 1) : this.to < 3 ? 4 : 8; }
+        if (shooter && this.f > this.wait && z === this.to && S[PHASE] === 1 && S[PW] < this.power) bits = 16; if (!shooter && this.f > this.wait && !this.old && !bits) bits = 16;
+        this.old = shooter && bits === 16 ? 0 : bits; return bits;
+      }
+    }
+    const SCALE = new Float64Array(SIZE).fill(1); for (const i of [PT, CLOCK, PW, TX, TY, AGE]) SCALE[i] = 1000;
+    return { PHASE, PT, CLOCK, S0, S1, OT, EV, N, ZS, ZK, READY, PW, RES, TX, TY, H0, SFX, SPOTS: [], fresh, step, Bot, ...wire(SCALE) };
+  })();
+
+  GAMES.push({ id: "penalty", name: "Penalty Shootout", about: "Pick your corner and shoot, then stand in goal and guess theirs.", help: "Arrows pick the corner · hold A for power, let go to shoot · in goal: arrows, then A when ready", like: "Penalties", live: true, lives: 2,
+    how: "Shooting: pick a corner, hold A for power and let go. Red is too much! In goal: pick where to dive. Watch the run-up, the body gives the side away.", vs: "Five penalties each, then sudden death.", two: "Two on this device: W A S D + F against the arrows + K, or a controller each. Nobody's choice is shown.",
+    make(g) {
+      const Q = Spot, GX = 45, GY = 98, GW = 150, GH = 56; let party = [];
+      const place = (z) => [120 + ((z % 3) - 1) * 50, z < 3 ? GY - 40 : GY - 14];
+      return sharedMatch(g, Q, {
+        them: "Mohsen", unit: 100, info: (S) => `${S[Q.S0]} – ${S[Q.S1]}  ${S[Q.OT] ? "Sudden death" : `Kick ${Math.min(5, Math.floor(S[Q.N] / 2) + 1)} of 5`}`,
+        listen(e, S, m) {
+          const F = Q.SFX, t = S[Q.N] % 2; if (e & F.move && m.mode !== "local") g.sfx("tick"); if (e & F.shot) g.sfx("hit"); if (e & F.whistle) g.sfx("bonus");
+          if (e & F.goal) { g.sfx("win"); m.goal(t); for (let i = 0; i < 40; i++) party.push({ x: 120 + (g.fx() - 0.5) * 150, y: 44, vx: (g.fx() - 0.5) * 60, vy: g.fx() * 30, t: 0.8 + g.fx(), c: i % 3 ? KITS[t][0] : "#fffaf0" }); }
+          if (e & F.save) { g.sfx(t === m.me ? "lose" : "win"); g.say("SAVED!", 1.4); if (m.mode === "bot" && t) g.add(100 * g.level); } if (e & F.miss) { g.sfx("lose"); g.say(S[Q.RES] === 4 ? "Off the post!" : "Over the bar!", 1.4); }
+        },
+        tick() { party = party.filter((q) => { q.x += q.vx * STEP; q.y += q.vy * STEP; q.vy += 40 * STEP; return (q.t -= STEP) > 0; }); },
+        draw(p, ctx, S, m) {
+          const ph = S[Q.PHASE], t = S[Q.N] % 2, k = 1 - t, f = m.frame, cheer = ph === 2 && S[Q.RES] === 1;
+          p.rect(0, TOP, W, 60, "#1b2240"); for (let r = 0; r < 4; r++) for (let i = 0; i < 25; i++) { const y = 24 + r * 11 - (cheer && (i + r + (f >> 3)) % 2 ? 2 : 0); p.rect(i * 10 + (r % 2) * 5, y, 5, 5, SKINS[(i * 3 + r) % 4]); p.rect(i * 10 - 1 + (r % 2) * 5, y + 5, 7, 5, ["#3a4680", "#5a3a24", "#26629c", "#a55a1c", "#4b464b"][(i * 7 + r * 3) % 5]); }
+          p.rect(0, 66, W, 10, "#fffaf0"); ["HONEST CAFÉ", "R3D COLA", "MOHSEN CATS"].forEach((s, i) => p.text(s, 6 + i * 84, 74, ["#c0392b", "#26629c", "#a55a1c"][i], 8));
+          for (let i = 0; i < 6; i++) p.rect(0, 76 + i * 18, W, 18, i % 2 ? "#2f7d46" : "#35874d"); p.rect(0, GY, W, 1, "#d8efdc"); p.rect(14, 128, W - 28, 1, "#d8efdc"); p.oval(120, 152, 4, 1.6, "#d8efdc");
+          p.rect(GX, GY - GH, GW, GH, "#22304e"); for (let i = 0; i <= 25; i++) p.rect(GX + i * 6, GY - GH, 0.6, GH, "#7d8bb0"); for (let i = 0; i <= 9; i++) p.rect(GX, GY - GH + i * 6, GW, 0.6, "#7d8bb0"); p.rect(GX - 3, GY - GH - 3, 3, GH + 3, "#fffaf0"); p.rect(GX + GW, GY - GH - 3, 3, GH + 3, "#fffaf0"); p.rect(GX - 3, GY - GH - 3, GW + 6, 3, "#fffaf0");
+          const role = m.me === t ? "shoot" : "keep", mine = role === "shoot" ? S[Q.ZS] : S[Q.ZK];
+          if (m.mode !== "local" && (ph === 1 || ph === 4) && !(role === "shoot" && ph === 4)) { const [x, y] = place(mine), c = role === "shoot" ? "#ffd57e" : "#a9e0c2", a = 9 + Math.sin(f / 9); p.circle(x, y, a, c, 1.6); p.rect(x - 1, y - a - 2, 2, 5, c); p.rect(x - 1, y + a - 3, 2, 5, c); p.rect(x - a - 2, y - 1, 5, 2, c); p.rect(x + a - 3, y - 1, 5, 2, c); }
+          // the keeper
+          const fly = ph === 5 ? 1 - S[Q.PT] / 0.42 : ph === 2 ? 1 : 0, zk = S[Q.ZK], ck = (zk % 3) - 1, kx = 120 + (fly ? ck * 46 * Math.min(1, fly * 1.3) : Math.sin(f / 16) * 7), ky = GY + 1 - (fly && zk < 3 ? Math.sin(Math.min(1, fly) * 1.9) * 16 : 0);
+          ctx.save(); ctx.translate(kx, ky); ctx.scale(2, 2); if (fly && ck) { ctx.translate(0, -7); ctx.rotate(ck * 1.25 * Math.min(1, fly * 1.6)); ctx.translate(0, 7); } footballer(p, 0, 0, { team: k, n: 0, keeper: true, arms: fly || S[Q.READY] ? 1 : 0, run: fly ? 0 : Math.sin(f / 16) }); ctx.restore();
+          // the ball
+          if (ph === 5 || ph === 2) {
+            const q = Math.min(1, fly), save = S[Q.RES] === 2, tx = save ? kx + ck * 12 : 120 + S[Q.TX] * 72, ty = save ? ky - (zk < 3 ? 22 : 14) : GY - 3 - S[Q.TY] * 50; let x = 120 + (tx - 120) * q, y = 150 + (ty - 150) * q, r = 5 - q * 2; if (ph === 2) { const u = Math.min(1, (1.7 - S[Q.PT]) / 0.5); if (S[Q.RES] === 1) y += (GY - 3 - y) * u * u; if (save) { x += ck * 26 * u; y += (GY + 8 - y) * u; } if (S[Q.RES] === 4) { x += Math.sign(S[Q.TX]) * 26 * u; y += 20 * u; } if (S[Q.RES] === 3) { y -= 26 * u; r -= u; } }
+            p.circle(x, y, r + 0.7, "#1b1622"); p.circle(x, y, r, "#fffaf0"); p.rect(x - r / 3, y - r / 3, r * 0.7, r * 0.7, "#1b1622");
+          } else { p.circle(120, 149, 5.7, "#1b1622"); p.circle(120, 149, 5, "#fffaf0"); p.rect(118, 147, 3, 3, "#1b1622"); p.rect(122, 150, 2, 2, "#1b1622"); }
+          // the shooter: in the last half of the run-up the body leans to the chosen side
+          const run = ph === 4 ? 1 - Math.max(0, S[Q.PT]) / 0.85 : ph === 5 || ph === 2 ? 1 : 0, lean = ph === 4 && S[Q.PT] < 0.5 ? ((S[Q.ZS] % 3) - 1) * 0.3 : 0; ctx.save(); ctx.translate(92 + run * 18, 172 - run * 14); ctx.rotate(lean); ctx.scale(2.2, 2.2); footballer(p, 0, 0, { team: t, n: 3 + Math.floor(S[Q.N] / 2) % 3, back: true, run: ph === 4 && run > 0.02 ? f * 0.4 : 0, arms: cheer ? 1 : 0 }); ctx.restore();
+          party.forEach((q) => p.rect(q.x, q.y, 2, 2, q.c));
+          if (ph === 1 && S[Q.PW] > 0 && (m.mode === "local" || role === "shoot")) { p.rect(150, 158, 74, 9, "#1b1622"); p.rect(152, 160, 70 * 0.6, 5, "#5f7f4c"); p.rect(152 + 42, 160, 21, 5, "#8fd36b"); p.rect(152 + 63, 160, 7, 5, "#d9483b"); p.rect(151 + 70 * S[Q.PW], 157, 2, 11, "#fffaf0"); }
+          p.rect(3, 29, 43, 10, "#1b2240"); p.rect(W - 46, 29, 43, 10, "#1b2240");
+          for (const s of [0, 1]) { const done = Math.floor((S[Q.N] + (ph === 2 ? 1 : 0) + (s ? 0 : 1)) / 2), from = Math.max(0, Math.min(5, Math.ceil(S[Q.N] / 2) - 4)); for (let i = 0; i < 5; i++) { const n = i + from, x = s ? W - 8 - (4 - i) * 8 : 8 + i * 8, hit = Math.floor(S[Q.H0 + s] / 2 ** n) % 2; p.circle(x, 34, 3, "#1b1622"); p.circle(x, 34, 2.2, n < done ? (hit ? "#8fd36b" : "#d9483b") : "#5c6ca8"); } }
+          m.labels(p, 26, "#9fd0f0", "#f6c79a");
+          if (ph === 1 || ph === 0 || ph === 4) { const s = m.mode === "local" ? `${m.names[t]} shoots, ${m.names[k]} in goal` : role === "shoot" ? "Your kick: pick a corner, hold A" : ph === 4 ? "Watch the body!" : S[Q.READY] ? "Ready…" : "In goal: pick a side, A = ready"; p.rect(0, 107, W, 13, "#1b1622"); p.text(s, W / 2, 116.5, "#fffaf0", 8, "center"); }
+        },
+      });
+    } });
+
   // ------------------------------------------------------------------ the machine: menu, screen, buttons and matches
   const CSS = `
   #arcade { position: fixed; inset: 0; z-index: 120; display: flex; padding: 10px; background: rgba(10, 6, 4, 0.82); font-family: Inter, system-ui, sans-serif; color: #f1e4cb; }
@@ -670,7 +1340,7 @@
   @media (max-height: 460px) { #arcade { padding: 0; } .arc { border-width: 0; border-radius: 0; } .arc-help { display: none; } .arc-top { padding: 3px 10px; } .arc-stage { padding: 6px; } }`;
 
   // How they stand in the menu
-  const ORDER = ["flight", "circus", "island", "cookies", "breaker", "maze", "stack", "boxes"];
+  const ORDER = ["rocket", "soccer", "penalty", "flight", "circus", "island", "cookies", "breaker", "maze", "stack", "boxes"];
   GAMES.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
 
   // The tune of the machine: ours, for two square voices and a little noise, 8 bars of eighths (note numbers, 0 = rest)
@@ -680,6 +1350,8 @@
 
   const SOUNDS = { shoot: [[720, 0.07, -420]], hit: [[240, 0.09, -120]], tick: [[520, 0.035, 0]], jump: [[300, 0.12, 260]], flap: [[420, 0.07, 160]], bonus: [[660, 0.07, 0], [880, 0.09, 0]], win: [[523, 0.09, 0], [659, 0.09, 0], [784, 0.16, 0]], lose: [[330, 0.13, -90], [220, 0.22, -110]] };
   const KEYS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", KeyA: "left", KeyD: "right", KeyW: "up", KeyS: "down", Space: "a", KeyZ: "a", KeyJ: "a", Enter: "a", KeyX: "b", KeyK: "b", ShiftLeft: "b" };
+  // Two people at one keyboard: [who, button]
+  const PAIR = { KeyA: [0, "left"], KeyD: [0, "right"], KeyW: [0, "up"], KeyS: [0, "down"], KeyF: [0, "a"], KeyG: [0, "b"], ArrowLeft: [1, "left"], ArrowRight: [1, "right"], ArrowUp: [1, "up"], ArrowDown: [1, "down"], KeyK: [1, "a"], KeyL: [1, "b"] };
   const WAIT_GONE = 14000;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -704,13 +1376,14 @@
       document.addEventListener("visibilitychange", this.onHide);
       document.body.appendChild(el);
       this.beat = setInterval(() => this.pulse(), 1000);
+      this.padT = setInterval(() => this.padMenu(), 50);
       this.menu();
       this.fetchRanks();
       this.box.focus({ preventScroll: true });
     }
 
     close() {
-      this.leaveDuel(); this.stop(); clearInterval(this.beat); this.music(false); this.closed = true;
+      this.leaveDuel(); this.stop(); clearInterval(this.beat); clearInterval(this.padT); this.music(false); this.closed = true;
       window.removeEventListener("keydown", this.onKey, true); window.removeEventListener("keyup", this.onKey, true); document.removeEventListener("visibilitychange", this.onHide);
       this.el.remove();
     }
@@ -746,7 +1419,8 @@
       else if (what === "sound") this.setSound(this.quiet);
       else if (what === "menu") this.menu();
       else if (what === "play") this.solo(id);
-      else if (what === "again") this.solo(this.game.id);
+      else if (what === "again") this.solo(this.game.id, this.mode);
+      else if (what === "mode") this.solo(this.game.id, b.dataset.mode);
       else if (what === "pause") this.pause(!this.paused);
       else if (what === "green") { green = !green; this.api.keep("green", green ? 1 : 0); b.setAttribute("aria-pressed", String(green)); if (this.run) this.paint(); else this.art(); }
       else if (what === "ask") this.ask(id);
@@ -759,7 +1433,7 @@
     stage(game) {
       this.stop(); this.game = game; this.view = "game"; this.title(game.name); this.box.classList.add("is-play"); this.show("ranks", false); this.show("menu", true); this.show("pause", !this.duel);
       this.body.innerHTML = `<div class="arc-stage"><div class="arc-vs" hidden></div><div class="arc-screen"><canvas width="${W * K}" height="${H * K}" role="img" aria-label="${game.name}. ${game.help}"></canvas><div class="arc-over" role="status" hidden></div></div>
-        <div class="arc-pad" aria-hidden="true"><i data-k="up">▲</i><i data-k="left">◀</i><i data-k="right">▶</i><i data-k="down">▼</i></div><div class="arc-ab" aria-hidden="true"><i data-k="b">B</i><i data-k="a">A</i></div></div><p class="arc-help">${game.help}${this.box.classList.contains("is-touch") ? "" : " · Keyboard: arrows, Z or Space = A, X = B, P = pause"}</p>`;
+        <div class="arc-pad" aria-hidden="true"><i data-k="up">▲</i><i data-k="left">◀</i><i data-k="right">▶</i><i data-k="down">▼</i></div><div class="arc-ab" aria-hidden="true"><i data-k="b">B</i><i data-k="a">A</i></div></div><p class="arc-help">${game.help}${this.box.classList.contains("is-touch") ? "" : " · Keyboard: arrows, Z or Space = A, X = B, P = pause · A controller works too"}</p>`;
       this.canvas = this.body.querySelector("canvas"); this.ctx = this.canvas.getContext("2d", { alpha: false });
       const st = this.body.querySelector(".arc-stage");
       const which = (e) => {
@@ -784,7 +1458,31 @@
       this.body.querySelectorAll("[data-k]").forEach((b) => b.classList.toggle("on", on.has(b.dataset.k)));
       on.forEach((k) => { if (k) (this.tapped ||= new Set()).add(k); }); // a tap shorter than one picture still counts
     }
-    input() { const out = {}; for (const k of ["left", "right", "up", "down", "a", "b"]) out[k] = Boolean(this.keys[k] || this.touch?.has(k) || this.tapped?.has(k)); this.tapped = null; return out; }
+    // ---- controllers. Cross or left stick; A = A; B, X or the right trigger = B; Start = pause
+    pads() {
+      let list = [];
+      for (const n of [navigator, (() => { try { return window.parent.navigator; } catch { return null; } })()]) { try { list = [...(n?.getGamepads?.() || [])].filter((p) => p && p.connected && p.buttons.length > 1); } catch {} if (list.length) break; }
+      return list.map((p) => { const on = (i) => Boolean(p.buttons[i]?.pressed || p.buttons[i]?.value > 0.4), x = p.axes[0] || 0, y = p.axes[1] || 0; return { left: on(14) || x < -0.4, right: on(15) || x > 0.4, up: on(12) || y < -0.5, down: on(13) || y > 0.5, a: on(0), b: on(1) || on(2) || on(7), start: on(9), back: on(1) }; });
+    }
+    padMenu() { // outside a game the controller moves between the buttons
+      const pads = this.pads(), was = this.padWas || {}, now = {};
+      if (pads.length) this.padSeen = true; else if (!this.padSeen) return;
+      for (const k of ["left", "right", "up", "down", "a", "back", "start"]) now[k] = pads.some((p) => p[k]);
+      this.padWas = now; const hit = (k) => now[k] && !was[k];
+      if (document.hidden) return;
+      if (hit("start") && this.run && !this.duel) { this.pause(!this.paused); return; }
+      const card = this.body.querySelector(".arc-over"), playing = this.run && card?.hidden; if (playing) return;
+      const all = [...(card && !card.hidden ? card : this.el).querySelectorAll("button")].filter((b) => b.offsetParent), at = all.includes(document.activeElement) ? document.activeElement : null;
+      if (hit("a")) { if (at) at.click(); else all.find((b) => b.classList.contains("hot"))?.focus(); return; }
+      if (hit("back")) { if (this.view !== "menu") this.menu(); return; }
+      const k = ["left", "right", "up", "down"].find(hit); if (!k) return;
+      if (!at) { (all.find((b) => b.classList.contains("hot")) || all[0])?.focus(); return; }
+      const c = (b) => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [x, y] = c(at), side = k === "left" || k === "right", sign = k === "left" || k === "up" ? -1 : 1; let best = null, near = 1e9;
+      for (const b of all) { const [u, v] = c(b), ahead = (side ? u - x : v - y) * sign, off = Math.abs(side ? v - y : u - x), far = ahead + off * 2.5; if (ahead > 4 && far < near) { near = far; best = b; } }
+      best?.focus();
+    }
+    input() { const pads = this.pads(), mine = this.mode === "local" ? (pads.length > 1 ? pads.slice(0, 1) : []) : pads; const out = {}; for (const k of ["left", "right", "up", "down", "a", "b"]) out[k] = Boolean(this.keys[k] || this.touch?.has(k) || this.tapped?.has(k) || mine.some((p) => p[k])); this.tapped = null; return out; }
+    input2() { const pads = this.pads(), p = pads[1] || pads[0], out = {}; for (const k of ["left", "right", "up", "down", "a", "b"]) out[k] = Boolean(this.keys2?.[k] || p?.[k]); return out; }
     key(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const down = e.type === "keydown";
@@ -794,25 +1492,27 @@
       if (e.code === "KeyP" && down && !e.repeat) { e.preventDefault(); e.stopPropagation(); this.pause(!this.paused); return; }
       const k = KEYS[e.code];
       const over = !this.body.querySelector(".arc-over")?.hidden;
-      if (!k || (over && down)) return; // the buttons on the card work as usual
+      if (this.mode === "local" && PAIR[e.code] && !(over && down)) { const [who, b] = PAIR[e.code]; e.preventDefault(); e.stopPropagation(); (who ? this.keys2 : this.keys)[b] = down; return; }
+      if (!k || (over && down) || this.mode === "local") return; // the buttons on the card work as usual
       e.preventDefault(); e.stopPropagation(); this.keys[k] = down;
       if (down) (this.tapped ||= new Set()).add(k);
     }
 
     start(o) {
       const game = this.game;
-      this.keys = {}; this.held.clear(); this.touch = this.tapped = null; this.paused = false; this.el.querySelector(".arc-top [data-arc=pause]").textContent = "Pause"; this.card(null);
+      this.keys = {}; this.keys2 = {}; this.held.clear(); this.touch = this.tapped = null; this.paused = false; this.el.querySelector(".arc-top [data-arc=pause]").textContent = "Pause"; this.card(null);
       this.run = new Run(game, { ...o, sfx: (n) => this.sound(n), from: this.api.load("boxesAt", 0), fromScore: this.api.load("boxesScore", 0), keep: (k, v) => this.api.keep(k, v) });
       cancelAnimationFrame(this.raf);
       this.music(true);
-      let was = 0, due = 0;
+      let was = 0, due = 0, frames = 0;
       const loop = (t) => {
         this.raf = requestAnimationFrame(loop);
         if (this.paused || !this.run) { was = 0; return; }
         due = Math.min(0.1, due + (was ? (t - was) / 1000 : 0)); was = t;
         let n = 0;
-        while (due >= STEP) { this.run.step(this.input()); due -= STEP; n += 1; if (this.run.over) break; }
+        while (due >= STEP) { this.run.step(this.input(), this.mode === "local" ? this.input2() : undefined); due -= STEP; n += 1; if (this.run.over) break; }
         if (n) this.paint();
+        if (n && this.duel && this.game.live && ++frames % 3 === 0) this.wire(frames);
         if (this.run.over) this.finish();
       };
       this.raf = requestAnimationFrame(loop);
@@ -820,9 +1520,14 @@
     }
     paint() { this.run.draw(this.ctx); }
     stop() { cancelAnimationFrame(this.raf); this.music(false); this.run = null; this.keys = {}; this.held.clear(); this.touch = this.tapped = null; }
-    card(html) { const o = this.body.querySelector(".arc-over"); if (!o) return; o.hidden = !html; o.innerHTML = html ? `<div>${html}</div>` : ""; if (html) { this.keys = {}; this.held.clear(); this.sync(); o.querySelector(".hot")?.focus({ preventScroll: true }); } }
+    card(html) { const o = this.body.querySelector(".arc-over"); if (!o) return; o.hidden = !html; o.innerHTML = html ? `<div>${html}</div>` : ""; if (html) { this.keys = {}; this.keys2 = {}; this.held.clear(); this.sync(); o.querySelector(".hot")?.focus({ preventScroll: true }); } }
 
-    solo(id) { this.leaveDuel(); this.stage(GAMES.find((g) => g.id === id)); this.start({}); }
+    solo(id, mode) {
+      const game = GAMES.find((g) => g.id === id); this.leaveDuel(); this.stage(game); this.mode = mode || "";
+      if (!game.live || mode) { this.start({ mode }); return; }
+      this.show("pause", false); new Run(game, { seed: 97 }).draw(this.ctx);
+      this.card(`<h3>${game.name}</h3><div class="arc-go"><button type="button" class="arc-b hot" data-arc="mode" data-mode="bot">Play the bot</button><button type="button" class="arc-b" data-arc="mode" data-mode="local">Two on this device</button><button type="button" class="arc-b" data-arc="ask" data-game="${id}">Friend online</button></div><p>${game.how}</p><p>${game.two}</p>`);
+    }
     pause(on) {
       if (!this.run || this.duel || this.run.over || this.paused === on) return; // a match does not wait
       this.paused = on; this.music(!on); this.el.querySelector(".arc-top [data-arc=pause]").textContent = on ? "Go on" : "Pause";
@@ -830,6 +1535,8 @@
     }
     finish() {
       cancelAnimationFrame(this.raf); this.music(false);
+      if (this.game.live && this.duel) { this.endLive(); return; }
+      if (this.mode === "local") { const [a, b] = this.run.play.goals(); this.card(`<h3>${a === b ? "A draw!" : `${a > b ? "Blue" : "Orange"} wins!`}</h3><p>Blue <strong>${a}</strong> · Orange <strong>${b}</strong></p><div class="arc-go"><button type="button" class="arc-b hot" data-arc="again">Play again</button><button type="button" class="arc-b" data-arc="menu">Games</button></div>`); return; }
       const score = this.run.g.score, best = this.api.best(this.game.id), record = this.api.saveBest(this.game.id, score);
       if (record && this.duel) this.fetchRanks(true);
       if (this.duel) { this.duel.me.out = true; this.duel.me.sc = score; this.tell(); this.judge(); return; }
@@ -915,7 +1622,7 @@
       this.stage(game); this.run = null; this.show("pause", false);
       new Run(game, { seed: 97 }).draw(this.ctx);
       this.card(friends.length
-        ? `<h3>Who do you want to play?</h3><p>Same game, same surprises, ${this.secs(game) / 60} minutes. Most points wins.</p><div class="arc-go">${friends.slice(0, 8).map((f) => `<button type="button" class="arc-b hot" data-arc="send" data-game="${id}" data-friend="${esc(f.id)}" data-name="${esc(f.name)}">${esc(f.name)}</button>`).join("")}</div>`
+        ? `<h3>Who do you want to play?</h3><p>${game.live ? game.vs : `Same game, same surprises, ${this.secs(game) / 60} minutes. Most points wins.`}</p><div class="arc-go">${friends.slice(0, 8).map((f) => `<button type="button" class="arc-b hot" data-arc="send" data-game="${id}" data-friend="${esc(f.id)}" data-name="${esc(f.name)}">${esc(f.name)}</button>`).join("")}</div>`
         : `<h3>Nobody else is here yet</h3><p>Invite a friend to your room, then challenge them from here.</p><div class="arc-go"><button type="button" class="arc-b hot" data-arc="friends">Invite a friend</button><button type="button" class="arc-b" data-arc="play" data-game="${id}">Play alone</button></div>`);
     }
     secs(game) { return game.duelSecs || 120; }
@@ -927,7 +1634,7 @@
 
     match(id, m) {
       const game = GAMES.find((g) => g.id === id), foeId = m.playerIds.find((p) => p !== this.api.me()); if (!game || !foeId) return;
-      this.leaveDuel(); this.duel = { id: m.matchId, foeId, foeName: [this.api.friends().find((f) => f.id === foeId)?.name, m.names?.[foeId]].find((n) => n && n !== "You") || "Friend", round: 0, wins: [0, 0], me: {}, foe: {}, heard: Date.now() };
+      this.leaveDuel(); this.mode = ""; this.duel = { host: m.playerIds[0] === this.api.me(), id: m.matchId, foeId, foeName: [this.api.friends().find((f) => f.id === foeId)?.name, m.names?.[foeId]].find((n) => n && n !== "You") || "Friend", round: 0, wins: [0, 0], me: {}, foe: {}, heard: Date.now() };
       this.stage(game); this.round(1);
     }
     round(n) {
@@ -936,13 +1643,27 @@
       this.stop(); this.card(`<h3>You vs ${esc(d.foeName)}</h3><p>Getting ready…</p>`); this.score(); this.tell(); this.tryStart();
     }
     tell(bye) { const d = this.duel; if (d) this.api.send(this.game.id, { m: d.id, by: this.api.me(), r: d.round, ...d.me, ...(bye ? { bye: true } : {}) }); }
-    hear(id, s) {
+    // One shared match: the friend who asked keeps the real one, the other plays ahead and is put right.
+    // On a direct line this goes twenty times a second; through the server only ten.
+    wire(n) {
+      const d = this.duel, relay = Date.now() - (d.direct || 0) > 2000;
+      this.api.fast?.(this.game.id, { m: d.id, by: this.api.me(), r: d.round, net: this.run.play.out() }, relay && n % 6 === 0);
+    }
+    endLive() {
+      const d = this.duel, [a, b] = this.run.play.goals(); d.me.out = true;
+      if (d.host) { d.me.sc = a; d.me.fin = [a, b]; } else if (d.foe.fin) { d.me.sc = d.foe.fin[1]; d.foe.sc = d.foe.fin[0]; } else { d.me.sc = a; d.foe.sc = b; }
+      if (d.host) d.foe.sc = b;
+      this.tell(); this.judge();
+    }
+    hear(id, s, relayed) {
       const d = this.duel; if (!d || !s || s.m !== d.id || s.by !== d.foeId || id !== this.game?.id) return;
-      d.heard = Date.now();
+      d.heard = Date.now(); if (!relayed) d.direct = d.heard;
+      if (s.net) { if (this.game.live && this.run && !this.run.over && s.r === d.round) this.run.play.hear(s.net); return; }
       if (s.bye) { d.gone = true; if (!d.done) this.judge(); else this.result(); return; }
       const r = Number(s.r) || 0; if (r < d.foe.r) return;
       const num = (v) => clamp(Math.floor(Number(v) || 0), 0, 9999999);
-      d.foe = { r, sc: num(s.sc), out: Boolean(s.out), atk: clamp(num(s.atk), 0, 400) };
+      d.foe = { r, sc: num(s.sc), out: Boolean(s.out), atk: clamp(num(s.atk), 0, 400), fin: Array.isArray(s.fin) ? s.fin.slice(0, 2).map(num) : null };
+      if (this.game.live && r === d.round && d.foe.out && !d.host && this.run && !this.run.over) { this.run.over = true; this.finish(); return; }
       if (d.done) { if (r > d.round) this.result(); return; }
       if (r === d.round) { if (this.run && d.foe.atk > d.took) { this.run.g.incoming += d.foe.atk - d.took; d.took = d.foe.atk; } this.score(); this.tryStart(); this.judge(); }
     }
@@ -952,7 +1673,7 @@
       const n = d.round, tick = () => {
         if (this.duel !== d || d.round !== n || d.done) return;
         const left = Math.ceil((d.startAt - Date.now()) / 1000);
-        if (left > 0) { this.card(`<h3>You vs ${esc(d.foeName)}</h3><div class="arc-count">${left}</div>`); setTimeout(tick, 200); } else this.start({ duel: true, seed: hash(`${d.id}:${n}`) });
+        if (left > 0) { this.card(`<h3>You vs ${esc(d.foeName)}</h3><div class="arc-count">${left}</div>`); setTimeout(tick, 200); } else this.start({ duel: true, seed: hash(`${d.id}:${n}`), ...(this.game.live ? { mode: "net", side: d.host ? 0 : 1, names: d.host ? ["You", d.foeName] : [d.foeName, "You"] } : {}) });
       };
       tick();
     }
@@ -961,24 +1682,26 @@
       this.api.beat?.();
       if (!d) return;
       if (!d.gone && Date.now() - d.heard > WAIT_GONE) { d.gone = true; if (d.done) this.result(); }
-      if (d.gone && !d.done && !this.run) { this.judge(); return; }
+      if (d.gone && !d.done && (!this.run || this.game.live)) { this.judge(); return; }
       if (d.done) { if (!d.gone) this.tell(); return; }
       if (this.run) { d.me.sc = this.run.g.score; d.me.atk = this.run.g.attack; }
-      if (d.startAt && Date.now() >= d.endAt && this.run && !this.run.over) { this.run.over = true; this.finish(); return; }
+      if (!this.game.live && d.startAt && Date.now() >= d.endAt && this.run && !this.run.over) { this.run.over = true; this.finish(); return; }
       this.tell(); this.score(); this.judge();
     }
     score() {
       const d = this.duel, v = this.body.querySelector(".arc-vs"); if (!d || !v) return;
-      const left = d.startAt ? clamp(Math.ceil((d.endAt - Math.max(Date.now(), d.startAt)) / 1000), 0, 999) : this.secs(this.game);
-      v.hidden = false; v.innerHTML = `<span class="${d.me.out ? "is-out" : ""}">You<em>${this.run ? this.run.g.score : d.me.sc}</em></span><b>${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}</b><span class="${d.foe.out || d.gone ? "is-out" : ""}"><em>${d.foe.sc}</em>${esc(d.foeName)}${d.gone ? " (left)" : ""}</span>`;
+      const goals = this.game.live && this.run?.play.goals();
+      const left = this.game.live ? Math.ceil(this.run?.play.clock() ?? 90) : d.startAt ? clamp(Math.ceil((d.endAt - Math.max(Date.now(), d.startAt)) / 1000), 0, 999) : this.secs(this.game);
+      v.hidden = false; v.innerHTML = `<span class="${d.me.out ? "is-out" : ""}">You<em>${goals ? goals[0] : this.run ? this.run.g.score : d.me.sc}</em></span><b>${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}</b><span class="${d.foe.out || d.gone ? "is-out" : ""}"><em>${goals ? goals[1] : d.foe.sc}</em>${esc(d.foeName)}${d.gone ? " (left)" : ""}</span>`;
     }
     judge() {
       const d = this.duel; if (!d || d.done) return;
       this.score();
-      const foeDone = d.gone || d.foe.out || (d.startAt && Date.now() > d.endAt + 6000);
+      const foeDone = d.gone || d.foe.out || (!this.game.live && d.startAt && Date.now() > d.endAt + 6000);
+      if (d.gone && this.game.live && this.run && !this.run.over) { this.run.over = true; cancelAnimationFrame(this.raf); this.music(false); [d.me.sc, d.foe.sc] = this.run.play.goals(); d.me.out = true; }
       if (d.gone && this.run && !this.run.over) return; // finish your own go, or stop when you like
       if (!d.me.out && !(d.gone && !this.run)) return;
-      if (!foeDone) { this.card(`<h3>${d.me.sc} points</h3><p>${esc(d.foeName)} is still playing…</p>`); return; }
+      if (!foeDone && !(this.game.live && (d.host || d.foe.fin))) { this.card(`<h3>${d.me.sc} points</h3><p>${esc(d.foeName)} is still playing…</p>`); return; }
       d.done = true; const a = d.me.sc, b = d.foe.sc; d.end = d.gone ? "gone" : a > b ? "won" : a < b ? "lost" : "draw"; d.last = [a, b];
       if (d.end === "won") d.wins[0] += 1; if (d.end === "lost") d.wins[1] += 1;
       this.sound(d.end === "lost" ? "lose" : "win"); this.result();
