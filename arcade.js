@@ -1143,26 +1143,28 @@
     // The other manager: the same buttons as anybody
     const aimBits = (x, y) => (x > 0.38 ? 2 : x < -0.38 ? 1 : 0) | (y > 0.38 ? 8 : y < -0.38 ? 4 : 0);
     class Bot {
-      constructor(me, rnd, level) { this.me = me; this.rnd = rnd; this.skill = Math.min(1, (level + 4) / 7); this.wait = 0; this.bits = 0; this.power = 0; this.aim = 0; this.rest = 0; }
+      constructor(me, rnd, level) { this.me = me; this.rnd = rnd; this.skill = Math.min(0.85, level * 0.12 - 0.04); this.wait = 0; this.bits = 0; this.power = 0; this.aim = 0; this.rest = 0; }
       room(S, x, y) { let near = 99; for (let i = 0; i < 6; i++) near = Math.min(near, gap(S, at(1 - this.me, i), x, y)); return near; }
       input(S) {
         const t = this.me, d = dirOf(t); if (S[PHASE] !== 1) { this.power = 0; this.bits = 0; this.wait = 0; return 0; }
         if (this.rest > 0) this.rest--; const n = S[OWN], mine = n && side(n) === t, r = S[RECV] && side(S[RECV]) === t;
         if (mine && this.power) { if (S[CH0 + t] >= this.power) { this.power = 0; this.wait = 6; return this.aim; } return 32 | this.aim; }
-        this.power = 0; if (this.wait-- > 0) return this.bits & ~48; this.wait = Math.round(9 - this.skill * 5);
+        this.power = 0; if (this.wait-- > 0) return this.bits & ~48; this.wait = Math.round(15 - this.skill * 11);
+        // An easy opponent stops to think, with the ball and without it
+        if (this.rnd() < (1 - this.skill) * (mine ? 0.24 : 0.16)) { this.wait = Math.round(14 + (1 - this.skill) * 26); return (this.bits = 0); }
         if (mine) {
           const o = who(n), x = S[o + X], y = S[o + Y], goal = Math.abs(mouth(t) - x), k = at(1 - t, 0), wide = Math.abs(y - MID);
           if ((n - 1) % 6 === 0) { if (S[HOLD] < 0.7) return (this.bits = 0); }
-          else if (goal < 125 && wide < 26 + goal * 0.45) { let clear = true; for (let i = 1; i < 6; i++) { const e = at(1 - t, i), dx = (S[e + X] - x) * d; if (dx > 0 && dx < goal - 10 && Math.abs(S[e + Y] - (y + (MID - y) * (dx / goal))) < 7) clear = false; } if (clear || goal < 45) { if (goal < 95 || this.rnd() < 0.25) { this.aim = S[k + Y] > MID + (this.rnd() - 0.5) * 4 ? 4 : 8; this.power = 0.2 + this.rnd() * 0.2 + goal / 600; return 32 | this.aim; } } }
+          else if (goal < 125 && wide < 26 + goal * 0.45) { let clear = true; for (let i = 1; i < 6; i++) { const e = at(1 - t, i), dx = (S[e + X] - x) * d; if (dx > 0 && dx < goal - 10 && Math.abs(S[e + Y] - (y + (MID - y) * (dx / goal))) < 7) clear = false; } if ((clear || goal < 45) && S[HOLD] > (1 - this.skill) * 1.3) { if (goal < 95 || this.rnd() < 0.25) { this.aim = this.rnd() > this.skill + 0.1 ? 0 : S[k + Y] > MID + (this.rnd() - 0.5) * 4 ? 4 : 8; this.power = 0.2 + this.rnd() * 0.2 + goal / 600; return 32 | this.aim; } } }
           const hot = this.room(S, x + d * 10, y); let best = null, top = hot < 22 ? 4 : 30 - S[HOLD] * 6; if (S[HOLD] > 0.25) for (let i = 1; i < 6; i++) { const q = at(t, i); if (q === o) continue; const dx = S[q + X] - x, dy = S[q + Y] - y, far = Math.hypot(dx, dy); if (far < 28 || far > 210) continue; let v = dx * d * 0.32 + Math.min(40, this.room(S, S[q + X], S[q + Y])) * 0.7 - far * 0.09; for (let j = 1; j < 6; j++) { const e = at(1 - t, j), s = lim(((S[e + X] - x) * dx + (S[e + Y] - y) * dy) / (far * far), 0.1, 0.95); if (Math.hypot(x + dx * s - S[e + X], y + dy * s - S[e + Y]) < 11) v -= 30 * this.skill; } if (v > top) { top = v; best = [dx / far, dy / far]; } }
           if (best || (n - 1) % 6 === 0) { this.bits = best ? aimBits(best[0], best[1]) : aimBits(d, 0); return this.bits | 16; }
           let turn = null, max = -1e9; for (let a = 0; a < 8; a++) { const ux = Math.cos(a * 0.7854), uy = Math.sin(a * 0.7854), nx = x + ux * 22, ny = y + uy * 22; let v = ux * d * 20 - Math.abs(ny - MID) * (goal < 130 ? 0.45 : 0.08); const e = this.room(S, nx, ny); v -= Math.max(0, 26 - e) * 2.2; if (nx < L + 10 || nx > R - 10 || ny < T + 8 || ny > B - 8) v -= 60; if (v > max) { max = v; turn = [ux, uy]; } }
-          return (this.bits = aimBits(turn[0], turn[1]) | (hot > 30 && goal > 90 && S[ST0 + t] > 0.3 ? 128 : 0));
+          return (this.bits = aimBits(turn[0], turn[1]) | (hot > 30 && goal > 90 && this.skill > 0.45 && S[ST0 + t] > 0.3 ? 128 : 0));
         }
         if (r) { const o = who(S[RECV]); return (this.bits = Math.abs(mouth(t) - S[o + X]) < 70 && Math.abs(S[o + Y] - MID) < 45 ? 32 | (S[at(1 - t, 0) + Y] > MID ? 4 : 8) : 0); }
         const o = who(S[C0 + t]), lead = n ? 0.22 : 0.35, dx = S[BX] + S[BVX] * lead - (n ? d * 5 : 0) - S[o + X], dy = S[BY] + S[BVY] * lead - S[o + Y], far = Math.hypot(dx, dy) || 1, ball = gap(S, o, S[BX], S[BY]);
-        this.bits = far > 3 ? aimBits(dx / far, dy / far) | (far > 34 && S[ST0 + t] > 0.3 ? 128 : 0) : 0;
-        if (n && !this.rest && (n - 1) % 6) { if (ball < 13) { this.rest = Math.round(46 - this.skill * 26); return this.bits | 16; } if (ball < 24 && this.rnd() < 0.04 + this.skill * 0.1) { this.rest = 60; return this.bits | 32; } }
+        this.bits = far > 3 ? aimBits(dx / far, dy / far) | (far > 90 - this.skill * 60 && S[ST0 + t] > 0.3 ? 128 : 0) : 0;
+        if (n && !this.rest && (n - 1) % 6) { if (ball < 13) { this.rest = Math.round(90 - this.skill * 70); return this.bits | 16; } if (ball < 24 && this.rnd() < this.skill * 0.13) { this.rest = 60; return this.bits | 32; } }
         return this.bits;
       }
     }
@@ -1492,11 +1494,11 @@
   const hz = (n) => 440 * 2 ** ((n - 69) / 12);
 
   const SOUNDS = { shoot: [[720, 0.07, -420]], hit: [[240, 0.09, -120]], tick: [[520, 0.035, 0]], jump: [[300, 0.12, 260]], flap: [[420, 0.07, 160]], bonus: [[660, 0.07, 0], [880, 0.09, 0]], win: [[523, 0.09, 0], [659, 0.09, 0], [784, 0.16, 0]], lose: [[330, 0.13, -90], [220, 0.22, -110]] };
-  // One person: the arrows with Z X C V. A and B also do what A and B do on a controller.
-  const KEYS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", KeyZ: "a", Space: "a", Enter: "a", KeyA: "a", KeyX: "b", KeyB: "b", KeyC: "c", KeyV: "d", ShiftLeft: "d", ShiftRight: "d" };
-  // Two people at one keyboard
-  const ARROWS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", KeyK: "a", KeyL: "b", KeyI: "c", KeyO: "d" };
-  const WASD = { KeyA: "left", KeyD: "right", KeyW: "up", KeyS: "down", KeyF: "a", KeyG: "b", KeyR: "c", KeyT: "d" };
+  // Everybody plays with W A S D and H J K L, in every game. That is what the screen says; the old keys (arrows, Space, Z X C V) still work for one person.
+  const WASD = { KeyA: "left", KeyD: "right", KeyW: "up", KeyS: "down", KeyJ: "a", KeyK: "b", KeyH: "c", KeyL: "d" };
+  const KEYS = { ...WASD, ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", Space: "a", Enter: "a", KeyZ: "a", KeyX: "b", KeyB: "b", KeyC: "c", KeyV: "d", ShiftLeft: "d", ShiftRight: "d" };
+  // The second person at the same keyboard: the arrows and the keys beside them
+  const ARROWS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", Comma: "a", Period: "b", Slash: "c", Enter: "d" };
   const ALL = ["left", "right", "up", "down", "a", "b", "c", "d"];
   // What every game is played with. move: lr or all; two words for a button: with and without the ball (shooting, in goal).
   // pad: the numbers of the controller's buttons; without it A = 0, B = 1, 2 or 7.
@@ -1531,7 +1533,7 @@
         <div class="arc-top"><button type="button" class="arc-b" data-arc="menu" aria-label="Games" hidden>‹<span class="arc-word"> Games</span></button><b></b><button type="button" class="arc-b" data-arc="pause" hidden>Pause</button><button type="button" class="arc-b" data-arc="ranks">Ranking</button><button type="button" class="arc-b arc-snd" data-arc="sound" aria-label="Sound" aria-pressed="${!this.quiet}">♪<span class="arc-word"> Sound</span></button><button type="button" class="arc-b" data-arc="green" aria-label="Green screen" aria-pressed="${green}">Green</button><button type="button" class="arc-b" data-arc="close" aria-label="Leave the arcade">✕</button></div>
         <div class="arc-body" style="display:contents"></div></div>`;
       this.box = el.firstElementChild; this.body = el.querySelector(".arc-body");
-      this.device(with_ || (matchMedia("(pointer: coarse)").matches ? "touch" : "keys")); this.chosen = Boolean(with_); this.seats = ["arrows", "wasd"];
+      this.device(with_ || (matchMedia("(pointer: coarse)").matches ? "touch" : "keys")); this.chosen = Boolean(with_); this.seats = ["wasd", "arrows"];
       el.addEventListener("click", (e) => { e.stopPropagation(); const b = e.target.closest("[data-arc]"); if (b) this.press(b.dataset.arc, b); });
       el.addEventListener("contextmenu", (e) => { if (e.target.closest(".arc-stage")) e.preventDefault(); });
       this.onKey = (e) => this.key(e);
@@ -1638,13 +1640,13 @@ ${this.touchPad(game)}</div><div class="arc-keys"></div>`;
     keysOf(game, dev) { // [what it does, what to press]
       const h = HOW[game.id], sony = /sony|054c|dual|playstation/i.test(this.padName || ""), xbox = this.padName && !sony, name = (n) => { if (this.odd) return `Button ${n + 1}`; const x = ["A", "B", "X", "Y", "LB", "RB", "LT", "RT"][n], p = ["✕", "○", "□", "△", "L1", "R1", "L2", "R2"][n]; return sony ? p : xbox ? x : `${x} / ${p}`; };
       const list = [], put = (what, ...keys) => list.push([what, keys]), four = ["a", "b", "c", "d"];
-      if (dev === "two" || dev === "wasd") { if (h.move) put(h.go, dev === "two" ? "↑ ← ↓ →" : "W A S D"); four.forEach((k, i) => h[k] && put(words(h[k]), (dev === "two" ? "KLIO" : "FGRT")[i])); return list; }
-      if (h.move) put(h.go, dev === "keys" ? (h.move === "lr" ? "← →" : "↑ ← ↓ →") : dev === "pad" ? "Left stick" : h.move === "lr" ? "◀ ▶" : "◀ ▲ ▼ ▶");
-      for (const k of four) if (h[k]) put(words(h[k]), ...(dev === "keys" ? { a: ["Z", "Space"], b: h.d ? ["X"] : ["X", "Shift"], c: ["C"], d: ["V", "Shift"] }[k] : dev === "pad" ? this.padFor(game, k).map(name) : h.tap ? ["Tap anywhere"] : [`<kbd class="k-${k}">${word(h[k], 0)}</kbd>`]));
+      if (dev === "arrows") { if (h.move) put(h.go, h.move === "lr" ? "← →" : "↑ ← ↓ →"); four.forEach((k, i) => h[k] && put(words(h[k]), ["&lt; ,", "&gt; .", "? /", "Enter"][i])); return list; }
+      if (h.move) put(h.go, dev === "keys" ? (h.move === "lr" ? "A D" : "W A S D") : dev === "pad" ? "Left stick" : h.move === "lr" ? "◀ ▶" : "◀ ▲ ▼ ▶");
+      for (const k of four) if (h[k]) put(words(h[k]), ...(dev === "keys" ? { a: ["J"], b: ["K"], c: ["H"], d: ["L"] }[k] : dev === "pad" ? this.padFor(game, k).map(name) : h.tap ? ["Tap anywhere"] : [`<kbd class="k-${k}">${word(h[k], 0)}</kbd>`]));
       return list;
     }
     padFor(game, k) { const own = this.api.load(`pad-${game.id}-${k}`, 0); return own ? [own - 1] : k === "a" ? [0] : HOW[game.id].pad ? HOW[game.id].pad[k] || [] : k === "b" ? [1, 2, 7] : []; } // own: set by hand
-    seat(i) { const v = this.seats[i]; return v === "arrows" ? (this.seats[1 - i] === "wasd" ? "two" : "keys") : v; }
+    seat(i) { const v = this.seats[i]; return v === "wasd" ? "keys" : v; }
     chips(keys) { return keys.map((k) => (k.startsWith("<") ? k : `<kbd>${k}</kbd>`)).join(""); }
     strip() {
       const el = this.body?.querySelector(".arc-keys"); if (!el || !this.game) return;
@@ -1658,7 +1660,7 @@ ${this.touchPad(game)}</div><div class="arc-keys"></div>`;
       const dev = this.dev, h = HOW[game.id], row = ([what, keys]) => `<li>${what}<span>${this.chips(keys)}</span></li>`, tip = h.tip ? `<p class="arc-tip">${h.tip}</p>` : "", tab = (on, data, n) => `<button type="button" class="arc-b" ${data} aria-pressed="${on}">${n}</button>`;
       if (this.mode === "local") { // each of the two chooses
         const lists = [0, 1].map((i) => this.keysOf(game, this.seat(i))), chip = (i, k) => `<kbd class="k-${i ? "orange" : "blue"}">${k}</kbd>`, need = this.seats.filter((v) => v === "pad").length > (this.awake?.size || 0);
-        return `<div class="arc-how">${["Blue", "Orange"].map((n, i) => `<div class="arc-seat"><b>${n}</b>${[["arrows", "Arrows"], ["wasd", "W A S D"], ["pad", "Controller"]].map(([v, t]) => tab(this.seats[i] === v, `data-arc="sit" data-who="${i}" data-seat="${v}"`, t)).join("")}</div>`).join("")}<ul>${need ? '<li class="is-who">Connect the controller and press any button on it.</li>' : ""}${lists[0].map(([what, keys], n) => `<li>${what}<span>${chip(0, keys[0])}${chip(1, lists[1][n][1][0])}</span></li>`).join("")}</ul></div>${tip}`;
+        return `<div class="arc-how">${["Blue", "Orange"].map((n, i) => `<div class="arc-seat"><b>${n}</b>${[["wasd", "W A S D"], ["arrows", "Arrows"], ["pad", "Controller"]].map(([v, t]) => tab(this.seats[i] === v, `data-arc="sit" data-who="${i}" data-seat="${v}"`, t)).join("")}</div>`).join("")}<ul>${need ? '<li class="is-who">Connect the controller and press any button on it.</li>' : ""}${lists[0].map(([what, keys], n) => `<li>${what}<span>${chip(0, keys[0])}${chip(1, lists[1][n][1][0])}</span></li>`).join("")}</ul></div>${tip}`;
       }
       let list = this.keysOf(game, dev).map(row).join("");
       if (dev === "pad") list = this.learn ? `<li class="is-who">Press the button for: ${words(h[this.learn[0]])}</li>` : `${this.awake?.size ? "" : '<li class="is-who">Connect the controller and press any button on it.</li>'}${list}<li>These are the buttons of the controller, not letters of the keyboard.</li><li>A button does something else?<button type="button" class="arc-b" data-arc="learn">Set the buttons</button></li>`;
@@ -1676,7 +1678,7 @@ ${this.touchPad(game)}</div><div class="arc-keys"></div>`;
       for (const n of [navigator, (() => { try { return window.parent.navigator; } catch { return null; } })()]) { try { list = [...(n?.getGamepads?.() || [])].filter((p) => p && p.connected && p.buttons.length > 1); } catch {} if (list.length) break; }
       // Only a controller somebody has pressed counts: some mice, keyboards and drivers look like one and lean to a side
       this.padsAt ||= {}; this.awake ||= new Set();
-      list = list.filter((p) => { const now = p.buttons.map((b) => (b.pressed ? 1 : 0)).join(""), was = this.padsAt[p.index || 0]; this.padsAt[p.index || 0] = now; if (was !== undefined && was !== now && !this.awake.has(p.index || 0)) { this.awake.add(p.index || 0); this.padName = p.id || ""; this.odd = p.mapping !== undefined && p.mapping !== "standard"; if (this.seats[1] !== "pad" && !this.sat) { this.sat = true; this.seats = ["arrows", "pad"]; } if (!this.run || this.paused) { this.strip(); this.rehow(); } } return this.awake.has(p.index || 0); });
+      list = list.filter((p) => { const now = p.buttons.map((b) => (b.pressed ? 1 : 0)).join(""), was = this.padsAt[p.index || 0]; this.padsAt[p.index || 0] = now; if (was !== undefined && was !== now && !this.awake.has(p.index || 0)) { this.awake.add(p.index || 0); this.padName = p.id || ""; this.odd = p.mapping !== undefined && p.mapping !== "standard"; if (this.seats[1] !== "pad" && !this.sat) { this.sat = true; this.seats = ["wasd", "pad"]; } if (!this.run || this.paused) { this.strip(); this.rehow(); } } return this.awake.has(p.index || 0); });
       const map = Object.fromEntries(["a", "b", "c", "d"].map((k) => [k, this.game && HOW[this.game.id][k] ? this.padFor(this.game, k) : k === "a" ? [0] : []]));
       this.padsNow = list.flatMap((p) => p.buttons.map((b, i) => (b.pressed && (i < 12 || i > 15) ? i : -1)).filter((i) => i >= 0));
       return list.map((p) => { const on = (i) => Boolean(p.buttons[i]?.pressed || p.buttons[i]?.value > 0.4), x = p.axes[0] || 0, y = p.axes[1] || 0; return { left: on(14) || x < -0.4, right: on(15) || x > 0.4, up: on(12) || y < -0.5, down: on(13) || y > 0.5, ...Object.fromEntries(["a", "b", "c", "d"].map((k) => [k, map[k].some(on)])), ok: on(0), start: on(9), back: on(1) }; });
@@ -1721,7 +1723,7 @@ ${this.touchPad(game)}</div><div class="arc-keys"></div>`;
       const over = !this.body.querySelector(".arc-over")?.hidden; if (over && down) return; // the buttons on the card work as usual
       const h = HOW[this.game.id], one = (code) => { const k = KEYS[code]; if (code === "KeyB") return ["b", "c", "d"].find((n) => h[n] && this.padFor(this.game, n).includes(1)) || "b"; return k === "d" && !h.d && code.startsWith("Shift") ? "b" : k; };
       const put = (who, k) => { if (!k) return false; (who ? this.keys2 : this.keys)[k] = down; if (down && !e.repeat) (who ? (this.tapped2 ||= new Set()) : (this.tapped ||= new Set())).add(k); return true; };
-      const seat = (i) => put(i, { keys: one, two: (c) => ARROWS[c], wasd: (c) => WASD[c] }[this.seat(i)]?.(e.code));
+      const seat = (i) => put(i, { keys: (c) => WASD[c], arrows: (c) => ARROWS[c] }[this.seat(i)]?.(e.code));
       if (this.mode === "local" ? [seat(0), seat(1)].some(Boolean) : put(0, one(e.code))) { e.preventDefault(); e.stopPropagation(); } // the keyboard always plays
     }
 

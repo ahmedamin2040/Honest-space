@@ -755,12 +755,12 @@ test('rocket football: the bot is strong, and a controller drives', async (t) =>
   assert.equal(await frame.locator('.arc-over h3').textContent(), 'Paused');
   await frame.evaluate(() => { __pad.axes[0] = 0; __hold(7, false); });
   // Two people on one keyboard
-  await frame.evaluate(() => Arcade.app.solo('rocket', 'local', true)); // Blue: arrows, Orange: controller, as one is connected
-  assert.match(await frame.locator('.arc-keys').innerText(), /Blue[^]*Z\s+Jump[^]*Orange[^]*A \/ ✕\s+Jump/);
+  await frame.evaluate(() => Arcade.app.solo('rocket', 'local', true)); // Blue: W A S D, Orange: controller, as one is connected
+  assert.match(await frame.locator('.arc-keys').innerText(), /Blue[^]*J\s+Jump[^]*Orange[^]*A \/ ✕\s+Jump/);
   await frame.waitForFunction(() => Arcade.app.run.play.state[0] === 1);
-  await page.keyboard.down('ArrowRight'); await frame.evaluate(() => { __pad.axes[0] = -1; });
+  await page.keyboard.down('d'); await frame.evaluate(() => { __pad.axes[0] = -1; });
   await frame.waitForFunction(() => Arcade.app.run.play.state[16] > 110 && Arcade.app.run.play.state[32] < 290);
-  await page.keyboard.up('ArrowRight');
+  await page.keyboard.up('d');
   assert.deepEqual(errors, []);
 });
 
@@ -854,10 +854,10 @@ test('only what was chosen plays, and the keys on the screen never change by the
   await frame.waitForFunction(() => Arcade.app.run.play.state[0] === 1);
   const line = () => frame.locator('.arc-keys').innerText(), press = async (i) => { for (const on of [true, false]) { await frame.evaluate(([i, on]) => { __pad.buttons[i] = { pressed: on, value: on ? 1 : 0 }; }, [i, on]); await page.waitForTimeout(100); } };
   const first = await line();
-  assert.match(first, /Z\s+Pass/);
+  assert.match(first, /W A S D\s+Run\s+J\s+Pass \/ Tackle\s+K\s+Shoot \/ Slide\s+H\s+Long ball \/ Switch\s+L\s+Sprint/);
   const now = () => frame.evaluate(() => { const i = Arcade.app.input(); return Object.keys(i).filter((k) => i[k]); });
   assert.deepEqual(await now(), []);
-  for (const k of ['a', 'z', 'x']) { await page.keyboard.press(k, { delay: 60 }); assert.equal(await line(), first, `after ${k}`); }
+  for (const k of ['a', 'j', 'k']) { await page.keyboard.press(k, { delay: 60 }); assert.equal(await line(), first, `after ${k}`); }
   await press(0); await press(1);
   assert.equal(await line(), first, 'a controller changes nothing when the keyboard was chosen');
   assert.deepEqual(await now(), []);
@@ -868,20 +868,20 @@ test('only what was chosen plays, and the keys on the screen never change by the
   await frame.evaluate(() => { __pad.axes = [0, 0]; __pad.buttons[7] = { pressed: false, value: 0 }; });
   const second = await line();
   assert.match(second, /Left stick\s+Run/);
-  await page.keyboard.down('z'); assert.deepEqual(await now(), ['a'], 'a keyboard is never dead'); await page.keyboard.up('z'); assert.deepEqual(await now(), []);
+  await page.keyboard.down('j'); assert.deepEqual(await now(), ['a'], 'a keyboard is never dead'); await page.keyboard.up('j'); assert.deepEqual(await now(), []);
   await frame.evaluate(() => { __pad.axes = [1, 0]; }); assert.deepEqual(await now(), ['right']);
   assert.equal(await line(), second);
   assert.deepEqual(errors, []);
 });
 
 // Reads the line under the screen, presses what is written there, and looks whether the match got it
-const CODES = { '←': ['ArrowLeft', 1], '→': ['ArrowRight', 2], '↑': ['ArrowUp', 4], '↓': ['ArrowDown', 8] };
+const KEY = { J: 16, K: 32, H: 64, L: 128 }, BESIDE = { '< ,': ['Comma', 16], '> .': ['Period', 32], '? /': ['Slash', 64], Enter: ['Enter', 128] }, CODES = { '←': ['ArrowLeft', 1], '→': ['ArrowRight', 2], '↑': ['ArrowUp', 4], '↓': ['ArrowDown', 8] };
 async function pressAllWritten(page, frame, row, host, who, bot) {
   const chips = await frame.evaluate((row) => { const el = document.querySelector('.arc-keys'), at = row === null ? el : el.children[row]; return [...at.querySelectorAll('span')].filter((s) => s.querySelector('kbd')).map((s) => s.querySelector('kbd').textContent.trim()); }, row);
   const keys = [];
   chips.filter((c) => c !== 'P').forEach((c, n) => {
     if (n === 0) (c.includes('W') ? [['KeyA', 1], ['KeyD', 2], ['KeyW', 4], ['KeyS', 8]] : c.split(/\s+/).map((k) => CODES[k])).forEach((k) => keys.push(k));
-    else keys.push([`Key${c}`, 8 << n]);
+    else keys.push(BESIDE[c] || [`Key${c}`, KEY[c]]);
   });
   assert.equal(keys.length, 8, chips.join());
   for (const [code, bit] of keys) {
@@ -898,7 +898,7 @@ test('football and rocket: every key that is written works, alone, for two here 
   const a = await cafe(page);
   await a.evaluate(() => Arcade.show());
   for (const game of ['soccer', 'rocket']) {
-    // Alone: arrows with Z X C V; B is the second name of X
+    // Alone: W A S D with J K H L
     await a.evaluate((g) => Arcade.app.solo(g, 'bot'), game);
     await a.waitForFunction(() => Arcade.app.run.play.state[0] === 1);
     await pressAllWritten(page, a, null, a, 0, true);
@@ -933,7 +933,7 @@ test('before a game: B on the controller stays on the card, and a tablet with a 
   await frame.evaluate(async () => { window.__pad = { index: 0, id: 'Xbox', mapping: 'standard', connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }; navigator.getGamepads = () => [__pad]; await Arcade.show(); Arcade.app.device('touch'); Arcade.app.solo('rocket'); });
   await page.keyboard.press('ArrowRight');
   assert.equal(await frame.locator('.arc-how [aria-pressed=true]').innerText(), 'Keyboard');
-  assert.match(await frame.locator('.arc-keys').innerText(), /X\s+Rocket/);
+  assert.match(await frame.locator('.arc-keys').innerText(), /K\s+Rocket/);
   await frame.click('.arc-how [data-dev=pad]');
   assert.match(await frame.locator('.arc-how').innerText(), /press any button/);
   await page.waitForTimeout(150);
@@ -960,15 +960,15 @@ test('football and penalties: whole matches end, and the buttons do what they sa
   await frame.evaluate(() => Arcade.app.solo('soccer', 'local', true));
   await frame.waitForFunction(() => Arcade.app.run.play.state[0] === 1);
   assert.equal(await frame.evaluate(() => Arcade.app.run.play.state[14]), 4, 'blue kicks off');
-  await page.keyboard.press('k', { delay: 60 });
+  await page.keyboard.press('j', { delay: 60 });
   await frame.waitForFunction(() => Arcade.app.run.play.state[14] !== 4);
   // Penalties: choose left, hold for power, let go
   await frame.evaluate(() => Arcade.app.solo('penalty', 'local', true));
   await frame.waitForFunction(() => Arcade.app.run.play.state[0] === 1);
-  await page.keyboard.press('ArrowLeft', { delay: 60 });
-  await page.keyboard.press('d', { delay: 60 });
+  await page.keyboard.press('a', { delay: 60 });
+  await page.keyboard.press('ArrowRight', { delay: 60 });
   assert.deepEqual(await frame.evaluate(() => [...Arcade.app.run.play.state.slice(9, 11)]), [3, 5]);
-  await page.keyboard.down('k'); await frame.waitForFunction(() => Arcade.app.run.play.state[12] > 0.4); await page.keyboard.up('k');
+  await page.keyboard.down('j'); await frame.waitForFunction(() => Arcade.app.run.play.state[12] > 0.4); await page.keyboard.up('j');
   await frame.waitForFunction(() => Arcade.app.run.play.state[8] === 1 && Arcade.app.run.play.state[0] === 1, null, { timeout: 15000 });
   assert.deepEqual(errors, []);
 });
