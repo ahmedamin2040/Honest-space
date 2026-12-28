@@ -99,7 +99,7 @@
       const rnd = dice(o.seed ?? (Math.random() * 1e9) | 0);
       this.game = game; this.keys = {}; this.last = {}; this.over = false; this.t = 0; this.marks = [];
       const g = this.g = {
-        score: 0, lives: o.duel ? game.duelLives || 3 : game.lives || 3, duel: Boolean(o.duel), from: o.from || 0, level: 1, note: "", noteT: 0, attack: 0, incoming: 0,
+        score: 0, lives: o.duel ? game.duelLives || 3 : game.lives || 3, duel: Boolean(o.duel), from: o.from || 0, fromScore: o.fromScore || 0, level: 1, note: "", noteT: 0, attack: 0, incoming: 0,
         rnd, int: (a, b) => a + Math.floor(rnd() * (b - a + 1)), pick: (l) => l[Math.floor(rnd() * l.length)],
         sfx: o.sfx || (() => {}), keep: o.keep || (() => {}),
         add: (n, x, y) => { g.score += n; if (x !== undefined) this.marks.push({ x, y, n, t: 0.7 }); },
@@ -155,12 +155,12 @@
           frame += 1; safe = Math.max(0, safe - STEP); wait = Math.max(0, wait - STEP);
           me = clamp(me + ((i.right ? 1 : 0) - (i.left ? 1 : 0)) * 92 * STEP, 9, W - 9);
           if (i.a && !wait && shots.length < 3) { shots.push({ x: me - 1.5, y: 158 }); wait = 0.28; g.sfx("shoot"); }
-          const left = foes.length, speed = (7 + (32 - left) * 1.05 + g.level * 3) * STEP;
+          const left = foes.length, speed = (6 + (32 - left) * 1.05 + g.level * 4.5) * STEP;
           let edge = false;
           foes.forEach((f) => { f.x += dir * speed; if (f.x < 9 || f.x > W - 9) edge = true; });
           if (edge) { dir = -dir; foes.forEach((f) => { f.x += dir * speed * 2; f.y += 5; }); }
           pace += STEP;
-          if (left && pace > Math.max(0.45, 1.25 - g.level * 0.1)) { pace = 0; const f = g.pick(foes); drops.push({ x: f.x, y: f.y, v: 58 + g.level * 6 }); }
+          if (left && pace > Math.max(0.34, 1.35 - g.level * 0.14 - (32 - left) * 0.008)) { pace = 0; for (let n = g.level > 3 && g.rnd() < 0.4 ? 2 : 1; n; n--) { const f = g.pick(foes); drops.push({ x: f.x, y: f.y, v: Math.min(120, 54 + g.level * 8) }); } }
           treatT -= STEP;
           if (!treat && treatT < 0) { treat = { x: -14 }; treatT = 16; }
           if (treat && (treat.x += 48 * STEP) > W + 14) treat = null;
@@ -194,13 +194,14 @@
 
     { id: "breaker", name: "Sweet Breaker", about: "Keep the bean in the air and break every sweet.", help: "◀ ▶ move the tray · A serve", like: "Brick breaker", make(g) {
       let x = W / 2, wide = 0, balls, bricks, gifts = [], stuck = true;
+      // The tray gets a little shorter with every wall
       const COLORS = ["#d9483b", "#e88f42", "#f2c14e", "#5fb98c", "#4a7eb0", "#8f6bb5"];
-      const half = () => (wide > 0 ? 25 : 17), serve = () => { balls = [{ x, y: 157, vx: 0, vy: 0 }]; stuck = true; };
+      const half = () => Math.max(10, 18 - g.level) + (wide > 0 ? 8 : 0), serve = () => { balls = [{ x, y: 157, vx: 0, vy: 0 }]; stuck = true; };
       const wall = () => {
         bricks = []; const cut = g.int(0, 3);
         for (let r = 0; r < Math.min(7, 4 + g.level); r++) for (let c = 0; c < 10; c++) {
           if ((cut === 1 && (r + c) % 3 === 2) || (cut === 2 && (c === 4 || c === 5) && r > 1) || (cut === 3 && Math.abs(c - 4.5) + r > 7.5)) continue;
-          bricks.push({ x: 10 + c * 22, y: 24 + r * 9, c: COLORS[r % 6], two: r === 0 && g.level > 1, gift: g.rnd() < 0.09 ? g.pick(["wide", "more"]) : "" });
+          bricks.push({ x: 10 + c * 22, y: 24 + r * 9, c: COLORS[r % 6], two: r < g.level - 1, gift: g.rnd() < 0.09 ? g.pick(["wide", "more"]) : "" });
         }
       };
       wall(); serve();
@@ -208,12 +209,12 @@
         info: () => `Tray ${g.level}`,
         step(i) {
           x = clamp(x + ((i.right ? 1 : 0) - (i.left ? 1 : 0)) * 175 * STEP, half() + 3, W - half() - 3); wide -= STEP;
-          if (stuck) { balls[0].x = x; if (i.hit.a) { const s = 104 + g.level * 8; balls[0].vx = s * (g.rnd() < 0.5 ? -0.42 : 0.42); balls[0].vy = -s * 0.9; stuck = false; g.sfx("jump"); } return; }
+          if (stuck) { balls[0].x = x; if (i.hit.a) { const s = Math.min(170, 98 + g.level * 12); balls[0].vx = s * (g.rnd() < 0.5 ? -0.42 : 0.42); balls[0].vy = -s * 0.9; stuck = false; g.sfx("jump"); } return; }
           balls = balls.filter((b) => {
             for (let k = 0; k < 2; k++) {
               b.x += b.vx * STEP / 2; b.y += b.vy * STEP / 2;
               if (b.x < 5) { b.x = 5; b.vx = Math.abs(b.vx); } if (b.x > W - 5) { b.x = W - 5; b.vx = -Math.abs(b.vx); } if (b.y < TOP + 4) { b.y = TOP + 4; b.vy = Math.abs(b.vy); }
-              if (b.vy > 0 && b.y > 158 && b.y < 165 && Math.abs(b.x - x) < half() + 3) { const s = Math.min(215, Math.hypot(b.vx, b.vy) * 1.012), a = clamp((b.x - x) / half(), -1, 1) * 1.05; b.vx = Math.sin(a) * s; b.vy = -Math.cos(a) * s; b.y = 158; g.sfx("tick"); }
+              if (b.vy > 0 && b.y > 158 && b.y < 165 && Math.abs(b.x - x) < half() + 3) { const s = Math.min(200 + g.level * 8, Math.hypot(b.vx, b.vy) * 1.015), a = clamp((b.x - x) / half(), -1, 1) * 1.05; b.vx = Math.sin(a) * s; b.vy = -Math.cos(a) * s; b.y = 158; g.sfx("tick"); }
               const n = bricks.findIndex((q) => b.x > q.x - 2 && b.x < q.x + 22 && b.y > q.y - 2 && b.y < q.y + 10);
               if (n >= 0) {
                 const q = bricks[n], ox = Math.min(b.x - q.x + 2, q.x + 22 - b.x), oy = Math.min(b.y - q.y + 2, q.y + 10 - b.y);
@@ -247,12 +248,12 @@
     { id: "maze", name: "Crumb Run", about: "Eat every crumb. Cheese makes the cats run away.", help: "D-pad to turn", like: "Maze chase", make(g) {
       const T = 12, OX = 6, MAP = ["###################", "#o.......#.......o#", "#.##.###.#.###.##.#", "#.................#", "#.##.#.##_##.#.##.#", "#....#.#ccc#.#....#", "####.#.#####.#.####", "#....#.......#....#", "#.##.#.#####.#.##.#", "#..#.....P.....#..#", "##.#.#.#####.#.#.##", "#o...#.......#...o#", "###################"];
       const DIRS = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }, open = (c, r, cat) => { const t = MAP[r]?.[c]; return t !== undefined && t !== "#" && (cat || (t !== "_" && t !== "c")); };
-      let food, me, cats, clock = 0, fear = 0, chain = 0, want = null, still = 1.4, face = 1, frame = 0;
+      let food, me, cats, full = 1, clock = 0, fear = 0, chain = 0, want = null, still = 1.4, face = 1, frame = 0;
       const place = () => {
         me = { c: 9, r: 9, dir: null, p: 0 };
-        cats = [["tabby", 9, 3], ["grey", 8, 5], ["black", 10, 5]].map(([coat, c, r], n) => ({ coat, c, r, dir: null, p: 0, n, wait: n * 3.2, home: [9, 5] })); fear = 0; still = 1.2;
+        cats = [["tabby", 9, 3], ["grey", 8, 5], ["black", 10, 5], ["mohsen", 9, 5]].slice(0, g.level > 2 ? 4 : 3).map(([coat, c, r], n) => ({ coat, c, r, dir: null, p: 0, n, wait: n * 3.2, home: [9, 5] })); fear = 0; still = 1.2;
       };
-      const fill = () => { food = new Map(); MAP.forEach((row, r) => [...row].forEach((t, c) => { if (t === "." || t === "o") food.set(r * 19 + c, t); })); };
+      const fill = () => { food = new Map(); MAP.forEach((row, r) => [...row].forEach((t, c) => { if (t === "." || t === "o") food.set(r * 19 + c, t); })); full = food.size; };
       const spot = (e) => ({ x: OX + (e.c + (e.dir ? e.dir[0] * e.p : 0)) * T + T / 2, y: TOP + 6 + (e.r + (e.dir ? e.dir[1] * e.p : 0)) * T + T / 2 });
       fill(); place();
       return {
@@ -282,12 +283,12 @@
               const all = Object.values(DIRS).filter((d) => open(k.c + d[0], k.r + d[1], MAP[k.r][k.c] === "c" || MAP[k.r][k.c] === "_")), on = all.filter((d) => !k.dir || d[0] !== -k.dir[0] || d[1] !== -k.dir[1]), list = on.length ? on : all;
               if (MAP[k.r][k.c] === "c") return list.sort((a, b) => Math.hypot(k.c + a[0] - 9, k.r + a[1] - 3) - Math.hypot(k.c + b[0] - 9, k.r + b[1] - 3))[0];
               if (k.n === 2 && g.rnd() < 0.6) return g.pick(list);
-              if (!fear && clock % 18 < 6) { const [hx, hy] = [[17, 1], [1, 1], [17, 11]][k.n]; return list.sort((a, b) => Math.hypot(k.c + a[0] - hx, k.r + a[1] - hy) - Math.hypot(k.c + b[0] - hx, k.r + b[1] - hy))[0]; } // now and then they go home for a rest
+              if (!fear && clock % 18 < 7 - g.level) { const [hx, hy] = [[17, 1], [1, 1], [17, 11], [1, 11]][k.n]; return list.sort((a, b) => Math.hypot(k.c + a[0] - hx, k.r + a[1] - hy) - Math.hypot(k.c + b[0] - hx, k.r + b[1] - hy))[0]; } // now and then they go home for a rest
               const ahead = k.n === 1 && me.dir ? 3 : 0, tx = me.c + (me.dir ? me.dir[0] : 0) * ahead, ty = me.r + (me.dir ? me.dir[1] : 0) * ahead, s = fear ? -1 : 1;
               return list.sort((a, b) => s * (Math.hypot(k.c + a[0] - tx, k.r + a[1] - ty) - Math.hypot(k.c + b[0] - tx, k.r + b[1] - ty)))[0];
             };
             if (!k.dir) k.dir = pick();
-            k.p += (fear ? 2.9 : Math.min(5.3, 3.75 + g.level * 0.25 + (food.size < 40 ? 0.3 : 0))) * STEP;
+            k.p += (fear ? 2.9 : Math.min(5.45, 3.5 + g.level * 0.25 + (1 - food.size / full) * 0.7)) * STEP;
             if (k.p >= 1) { k.c += k.dir[0]; k.r += k.dir[1]; k.p -= 1; k.dir = pick(); }
             const q = spot(k);
             if (Math.hypot(q.x - m.x, q.y - m.y) < 7) {
@@ -337,7 +338,7 @@
         const full = grid.filter((row) => row.every(Boolean)).length;
         if (full) {
           for (let r = R - 1; r >= 0; r--) if (grid[r].every(Boolean)) { grid.splice(r, 1); grid.unshift(Array(C).fill("")); r += 1; }
-          rows += full; g.add([0, 40, 100, 250, 500][full] * g.level, X + 44, 90); g.level = 1 + Math.floor(rows / 8); g.sfx(full > 1 ? "win" : "bonus"); flash = 0.15;
+          rows += full; g.add([0, 40, 100, 250, 500][full] * Math.min(20, g.level), X + 44, 90); const was = g.level; g.level = 1 + Math.floor(rows / 6); if (g.level > was) g.say(`Level ${g.level}`); g.sfx(full > 1 ? "win" : "bonus"); flash = 0.15;
           if (full > 1) g.attack += full - 1;
         } else g.sfx("tick");
         while (g.incoming > 0 && !full) { g.incoming -= 1; const gap = g.int(0, C - 1); if (grid.shift().some(Boolean)) { g.lives = 0; g.end(); } grid.push(Array.from({ length: C }, (_, i) => (i === gap ? "" : "#4b464b"))); }
@@ -353,7 +354,7 @@
           if (i.hit.left || i.hit.right) { side = -0.17; if (d && free(now, now.x + d)) now.x += d; } else if (d) { side += STEP; if (side > 0.055) { side = 0; if (free(now, now.x + d)) now.x += d; } }
           if (i.hit.up || i.hit.a) { const q = { ...now, m: turned(now.m) }; for (const k of [0, -1, 1, -2]) if (free(q, now.x + k)) { now = { ...q, x: now.x + k }; g.sfx("jump"); break; } }
           if (i.hit.b) { while (free(now, now.x, now.y + 1)) { now.y += 1; g.score += 1; } land(); return; }
-          fall += STEP * (i.down ? 18 : 1) / (i.down ? 1 : Math.max(0.09, 0.75 - (g.level - 1) * 0.07));
+          fall += STEP * (i.down ? 18 : 1) / (i.down ? 1 : Math.max(0.06, 0.72 * 0.86 ** (g.level - 1)));
           if (fall >= 1) { fall = 0; if (free(now, now.x, now.y + 1)) { now.y += 1; if (i.down) g.score += 1; } else land(); }
         },
         draw(p) {
@@ -399,12 +400,12 @@
         rows.forEach((row, y) => [...row].forEach((t, x) => { const at = y * 20 + x; if (t === "#") wall.add(at); if (t === ".") goals.add(at); if (t === "$") boxes.add(at); if (t === "@") me = at; }));
         g.level = n + 1;
       };
-      load(); g.lives = 1;
+      load(); g.lives = 1; if (!g.duel && n) g.score = g.fromScore;
       return {
         info: () => `Room ${n + 1}/${LEVELS.length}`,
         step(i) {
           frame += 1;
-          if (done > 0) { done -= STEP; if (done <= 0) { if (n === LEVELS.length - 1) { g.say("All tidy!"); g.keep("boxesAt", 0); g.end(); return; } n += 1; if (!g.duel) g.keep("boxesAt", n); load(); } return; }
+          if (done > 0) { done -= STEP; if (done <= 0) { if (n === LEVELS.length - 1) { g.say("All tidy!"); g.keep("boxesAt", 0); g.keep("boxesScore", 0); g.end(); return; } n += 1; if (!g.duel) { g.keep("boxesAt", n); g.keep("boxesScore", g.score); } load(); } return; }
           if (i.hit.b) { load(); g.sfx("tick"); return; }
           if (i.hit.a && past.length) { ({ me, boxes } = past.pop()); moves -= 1; return; }
           rest = Math.max(0, rest - STEP);
@@ -433,18 +434,20 @@
     } },
 
     { id: "flight", name: "Pigeon Flight", about: "One tap, one flap. Mind the coffee cups.", help: "A, ▲ or tap the screen to flap", like: "Tap to fly", lives: 1, duelLives: 3, make(g) {
-      const GAP0 = 62; let y = 80, v = 0, pipes = [], x = 0, last = 88, started = false, safe = 0, spin = 0, frame = 0;
-      const more = () => { while (!pipes.length || pipes.at(-1).x < x + W + 30) { const n = pipes.length ? pipes.at(-1).n + 1 : 0; last = clamp(last + g.int(-42, 42), 52, 128); pipes.push({ n, x: pipes.length ? pipes.at(-1).x + Math.max(84, 100 - n * 0.4) : x + 210, y: last, gap: Math.max(46, GAP0 - n * 0.5), done: false }); } };
+      let speed = 62, y = 80, v = 0, pipes = [], x = 0, last = 88, started = false, safe = 0, spin = 0, frame = 0;
+      const more = () => { while (!pipes.length || pipes.at(-1).x < x + W + 30) { const n = pipes.length ? pipes.at(-1).n + 1 : 0; last = clamp(last + g.int(-42, 42), 54, 126); pipes.push({ n, x: pipes.length ? pipes.at(-1).x + Math.max(92, 102 - n * 0.2) : x + 210, base: last, y: last, sway: n >= 20 && n % 2 ? Math.min(14, (n - 14) * 0.6) : 0, gap: Math.max(43, 66 - n * 0.45), done: false }); } };
       more();
       return {
+        info: () => `Level ${g.level}`,
         step(i) {
           frame += 1; const flap = i.hit.a || i.hit.up || i.hit.b;
           if (!started) { if (flap) started = true; else { y = 80 + Math.sin(frame / 14) * 4; return; } }
           safe = Math.max(0, safe - STEP);
           if (flap) { v = -126; g.sfx("flap"); }
-          v = Math.min(210, v + 400 * STEP); y += v * STEP; x += 64 * STEP; if (y < TOP + 8) { y = TOP + 8; v = 0; }
+          v = Math.min(210, v + 400 * STEP); y += v * STEP; x += speed * STEP; if (y < TOP + 8) { y = TOP + 8; v = 0; }
+          pipes.forEach((q) => { if (q.sway) q.y = q.base + Math.sin(frame / 38 + q.n) * q.sway; }); // later on the cups move
           const px = x + 60; let hit = y > 164;
-          pipes.forEach((q) => { if (!q.done && px > q.x + 11) { q.done = true; g.add(1); g.sfx("tick"); } if (Math.abs(px - q.x) < 16 && (y - 5 < q.y - q.gap / 2 || y + 4 > q.y + q.gap / 2)) hit = true; });
+          pipes.forEach((q) => { if (!q.done && px > q.x + 11) { q.done = true; g.add(1); g.sfx("tick"); speed = Math.min(98, 62 + g.score * 0.7); if (g.score % 10 === 0) { g.level = 1 + g.score / 10; g.say(`Level ${g.level}`); g.sfx("bonus"); } } if (Math.abs(px - q.x) < 16 && (y - 5 < q.y - q.gap / 2 || y + 4 > q.y + q.gap / 2)) hit = true; });
           pipes = pipes.filter((q) => q.x > x - 30); more();
           if (hit && !safe && g.lose()) { safe = 2.2; const q = pipes.find((k) => k.x > px - 16); y = q.y; v = -60; }
           else if (hit && y > 164) { y = 164; v = -120; }
@@ -468,12 +471,12 @@
       const G = 150; let me, cam, end, grounds, plats, fruit, eggs, foes, yarns, items, back, frame = 0, energy, armed = false, board = false, safe = 0, home = 40;
       const build = () => {
         grounds = [{ a: -60, b: 230 }]; plats = []; fruit = []; eggs = [{ x: 180, y: G }]; foes = []; items = []; back = [];
-        end = 1700 + Math.min(4, g.level - 1) * 350; let x = 230, egg = 0; const hard = Math.min(6, g.level);
+        end = 1700 + Math.min(4, g.level - 1) * 350; let x = 230, egg = 0; let hard = 1;
         const snack = (fx, fy) => fruit.push({ x: fx, y: fy, kind: g.pick(["apple", "banana", "orange"]) });
         const land = (len) => { grounds.push({ a: x, b: x + len }); x += len; };
         while (x < end) {
-          const k = g.int(0, 6), s = x;
-          if (k === 0) { const gap = g.int(28, 36 + hard * 3); for (let i = 0; i < 3; i++) snack(x + gap * (i + 0.5) / 3, G - 44 - (i === 1 ? 8 : 0)); x += gap; land(110); }
+          const k = g.int(0, 6), s = x; hard = Math.min(9, g.level + (x / end) * 1.6); // harder towards the end of the beach, and on every new one
+          if (k === 0) { const gap = g.int(28, Math.round(36 + Math.min(6, hard) * 3)); for (let i = 0; i < 3; i++) snack(x + gap * (i + 0.5) / 3, G - 44 - (i === 1 ? 8 : 0)); x += gap; land(110); }
           else if (k === 1) { land(170); foes.push({ kind: "snail", x: s + 120, y: G, vx: -10 - hard * 2 }); if (hard > 1) foes.push({ kind: "toad", x: s + 155, y: G, t: g.rnd() * 2 }); snack(s + 50, G - 6); snack(s + 80, G - 40); }
           else if (k === 2) { land(180); foes.push({ kind: "toad", x: s + 125, y: G, base: s + 125, t: g.rnd() * 2 }); snack(s + 60, G - 40); snack(s + 76, G - 44); }
           else if (k === 3) { land(180); foes.push({ kind: "crow", x: s + 190, y: G - 34, vx: -46 - hard * 4, base: G - 38, t: 0 }); if (hard > 1) foes.push({ kind: "snail", x: s + 150, y: G, vx: -9 }); snack(s + 90, G - 6); }
@@ -492,7 +495,7 @@
       return {
         info: () => `Beach ${g.level}`,
         step(i) {
-          frame += 1; safe = Math.max(0, safe - STEP); energy -= (5 + g.level * 0.5) * STEP;
+          frame += 1; safe = Math.max(0, safe - STEP); energy -= Math.min(9, 4.6 + g.level * 0.6) * STEP;
           if (energy <= 0) { hurt(true); return; }
           const d = (i.right ? 1 : 0) - (i.left ? 1 : 0), top = board ? 128 : 88, want = board ? 78 + d * 46 : d * top;
           me.vx += clamp(want - me.vx, -420 * STEP, 420 * STEP); if (d) me.face = d; if (board) me.face = 1;
@@ -546,11 +549,11 @@
     { id: "circus", name: "Mohsen's Circus", about: "Three acts: rings of fire, the tightrope and the rolling balls.", help: "◀ ▶ move · A jump", like: "Circus acts", make(g) {
       const G = 156, ROPE = 104, ACTS = ["Rings of fire", "The tightrope", "Rolling balls"];
       let act = 0, lap = 0, me, cam, things, pots, len, bonus, frame = 0, wait, ball, party = 0;
-      const base = () => (act === 1 ? ROPE : act === 2 ? G - 20 : G), speed = () => 1 + lap * 0.18;
+      const base = () => (act === 1 ? ROPE : act === 2 ? G - 20 : G), speed = () => 1 + Math.min(1.2, lap * 0.2) + clamp((me.x - 40) / len, 0, 1) * 0.3; // faster towards the end of the act, and on every new show
       const begin = (from = 0) => { // after a fall he goes on from the last sign he passed
         me = { x: from + 40, y: base(), vy: 0, on: true, face: 1 }; cam = from; len = 980 + lap * 120; bonus = Math.max(1000, bonus || 0); things = []; pots = []; wait = 1; ball = null;
-        if (act === 0) { for (let x = from + 210; x < len + 700; x += g.int(118, 160)) things.push({ x, small: g.rnd() < 0.25, bag: g.rnd() < 0.3 }); for (let x = from + 330; x < len - 60; x += g.int(230, 300)) pots.push(x); }
-        if (act === 1) for (let x = from + 200; x < len * 2.1; x += g.int(95, 150)) things.push({ x, fast: g.rnd() < 0.2 });
+        if (act === 0) { for (let x = from + 210; x < len + 700; x += g.int(130, 164) - Math.min(30, lap * 8)) things.push({ x, small: g.rnd() < 0.25, bag: g.rnd() < 0.3 }); for (let x = from + 330; x < len - 60; x += g.int(230, 300)) pots.push(x); }
+        if (act === 1) for (let x = from + 200; x < len * 2.6; x += g.int(100, 150) - Math.min(16, lap * 4)) things.push({ x, fast: g.rnd() < 0.12 + lap * 0.08 });
         if (act === 2) { ball = { x: from + 40 }; things.push(ball); for (let x = from + 116; x < len * 1.5; x += g.int(70, 92)) things.push({ x }); }
         g.say(ACTS[act]);
       };
@@ -633,6 +636,13 @@
   .arc-card div { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
   .arc-card h3 { margin: 0; font-size: 15px; font-weight: 800; color: #fffaf0; } .arc-card p { margin: 0; font-size: 12.5px; line-height: 1.4; color: #c9d1ee; flex: 1; }
   .arc-card small { font-size: 12px; color: #ffd57e; font-weight: 700; } .arc-card span { display: flex; gap: 8px; margin-top: 6px; } .arc .arc-card .arc-b { flex: 1; padding: 0 8px; }
+  .arc .arc-lead { display: block; width: 100%; min-height: 36px; padding: 5px 8px; border: 1px dashed #5c6ca8; border-radius: 10px; background: none; font-size: 12px; line-height: 1.35; font-weight: 600; color: #a9e0c2; text-align: start; overflow: hidden; text-overflow: ellipsis; }
+  .arc .arc-lead:hover { background: #26305a; } .arc .arc-snd[aria-pressed=false] { text-decoration: line-through; opacity: 0.75; }
+  .arc-rank { overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .arc-tabs { display: flex; flex-wrap: wrap; gap: 6px; } .arc .arc-tabs .arc-b { padding: 0 11px; font-size: 13px; }
+  .arc-rank ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; } .arc-rank li { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 42px; padding: 4px 14px; border-radius: 11px; background: #1b2240; font-size: 14px; }
+  .arc-rank li b { color: #ffd57e; } .arc-rank li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; } .arc-rank li small { color: #a9b5de; font-weight: 500; margin-inline-start: 6px; } .arc-rank li strong { font-variant-numeric: tabular-nums; } .arc-rank li.is-me { background: #46558f; outline: 2px solid #f2b45c; outline-offset: -2px; }
+  .arc-rank > p { margin: 0; font-size: 13.5px; color: #e3e7f7; } .arc-rank .arc-go { display: flex; gap: 8px; }
   .arc-stage { flex: 1; min-height: 0; display: grid; gap: 8px; padding: 10px; grid-template: "vs vs" auto "screen screen" minmax(0, 1fr) "pad ab" auto / 1fr 1fr; }
   .arc-screen { grid-area: screen; position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; min-width: 0; container-type: size; }
   .arc-screen canvas { width: min(100cqw, 133.333cqh); aspect-ratio: 4 / 3; image-rendering: pixelated; border-radius: 8px; background: #10162c; box-shadow: 0 0 0 6px #14131c; touch-action: none; }
@@ -656,8 +666,17 @@
   @media (min-aspect-ratio: 135/100) and (min-width: 600px) {
     .is-touch .arc-stage { grid-template: "vs vs vs" auto "pad screen ab" minmax(0, 1fr) / auto minmax(0, 1fr) auto; } .is-touch .arc-pad, .is-touch .arc-ab { align-self: end; margin-bottom: 4%; }
   }
-  @media (max-width: 520px) { #arcade { padding: 4px; } .arc-menu { grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; } .arc-card div { padding: 8px; } .arc-card span { flex-direction: column; } .arc-card p { display: none; } .arc-top { padding: 6px 8px; gap: 5px; } .arc-top b { font-size: 14px; } .arc .arc-top .arc-b { padding: 0 9px; font-size: 13px; } }
+  @media (max-width: 520px) { #arcade { padding: 4px; } .arc-menu { grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; } .arc-card div { padding: 8px; } .arc-card span { flex-direction: column; } .arc-card p { display: none; } .arc-top { padding: 6px 8px; gap: 5px; } .arc-top b { font-size: 14px; } .arc-word { display: none; } .arc-rank { padding: 8px; } .arc .arc-top .arc-b { padding: 0 9px; font-size: 13px; } }
   @media (max-height: 460px) { #arcade { padding: 0; } .arc { border-width: 0; border-radius: 0; } .arc-help { display: none; } .arc-top { padding: 3px 10px; } .arc-stage { padding: 6px; } }`;
+
+  // How they stand in the menu
+  const ORDER = ["flight", "circus", "island", "cookies", "breaker", "maze", "stack", "boxes"];
+  GAMES.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
+
+  // The tune of the machine: ours, for two square voices and a little noise, 8 bars of eighths (note numbers, 0 = rest)
+  const TUNE = [76, 0, 81, 79, 76, 0, 72, 74, 72, 0, 77, 76, 72, 0, 69, 0, 67, 72, 76, 0, 79, 76, 74, 72, 74, 0, 71, 74, 79, 0, 0, 0, 81, 0, 76, 0, 72, 74, 76, 0, 77, 76, 74, 72, 69, 0, 72, 0, 71, 74, 79, 74, 71, 74, 79, 81, 81, 0, 0, 76, 69, 0, 0, 0];
+  const BASS = [45, 41, 48, 43, 45, 41, 43, 45];
+  const hz = (n) => 440 * 2 ** ((n - 69) / 12);
 
   const SOUNDS = { shoot: [[720, 0.07, -420]], hit: [[240, 0.09, -120]], tick: [[520, 0.035, 0]], jump: [[300, 0.12, 260]], flap: [[420, 0.07, 160]], bonus: [[660, 0.07, 0], [880, 0.09, 0]], win: [[523, 0.09, 0], [659, 0.09, 0], [784, 0.16, 0]], lose: [[330, 0.13, -90], [220, 0.22, -110]] };
   const KEYS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", KeyA: "left", KeyD: "right", KeyW: "up", KeyS: "down", Space: "a", KeyZ: "a", KeyJ: "a", Enter: "a", KeyX: "b", KeyK: "b", ShiftLeft: "b" };
@@ -669,10 +688,11 @@
       this.api = api; this.keys = {}; this.held = new Map(); this.run = null; this.duel = null; this.paused = false;
       if (!document.getElementById("arcade-css")) { const s = document.createElement("style"); s.id = "arcade-css"; s.textContent = CSS; document.head.appendChild(s); }
       green = Boolean(api.load("green", 0));
+      this.quiet = api.load("sound", api.muted() ? 1 : 2) === 1;
       const el = this.el = document.createElement("div");
       el.id = "arcade";
       el.innerHTML = `<div class="arc" role="dialog" aria-modal="true" aria-label="Honest Arcade" tabindex="-1">
-        <div class="arc-top"><button type="button" class="arc-b" data-arc="menu" hidden>‹ Games</button><b></b><button type="button" class="arc-b" data-arc="pause" hidden>Pause</button><button type="button" class="arc-b" data-arc="green" aria-label="Green screen" aria-pressed="${green}">Green</button><button type="button" class="arc-b" data-arc="close" aria-label="Leave the arcade">✕</button></div>
+        <div class="arc-top"><button type="button" class="arc-b" data-arc="menu" aria-label="Games" hidden>‹<span class="arc-word"> Games</span></button><b></b><button type="button" class="arc-b" data-arc="pause" hidden>Pause</button><button type="button" class="arc-b" data-arc="ranks">Ranking</button><button type="button" class="arc-b arc-snd" data-arc="sound" aria-label="Sound" aria-pressed="${!this.quiet}">♪<span class="arc-word"> Sound</span></button><button type="button" class="arc-b" data-arc="green" aria-label="Green screen" aria-pressed="${green}">Green</button><button type="button" class="arc-b" data-arc="close" aria-label="Leave the arcade">✕</button></div>
         <div class="arc-body" style="display:contents"></div></div>`;
       this.box = el.firstElementChild; this.body = el.querySelector(".arc-body");
       if (matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0) this.box.classList.add("is-touch");
@@ -685,20 +705,21 @@
       document.body.appendChild(el);
       this.beat = setInterval(() => this.pulse(), 1000);
       this.menu();
+      this.fetchRanks();
       this.box.focus({ preventScroll: true });
     }
 
     close() {
-      this.leaveDuel(); this.stop(); clearInterval(this.beat);
+      this.leaveDuel(); this.stop(); clearInterval(this.beat); this.music(false); this.closed = true;
       window.removeEventListener("keydown", this.onKey, true); window.removeEventListener("keyup", this.onKey, true); document.removeEventListener("visibilitychange", this.onHide);
       this.el.remove();
     }
 
     // ---- menu
     menu() {
-      this.leaveDuel(); this.stop(); this.game = null; this.title("Honest Arcade"); this.box.classList.remove("is-play");
-      this.show("menu", false); this.show("pause", false);
-      this.body.innerHTML = `<div class="arc-menu">${GAMES.map((g) => `<section class="arc-card"><canvas width="${W * 2}" height="${H * 2}" data-art="${g.id}" aria-hidden="true"></canvas><div><h3>${g.name}</h3><small>${this.api.best(g.id) ? `Best ${this.api.best(g.id)}` : g.like}</small><p>${g.about}</p><span><button type="button" class="arc-b hot" data-arc="play" data-game="${g.id}" aria-label="Play ${g.name}">Play</button><button type="button" class="arc-b" data-arc="ask" data-game="${g.id}" aria-label="Challenge a friend in ${g.name}">1v1</button></span></div></section>`).join("")}</div>`;
+      this.leaveDuel(); this.stop(); this.game = null; this.view = "menu"; this.title("Honest Arcade"); this.box.classList.remove("is-play");
+      this.show("menu", false); this.show("ranks", true); this.show("pause", false);
+      this.body.innerHTML = `<div class="arc-menu">${GAMES.map((g) => `<section class="arc-card"><canvas width="${W * 2}" height="${H * 2}" data-art="${g.id}" aria-hidden="true"></canvas><div><h3>${g.name}</h3><small>${this.api.best(g.id) ? `Best ${this.api.best(g.id)}` : g.like}</small><p>${g.about}</p><button type="button" class="arc-lead" data-arc="ranks" data-game="${g.id}">${this.leader(g.id)}</button><span><button type="button" class="arc-b hot" data-arc="play" data-game="${g.id}" aria-label="Play ${g.name}">Play</button><button type="button" class="arc-b" data-arc="ask" data-game="${g.id}" aria-label="Challenge a friend in ${g.name}">1v1</button></span></div></section>`).join("")}</div>`;
       this.art();
     }
     // The little pictures are the games themselves, a few seconds in
@@ -720,6 +741,9 @@
     press(what, b) {
       const id = b.dataset.game;
       if (what === "close") this.api.close();
+      else if (what === "ranks") this.ranking(id || this.game?.id || GAMES[0].id);
+      else if (what === "signin") { this.api.close(); this.api.ranks.signIn(); }
+      else if (what === "sound") this.setSound(this.quiet);
       else if (what === "menu") this.menu();
       else if (what === "play") this.solo(id);
       else if (what === "again") this.solo(this.game.id);
@@ -733,7 +757,7 @@
 
     // ---- the screen
     stage(game) {
-      this.stop(); this.game = game; this.title(game.name); this.box.classList.add("is-play"); this.show("menu", true); this.show("pause", !this.duel);
+      this.stop(); this.game = game; this.view = "game"; this.title(game.name); this.box.classList.add("is-play"); this.show("ranks", false); this.show("menu", true); this.show("pause", !this.duel);
       this.body.innerHTML = `<div class="arc-stage"><div class="arc-vs" hidden></div><div class="arc-screen"><canvas width="${W * K}" height="${H * K}" role="img" aria-label="${game.name}. ${game.help}"></canvas><div class="arc-over" role="status" hidden></div></div>
         <div class="arc-pad" aria-hidden="true"><i data-k="up">▲</i><i data-k="left">◀</i><i data-k="right">▶</i><i data-k="down">▼</i></div><div class="arc-ab" aria-hidden="true"><i data-k="b">B</i><i data-k="a">A</i></div></div><p class="arc-help">${game.help}${this.box.classList.contains("is-touch") ? "" : " · Keyboard: arrows, Z or Space = A, X = B, P = pause"}</p>`;
       this.canvas = this.body.querySelector("canvas"); this.ctx = this.canvas.getContext("2d", { alpha: false });
@@ -764,7 +788,7 @@
     key(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const down = e.type === "keydown";
-      if (e.code === "Escape") { if (down) { e.preventDefault(); e.stopPropagation(); if (this.game) this.menu(); else this.api.close(); } return; }
+      if (e.code === "Escape") { if (down) { e.preventDefault(); e.stopPropagation(); if (this.view !== "menu") this.menu(); else this.api.close(); } return; }
       if (e.code === "Tab" && down) { const all = [...this.el.querySelectorAll("button")].filter((b) => b.offsetParent), edge = e.shiftKey ? all[0] : all.at(-1); if (document.activeElement === edge || !this.el.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? all.at(-1) : all[0])?.focus(); } return; }
       if (!this.run) return;
       if (e.code === "KeyP" && down && !e.repeat) { e.preventDefault(); e.stopPropagation(); this.pause(!this.paused); return; }
@@ -778,8 +802,9 @@
     start(o) {
       const game = this.game;
       this.keys = {}; this.held.clear(); this.touch = this.tapped = null; this.paused = false; this.el.querySelector(".arc-top [data-arc=pause]").textContent = "Pause"; this.card(null);
-      this.run = new Run(game, { ...o, sfx: (n) => this.sound(n), from: this.api.load("boxesAt", 0), keep: (k, v) => this.api.keep(k, v) });
+      this.run = new Run(game, { ...o, sfx: (n) => this.sound(n), from: this.api.load("boxesAt", 0), fromScore: this.api.load("boxesScore", 0), keep: (k, v) => this.api.keep(k, v) });
       cancelAnimationFrame(this.raf);
+      this.music(true);
       let was = 0, due = 0;
       const loop = (t) => {
         this.raf = requestAnimationFrame(loop);
@@ -794,30 +819,92 @@
       this.canvas.focus?.(); document.activeElement?.blur?.();
     }
     paint() { this.run.draw(this.ctx); }
-    stop() { cancelAnimationFrame(this.raf); this.run = null; this.keys = {}; this.held.clear(); this.touch = this.tapped = null; }
+    stop() { cancelAnimationFrame(this.raf); this.music(false); this.run = null; this.keys = {}; this.held.clear(); this.touch = this.tapped = null; }
     card(html) { const o = this.body.querySelector(".arc-over"); if (!o) return; o.hidden = !html; o.innerHTML = html ? `<div>${html}</div>` : ""; if (html) { this.keys = {}; this.held.clear(); this.sync(); o.querySelector(".hot")?.focus({ preventScroll: true }); } }
 
     solo(id) { this.leaveDuel(); this.stage(GAMES.find((g) => g.id === id)); this.start({}); }
     pause(on) {
       if (!this.run || this.duel || this.run.over || this.paused === on) return; // a match does not wait
-      this.paused = on; this.el.querySelector(".arc-top [data-arc=pause]").textContent = on ? "Go on" : "Pause";
+      this.paused = on; this.music(!on); this.el.querySelector(".arc-top [data-arc=pause]").textContent = on ? "Go on" : "Pause";
       this.card(on ? `<h3>Paused</h3><p>${this.game.help}</p><div class="arc-go"><button type="button" class="arc-b hot" data-arc="pause">Go on</button><button type="button" class="arc-b" data-arc="again">Start again</button></div>` : null);
     }
     finish() {
-      cancelAnimationFrame(this.raf);
+      cancelAnimationFrame(this.raf); this.music(false);
       const score = this.run.g.score, best = this.api.best(this.game.id), record = this.api.saveBest(this.game.id, score);
+      if (record && this.duel) this.fetchRanks(true);
       if (this.duel) { this.duel.me.out = true; this.duel.me.sc = score; this.tell(); this.judge(); return; }
       if (record) this.sound("win");
-      this.card(`<h3>${record ? "New best!" : "Game over"}</h3><p>Score <strong>${score}</strong>${best && !record ? ` · Best ${best}` : ""}</p><div class="arc-go"><button type="button" class="arc-b hot" data-arc="again">Play again</button><button type="button" class="arc-b" data-arc="ask" data-game="${this.game.id}">1v1</button><button type="button" class="arc-b" data-arc="menu">Games</button></div>`);
+      this.card(`<h3>${record ? "New best!" : "Game over"}</h3><p>Score <strong>${score}</strong>${best && !record ? ` · Best ${best}` : ""}</p><p class="arc-place" hidden></p><div class="arc-go"><button type="button" class="arc-b hot" data-arc="again">Play again</button><button type="button" class="arc-b" data-arc="ask" data-game="${this.game.id}">1v1</button><button type="button" class="arc-b" data-arc="ranks">Ranking</button><button type="button" class="arc-b" data-arc="menu">Games</button></div>`);
+      const run = this.run;
+      this.fetchRanks(record).then(() => {
+        const r = this.ranks?.[this.game?.id], p = this.body.querySelector(".arc-place");
+        if (this.run === run && p && r?.mine) { p.hidden = false; p.textContent = `You are number ${r.mine.place} of ${r.players} ${r.players === 1 ? "player" : "players"}`; }
+      });
+    }
+
+    // ---- ranking: everybody with an account, best score in each game. Only signed-in people see it.
+    async fetchRanks(now) {
+      const board = this.api.ranks;
+      if (!board?.signedIn()) { this.ranks = null; this.rankErr = "out"; return; }
+      if (!now && this.ranks && Date.now() - this.ranksAt < 45000) return;
+      const mine = {}; GAMES.forEach((g) => { if (this.api.best(g.id) > 0) mine[g.id] = this.api.best(g.id); });
+      const { data, error } = await board.load(mine);
+      if (this.closed) return;
+      this.rankErr = error || ""; if (data) { this.ranks = data; this.ranksAt = Date.now(); }
+      if (this.view === "menu") this.body.querySelectorAll(".arc-lead").forEach((b) => { b.innerHTML = this.leader(b.dataset.game); });
+      if (this.view === "ranks") this.ranking(this.rankOf, true);
+    }
+    people(n) { return `${n} ${n === 1 ? "player" : "players"}`; }
+    leader(id) {
+      const r = this.ranks?.[id], first = r?.top?.[0];
+      return first ? `<b>1st</b> ${esc(first.me ? "You" : first.name || "A player")} · ${Number(first.score) || 0}<br>${this.people(Number(r.players) || 0)}` : r ? "Nobody here yet. Be the first!" : this.api.ranks?.signedIn() ? "Ranking" : "Sign in to see the ranking";
+    }
+    ranking(id, drawn) {
+      if (!drawn) { this.leaveDuel(); this.stop(); this.game = null; this.view = "ranks"; this.title("Ranking"); this.box.classList.remove("is-play"); this.show("menu", true); this.show("pause", false); this.show("ranks", false); }
+      const old = drawn && this.body.querySelector(".arc-rank")?.scrollTop, r = this.ranks?.[id], row = (p) => `<li class="${p.me ? "is-me" : ""}"><b>${Number(p.place)}</b><span>${esc(p.name || "A player")}${p.me ? (p.name === "You" ? "" : "<small>you</small>") : p.username ? `<small>@${esc(p.username)}</small>` : ""}</span><strong>${Number(p.score) || 0}</strong></li>`;
+      this.rankOf = id;
+      const body = !this.api.ranks?.signedIn() ? `<p>The ranking shows the best scores of everybody with an account. Sign in, or create one, to see it and be on it.</p><div class="arc-go"><button type="button" class="arc-b hot" data-arc="signin">Sign in / Create account</button></div>`
+        : r ? `<p>${this.people(Number(r.players) || 0)}${r.mine ? ` · you are number ${Number(r.mine.place)}` : " · play a game to be on the list"}</p><ol>${(r.top || []).map(row).join("")}${r.mine && r.mine.place > 10 ? row({ ...r.mine, me: true, name: "You" }) : ""}</ol>`
+          : this.rankErr ? `<p>${this.rankErr === "missing" ? "The ranking is not switched on yet. Your best scores are saved and will join it." : "Could not reach the ranking. Check your internet and open it again."}</p>` : "<p>Loading…</p>";
+      this.body.innerHTML = `<div class="arc-rank"><div class="arc-tabs">${GAMES.map((g) => `<button type="button" class="arc-b ${g.id === id ? "hot" : ""}" data-arc="ranks" data-game="${g.id}" aria-pressed="${g.id === id}">${g.name}</button>`).join("")}</div>${body}</div>`;
+      if (old) this.body.querySelector(".arc-rank").scrollTop = old;
+      if (!drawn) this.fetchRanks();
+    }
+
+    // ---- sound
+    setSound(on) {
+      this.quiet = !on; this.api.keep("sound", on ? 2 : 1); this.el.querySelector("[data-arc=sound]").setAttribute("aria-pressed", String(on));
+      if (on) this.sound("bonus");
+      this.music(on && this.run && !this.run.over && !this.paused && this.view === "game");
+    }
+    music(on) { // the notes are booked a little ahead, so a busy moment cannot trip the tune
+      clearInterval(this.tuneT);
+      if (this.tuneOut) { try { this.tuneOut.disconnect(); } catch {} this.tuneOut = null; }
+      const ctx = on && !this.quiet && this.api.audio(); if (!ctx) return;
+      const out = this.tuneOut = ctx.createGain(); out.gain.value = 1.3; out.connect(ctx.destination);
+      if (!this.hiss) { this.hiss = ctx.createBuffer(1, 2000, ctx.sampleRate); const d = this.hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); }
+      let at = ctx.currentTime + 0.08, n = 0;
+      const note = (type, f, len, vol) => { const o = ctx.createOscillator(), v = ctx.createGain(); o.type = type; o.frequency.value = f; v.gain.setValueAtTime(vol, at); v.gain.setValueAtTime(vol, at + len * 0.6); v.gain.linearRampToValueAtTime(0.0001, at + len); o.connect(v).connect(out); o.start(at); o.stop(at + len + 0.01); };
+      const book = () => {
+        if (at < ctx.currentTime) at = ctx.currentTime + 0.05;
+        while (at < ctx.currentTime + 0.45) {
+          const beat = 0.215 / (1 + Math.min(0.45, ((this.run?.g.level || 1) - 1) * 0.05)), t = TUNE[n % 64], root = BASS[(n >> 3) % 8]; // quicker as the game gets harder
+          if (t) note("square", hz(t), beat * 0.85, 0.034);
+          note("square", hz(root + (n % 2 ? 12 : 0)), beat * 0.5, 0.026);
+          if (n % 2) { const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = this.hiss; v.gain.value = 0.03; s.connect(v).connect(out); s.start(at); }
+          at += beat; n += 1;
+        }
+      };
+      book(); this.tuneT = setInterval(book, 150);
     }
     sound(name) {
-      const ctx = this.api.audio(); if (!ctx) return;
+      const ctx = !this.quiet && this.api.audio(); if (!ctx) return;
       let at = ctx.currentTime;
       if (name === "tick" && at - (this.lastTick || 0) < 0.05) return;
       if (name === "tick") this.lastTick = at;
       for (const [f, len, bend] of SOUNDS[name] || []) {
         const o = ctx.createOscillator(), v = ctx.createGain(); o.type = "square"; o.frequency.setValueAtTime(f, at); if (bend) o.frequency.linearRampToValueAtTime(Math.max(40, f + bend), at + len);
-        v.gain.setValueAtTime(0.035, at); v.gain.linearRampToValueAtTime(0.0001, at + len); o.connect(v).connect(ctx.destination); o.start(at); o.stop(at + len + 0.02); at += len;
+        v.gain.setValueAtTime(0.09, at); v.gain.linearRampToValueAtTime(0.0001, at + len); o.connect(v).connect(ctx.destination); o.start(at); o.stop(at + len + 0.02); at += len;
       }
     }
 

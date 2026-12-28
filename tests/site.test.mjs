@@ -28,7 +28,8 @@ const FAKE = `(() => {
   window.__rows = rows;
   window.supabase = { createClient: () => ({
     from: table, removeChannel() {}, channel: () => { const c = { on: () => c, subscribe: () => c, send() {}, track() {}, untrack() {}, presenceState: () => ({}) }; return c; },
-    async rpc(name) { calls.push(name);
+    async rpc(name, args) { calls.push(name);
+      if (name === 'hs_arcade') { if (!window.__ranks) return { data: null, error: { code: 'PGRST202' } }; window.__sent = args.p_scores; return { data: window.__ranks(args.p_scores), error: null }; }
       if (name === 'hs_delete_account') { if (window.__noDelete) return { data: null, error: { code: 'PGRST202' } }; delete rows[user.id]; return { data: { ok: true }, error: null }; }
       return { data: { friends: [], incoming: [], outgoing: [], me: null }, error: null }; },
     auth: { getSession: async () => ({ data: { session } }), onAuthStateChange(f) { subs.push(f); setTimeout(() => f('INITIAL_SESSION', session), 0); },
@@ -583,6 +584,8 @@ test('all eight arcade games open from the machine and can be played', async (t)
   await frame.evaluate(() => { Arcade.app.run.g.score = 700; Arcade.app.run.over = true; });
   await frame.waitForFunction(() => document.querySelector('.arc-over h3')?.textContent === 'New best!');
   assert.equal(await frame.evaluate(() => state.arcade.island), 700);
+  // Boxes: the rooms already done keep their points on the next visit
+  assert.deepEqual(await frame.evaluate(() => { const g = new HonestArcade.Run(HonestArcade.GAMES.find((x) => x.id === 'boxes'), { from: 3, fromScore: 2100 }).g; return [g.level, g.score]; }), [4, 2100]);
   // Two devices played apart: the higher score stays, they are never added up
   assert.deepEqual(await page.evaluate(() => SyncMerge.merge('cafe', SyncMerge.fingerprints('cafe', { arcade: { island: 100 } }), { arcade: { island: 700, maze: 40 } }, { arcade: { island: 400, stack: 9 } }).arcade), { island: 700, maze: 40, stack: 9 });
   await page.keyboard.press('Escape');
@@ -620,5 +623,58 @@ test('two friends play one arcade game against each other', async (t) => {
   for (const f of [a, b]) await f.waitForFunction(() => Arcade.app.run && Arcade.app.duel.round === 2);
   await b.evaluate(() => Arcade.close());
   await a.waitForFunction(() => /left/.test(document.querySelector('.arc-vs').innerText));
+  assert.deepEqual(errors, []);
+});
+
+test('the arcade: games in order, harder as they go, sound with its own switch', async (t) => {
+  const { page, errors } = await open(t);
+  const frame = await cafe(page);
+  await frame.evaluate(() => { audioMixer.muted = false; return Arcade.show(); });
+  assert.deepEqual(await frame.evaluate(() => [...document.querySelectorAll('[data-arc=play]')].map((b) => b.dataset.game).slice(0, 3)), ['flight', 'circus', 'island']);
+  await frame.click('[data-arc=play][data-game=stack]');
+  await frame.waitForFunction(() => Arcade.app.tuneOut);
+  await page.keyboard.press('p');
+  assert.equal(await frame.evaluate(() => Boolean(Arcade.app.tuneOut)), false, 'the tune waits with the game');
+  await page.keyboard.press('p');
+  await frame.click('[data-arc=sound]');
+  assert.equal(await frame.evaluate(() => Boolean(Arcade.app.tuneOut)), false);
+  await frame.evaluate(() => { Arcade.close(); return Arcade.show(); });
+  assert.equal(await frame.getAttribute('[data-arc=sound]', 'aria-pressed'), 'false', 'the choice is remembered');
+  // The pigeon flies faster through narrower gaps the further it gets; the same go is easy at first
+  const levels = await frame.evaluate(() => ['flight', 'stack', 'cookies', 'island'].map((id) => { const run = new HonestArcade.Run(HonestArcade.GAMES.find((g) => g.id === id), { seed: 9 }); for (let i = 0; i < 60 * 150 && !run.over; i++) run.step(run.play.bot()); return run.g.level; }));
+  assert.ok(levels.every((l) => l > 1), `levels ${levels}`);
+  assert.deepEqual(errors, []);
+});
+
+test('the arcade ranking is for people with an account', async (t) => {
+  const { page, errors } = await open(t);
+  let frame = await cafe(page);
+  await frame.evaluate(() => Arcade.show());
+  await frame.click('.arc-top [data-arc=ranks]');
+  assert.match(await frame.locator('.arc-rank').innerText(), /Sign in, or create one/);
+  assert.ok(!(await page.evaluate(() => __calls.includes('hs_arcade'))), 'nothing is asked for a visitor');
+  await frame.click('[data-arc=signin]');
+  await page.waitForSelector('#auth-password, input[type=password]');
+  await page.evaluate(async () => { closeModal(); await SupabaseSync.client.auth.signInWithPassword({ email: 'me@test', password: 'secret1' }); });
+  await page.waitForFunction(() => FriendHub.ready());
+  frame = await cafe(page);
+  // Before the database file has been run
+  await frame.evaluate(() => { state.arcade = { flight: 31 }; return Arcade.show(); });
+  await frame.click('[data-arc=ranks][data-game=flight]');
+  await frame.waitForFunction(() => /not switched on yet/.test(document.querySelector('.arc-rank').innerText));
+  await page.evaluate(() => { window.__ranks = (mine) => ({ flight: { players: 12, mine: { place: 11, score: mine.flight }, top: [{ place: 1, name: '<img src=x onerror=boom()>', username: 'omar', score: 90, me: false }] } }); });
+  await frame.click('.arc-top [data-arc=menu]');
+  await frame.click('[data-arc=ranks][data-game=flight]');
+  await frame.waitForSelector('.arc-rank li.is-me');
+  assert.deepEqual(await page.evaluate(() => __sent), { flight: 31 });
+  assert.match(await frame.locator('.arc-rank').innerText(), /12 players · you are number 11/);
+  assert.equal(await frame.locator('.arc-rank img').count(), 0, 'a name is only text');
+  await page.keyboard.press('Escape');
+  assert.match(await frame.locator('.arc-lead[data-game=flight]').innerText(), /1st .*90\s*12 players/);
+  // After a go it says where you stand
+  await frame.click('[data-arc=play][data-game=flight]');
+  await frame.evaluate(() => { Arcade.app.run.g.score = 44; Arcade.app.run.over = true; });
+  await frame.waitForFunction(() => document.querySelector('.arc-place')?.textContent === 'You are number 11 of 12 players');
+  assert.equal(await page.evaluate(() => __sent.flight), 44);
   assert.deepEqual(errors, []);
 });

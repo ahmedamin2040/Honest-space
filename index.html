@@ -14702,7 +14702,7 @@
     });
 
     // ---- The arcade machine. The games live in arcade.js and are fetched the first time somebody opens it.
-    const ARCADE_FILE = "arcade.js?v=ebd3f5f7"; // the end of this address follows the file's contents (a test checks it)
+    const ARCADE_FILE = "arcade.js?v=a780694a"; // the end of this address follows the file's contents (a test checks it)
     const Arcade = {
       open: false, app: null, asked: "", loading: null,
 
@@ -14732,7 +14732,9 @@
           // small choices of this device
           load: (k, other) => { try { return Number(localStorage.getItem("honest-arcade:" + k)) || other; } catch { return other; } },
           keep: (k, v) => { try { localStorage.setItem("honest-arcade:" + k, String(v)); } catch {} },
-          audio: () => (audioMixer.muted ? null : audioMixer.ensureCtx()),
+          muted: () => audioMixer.muted, // the machine starts silent in a silent café; its own button decides after that
+          audio: () => audioMixer.ensureCtx(),
+          ranks: (() => { try { return window.parent.HonestArcadeRanks || null; } catch { return null; } })(),
           friends: () => state.friends.map((f) => ({ id: normalizePlayerTabId(f.id), name: f.name || "Friend" })),
           friendsPage: () => document.getElementById("open-friends-btn")?.click(),
           challenge: (id, f) => sendGameChallenge("arc-" + id, f.id, f.name),
@@ -24342,6 +24344,22 @@ window.addEventListener("pagehide", () => {
       }
     };
     FriendHub.init();
+
+    // The arcade machine lives in the café; the account lives here. This is all it may ask for.
+    window.HonestArcadeRanks = {
+      signedIn: () => Boolean(SupabaseSync.user),
+      signIn: () => openAuthModal(),
+      async load(scores) {
+        if (!FriendHub.ready()) return { error: 'offline' };
+        const epoch = SupabaseSync._epoch;
+        try {
+          const { data, error } = await SupabaseSync.client.rpc('hs_arcade', { p_scores: scores });
+          if (epoch !== SupabaseSync._epoch) return { error: 'offline' };
+          if (error) return { error: error.code === 'PGRST202' || error.code === '42883' ? 'missing' : 'offline' };
+          return { data };
+        } catch { return { error: 'offline' }; }
+      },
+    };
 
     function removeSavedProfileFriend(fid) {
       FriendHub.remove(fid);
