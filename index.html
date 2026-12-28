@@ -1824,12 +1824,15 @@
     @keyframes lf-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
     @keyframes lf-gallop { 0%, 100% { transform: translateY(0) rotate(4deg); } 50% { transform: translateY(-6px) rotate(-5deg); } }
     @keyframes lf-head-walk { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(1px) rotate(2.5deg); } }
-    @keyframes lf-sniff { 0%, 100% { transform: rotate(0); } 20%, 80% { transform: translate(3px, 7px) rotate(20deg); } 35%, 65% { transform: translate(4px, 8.5px) rotate(23deg); } 50% { transform: translate(3px, 6.5px) rotate(18deg); } }
+    /* Every step of a movement lists the same functions in the same order. When they differ (a bare rotate, then translate + rotate)
+       the browser works the steps out as a 3D matrix, gives that ear or head its own graphics layer, and cuts the room in two around it:
+       R3d sniffing the floor did that every 16 seconds (a shake on tablets) */
+    @keyframes lf-sniff { 0%, 100% { transform: translate(0px, 0px) rotate(0deg); } 20%, 80% { transform: translate(3px, 7px) rotate(20deg); } 35%, 65% { transform: translate(4px, 8.5px) rotate(23deg); } 50% { transform: translate(3px, 6.5px) rotate(18deg); } }
     @keyframes lf-lap { 0%, 100% { transform: translate(3px, 11px) rotate(26deg); } 50% { transform: translate(4px, 14px) rotate(31deg); } }
     @keyframes lf-look { 0%, 22%, 100% { transform: rotate(0) translateX(0); } 30%, 48% { transform: rotate(-6deg) translateX(-2.2px); } 58%, 82% { transform: rotate(6deg) translateX(2.2px); } }
     @keyframes lf-stretch-body { 0%, 100% { transform: rotate(0); } 30%, 72% { transform: rotate(15deg); } }
     @keyframes lf-stretch-leg { 0%, 100% { transform: rotate(0); } 30%, 72% { transform: rotate(-74deg); } }
-    @keyframes lf-stretch-head { 0%, 100% { transform: rotate(0); } 30%, 72% { transform: rotate(-24deg) translateY(-1px); } }
+    @keyframes lf-stretch-head { 0%, 100% { transform: rotate(0deg) translateY(0px); } 30%, 72% { transform: rotate(-24deg) translateY(-1px); } }
     @keyframes lf-groom-arm { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(16deg); } }
     @keyframes lf-groom-head { 0%, 100% { transform: rotate(-11deg) translateY(1px); } 50% { transform: rotate(-4deg) translateY(4px); } }
     @keyframes lf-bat { 0%, 45%, 100% { transform: rotate(0); } 60% { transform: rotate(-58deg); } 72% { transform: rotate(-26deg); } 84% { transform: rotate(-52deg); } }
@@ -1842,11 +1845,11 @@
     @keyframes lf-mouse-tail { 0%, 100% { transform: rotate(-9deg) scaleY(1); } 50% { transform: rotate(10deg) scaleY(0.75); } }
     @keyframes lf-nibble { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.3px); } }
     @keyframes lf-wave { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(-52deg); } }
-    @keyframes lf-bird-head { 0%, 100% { transform: translateX(-2.4px); } 22% { transform: translate(3.4px, 0.4px); } 78% { transform: translateX(-2.2px); } }
-    @keyframes lf-bird-look { 0%, 18%, 100% { transform: rotate(0); } 22%, 40% { transform: rotate(-12deg); } 45%, 62% { transform: rotate(9deg) translateX(1px); } 66%, 84% { transform: rotate(-4deg) translateX(-1.4px); } }
-    @keyframes lf-peck { 0%, 30%, 100% { transform: rotate(0); } 42%, 50% { transform: rotate(84deg) translate(3px, -2px); } 56% { transform: rotate(66deg) translate(3px, -2px); } 64%, 72% { transform: rotate(84deg) translate(3px, -2px); } }
-    @keyframes lf-coo { 0%, 100% { transform: scale(1); } 40%, 70% { transform: scale(1.12, 1.03) translateY(-0.5px); } }
-    @keyframes lf-preen { 0%, 100% { transform: rotate(0); } 22%, 80% { transform: rotate(-96deg) translate(-1px, 5px); } 40%, 62% { transform: rotate(-88deg) translate(-1px, 6px); } 50% { transform: rotate(-102deg) translate(-1px, 5px); } }
+    @keyframes lf-bird-head { 0%, 100% { transform: translate(-2.4px, 0px); } 22% { transform: translate(3.4px, 0.4px); } 78% { transform: translate(-2.2px, 0px); } }
+    @keyframes lf-bird-look { 0%, 18%, 100% { transform: rotate(0) translateX(0px); } 22%, 40% { transform: rotate(-12deg) translateX(0px); } 45%, 62% { transform: rotate(9deg) translateX(1px); } 66%, 84% { transform: rotate(-4deg) translateX(-1.4px); } }
+    @keyframes lf-peck { 0%, 30%, 100% { transform: rotate(0) translate(0px, 0px); } 42%, 50% { transform: rotate(84deg) translate(3px, -2px); } 56% { transform: rotate(66deg) translate(3px, -2px); } 64%, 72% { transform: rotate(84deg) translate(3px, -2px); } }
+    @keyframes lf-coo { 0%, 100% { transform: scale(1) translateY(0px); } 40%, 70% { transform: scale(1.12, 1.03) translateY(-0.5px); } }
+    @keyframes lf-preen { 0%, 100% { transform: rotate(0) translate(0px, 0px); } 22%, 80% { transform: rotate(-96deg) translate(-1px, 5px); } 40%, 62% { transform: rotate(-88deg) translate(-1px, 6px); } 50% { transform: rotate(-102deg) translate(-1px, 5px); } }
     @keyframes lf-flap-near { 0%, 100% { transform: rotate(-30deg) scaleY(1); } 50% { transform: rotate(38deg) scaleY(0.72); } }
     @keyframes lf-flap-far { 0%, 100% { transform: rotate(-22deg) scaleY(1); } 50% { transform: rotate(30deg) scaleY(0.7); } }
     @keyframes lf-flutter { 0%, 100% { transform: rotate(4deg); } 50% { transform: rotate(-74deg); } }
@@ -10205,7 +10208,8 @@
       }
     }
 
-    const skyRuntime = { phase: null, turnedAt: 0, lastKey: "" };
+    const skyRuntime = { phase: null, turnedAt: 0, lastKey: "", timer: 0, paintedAt: 0, fading: false };
+    const SKY_FADE_MS = 1200, skyShown = {}; // what the window shows right now, on its way to what getSky() wants
 
     // One place decides what the window shows: rain at night, clear days, grey skies for storms and rainy scenes
     function getSky() {
@@ -10226,18 +10230,34 @@
         sunfloor: legend ? 1 : day * (1 - grey) * 0.4,
       };
     }
-    const skyStyle = (sky, key) => `opacity:${sky[key].toFixed(3)};transition:opacity 1.2s linear;${sky[key] < 0.001 ? "visibility:hidden;" : ""}`;
+    // No CSS transition here: a running one gives every piece of sky its own graphics layer, and a sunset restarted it every second,
+    // so the room kept being cut up and put together for 45 seconds (a shake on tablets). turnSky() fades in small steps instead.
+    const skyStyle = (sky, key) => { const v = skyShown[key] ?? sky[key]; return `opacity:${v.toFixed(3)};${v < 0.001 ? "visibility:hidden;" : ""}`; };
 
     function updateDayNightCycle() {
       const sky = getSky();
       const key = Object.values(sky).map((v) => (typeof v === "number" ? v.toFixed(3) : v)).join();
-      const layers = document.querySelectorAll("[data-dn]");
+      const layers = document.querySelectorAll("[data-dn]"), done = new Set();
       if (!layers.length) return;
       skyRuntime.lastKey = key;
-      layers.forEach((el) => { const v = sky[el.getAttribute("data-dn")]; if (typeof v === "number") { el.style.opacity = v.toFixed(3); el.style.visibility = v < 0.001 ? "hidden" : ""; } });
-      document.getElementById("cafe-base-rain-layer")?.classList.toggle("is-dry", sky.rain < 0.001);
+      const now = Date.now(), step = skyRuntime.fading ? Math.min(1, (now - skyRuntime.paintedAt) / SKY_FADE_MS) : 0.05;
+      skyRuntime.paintedAt = now;
+      skyRuntime.fading = false;
+      layers.forEach((el) => {
+        const k = el.getAttribute("data-dn"), to = sky[k];
+        if (typeof to !== "number" || done.has(k)) return;
+        done.add(k);
+        const from = skyShown[k] ?? to;
+        skyShown[k] = Math.abs(to - from) <= step ? to : from + Math.sign(to - from) * step;
+        if (skyShown[k] !== to) skyRuntime.fading = true;
+      });
+      layers.forEach((el) => { const v = skyShown[el.getAttribute("data-dn")]; if (typeof v === "number") { el.style.opacity = v.toFixed(3); el.style.visibility = v < 0.001 ? "hidden" : ""; } });
+      document.getElementById("cafe-base-rain-layer")?.classList.toggle("is-dry", !(skyShown.rain >= 0.001));
       document.getElementById("life-top")?.closest("svg")?.setAttribute("data-day-phase", sky.phase);
+      clearTimeout(skyRuntime.timer);
+      if (skyRuntime.fading || sky.blending) skyRuntime.timer = setTimeout(turnSky, skyRuntime.fading ? 60 : 500);
     }
+    function turnSky() { if (!document.hidden && currentRoute === "/cafe") updateDayNightCycle(); }
     setInterval(() => {
       if (document.hidden || currentRoute !== "/cafe") return;
       const sky = getSky();
@@ -11429,7 +11449,7 @@
               <circle cx="0" cy="0" r="2.1" fill="#fff4d2" />
               <circle cx="18" cy="0" r="2" fill="#e05a47" />
             </g></g>
-            <g id="cafe-base-rain-layer" class="${_sky.rain < 0.001 ? "is-dry" : ""}" data-dn="rain" style="${skyStyle(_sky, "rain")}">
+            <g id="cafe-base-rain-layer" class="${(skyShown.rain ?? _sky.rain) < 0.001 ? "is-dry" : ""}" data-dn="rain" style="${skyStyle(_sky, "rain")}">
               <g stroke="#cfd8ff" stroke-width="1.6" stroke-linecap="round" class="anim-rain">
                 ${RAIN.map((r) => `<path d="M${r.x},${r.y} l-${Math.round(r.len / 10)},${r.len}" />`).join("")}
                 <g transform="translate(42, -420)">

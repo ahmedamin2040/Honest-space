@@ -456,6 +456,38 @@ test('the seagull flies in smoothly, hits the glass and leaves', async (t) => {
   assert.deepEqual(errors, []);
 });
 
+test('nobody cuts the room into layers: R3d sniffing, and a sunset', async (t) => {
+  const { page, errors } = await open(t);
+  const frame = await cafe(page);
+  await frame.evaluate(() => {
+    state.achievements.activeStudySeconds = 61 * 3600; navigate('/cafe'); render();
+    ['pigeon_family', 'orange_cat_mouse', 'mohsen_persian', 'r3d_kitten'].forEach((s) => Life.borrow(s));
+    Life.actors.forEach((a) => { if (a.y > 820) a.set('sit'); });
+  });
+  await page.waitForTimeout(1000);
+  const cdp = await page.context().newCDPSession(page);
+  let changes = 0, count = 0;
+  cdp.on('LayerTree.layerTreeDidChange', (e) => { if (!e.layers) return; if (count && e.layers.length !== count) changes += 1; count = e.layers.length; });
+  await cdp.send('DOM.enable'); await cdp.send('LayerTree.enable');
+  await page.waitForTimeout(400);
+  await frame.evaluate(() => Life.get('r3d').set('sniff'));
+  await page.waitForTimeout(150); changes = 0;
+  await page.waitForTimeout(2600);
+  assert.ok(count > 0); assert.equal(changes, 0);
+  // Night falls: the sky fades by itself, without CSS transitions, and arrives
+  const sky = () => frame.evaluate(() => [...document.querySelectorAll('[data-dn="clear"], [data-dn="rain"]')].map((e) => Number(e.style.opacity)));
+  await frame.evaluate(() => { state.achievements.activeStudySeconds = 59 * 3600; skyRuntime.phase = null; skyRuntime.turnedAt = 0; Life.sceneId = () => ''; updateDayNightCycle(); });
+  await page.waitForTimeout(1800);
+  assert.deepEqual(await sky(), [1, 0]);
+  await frame.evaluate(() => { state.achievements.activeStudySeconds = 60 * 3600 + 5; updateDayNightCycle(); skyRuntime.turnedAt -= 60000; updateDayNightCycle(); });
+  const [clear] = await sky();
+  assert.ok(clear > 0.5 && clear < 1, `no jump: ${clear}`);
+  await page.waitForTimeout(1800);
+  assert.deepEqual(await sky(), [0, 0.52]);
+  assert.equal(await frame.evaluate(() => [...document.querySelectorAll('[data-dn]')].some((e) => e.getAnimations().length)), false);
+  assert.deepEqual(errors, []);
+});
+
 test('deleting an account needs the right password, then leaves nothing behind', async (t) => {
   const { page, errors } = await open(t);
   await signIn(page);
