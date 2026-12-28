@@ -576,6 +576,7 @@ test('all eleven arcade games open from the machine and can be played', async (t
   await page.setViewportSize({ width: 1366, height: 768 });
   // A real go with the keyboard; the best score is kept and the machine gives the focus back
   await frame.click('[data-arc=play][data-game=island]');
+  await frame.click('[data-arc=begin]'); // how to play, the first time
   await page.keyboard.down('ArrowRight');
   await frame.waitForFunction(() => Arcade.app.run.play.at().x > 60);
   await page.keyboard.up('ArrowRight');
@@ -633,6 +634,7 @@ test('the arcade: games in order, harder as they go, sound with its own switch',
   await frame.evaluate(() => { audioMixer.muted = false; return Arcade.show(); });
   assert.deepEqual(await frame.evaluate(() => [...document.querySelectorAll('[data-arc=play]')].map((b) => b.dataset.game).slice(0, 6)), ['rocket', 'soccer', 'penalty', 'flight', 'circus', 'island']);
   await frame.click('[data-arc=play][data-game=stack]');
+  await frame.click('[data-arc=begin]'); // how to play, the first time
   await frame.waitForFunction(() => Arcade.app.tuneOut);
   await page.keyboard.press('p');
   assert.equal(await frame.evaluate(() => Boolean(Arcade.app.tuneOut)), false, 'the tune waits with the game');
@@ -676,6 +678,7 @@ test('the arcade ranking is for people with an account', async (t) => {
   assert.match(await frame.locator('.arc-lead[data-game=flight]').innerText(), /1st .*90\s*12 players/);
   // After a go it says where you stand
   await frame.click('[data-arc=play][data-game=flight]');
+  await frame.click('[data-arc=begin]'); // how to play, the first time
   await frame.evaluate(() => { Arcade.app.run.g.score = 44; Arcade.app.run.over = true; });
   await frame.waitForFunction(() => document.querySelector('.arc-place')?.textContent === 'You are number 11 of 12 players');
   assert.equal(await page.evaluate(() => __sent.flight), 44);
@@ -746,6 +749,47 @@ test('two friends share one match of rocket football, football and penalties', a
     assert.equal(await a.evaluate((g) => state.arcade?.[g], game), undefined, 'goals against a friend are not a ranking score');
     for (const f of [a, b]) await f.evaluate(() => Arcade.app.menu());
   }
+  assert.deepEqual(errors, []);
+});
+
+test('every game says what to press, for touch, keyboard and controller', async (t) => {
+  const { page, errors } = await open(t);
+  const frame = await cafe(page);
+  await frame.evaluate(() => Arcade.show());
+  // The same card for every game, with a list for each way to play
+  for (const id of await frame.evaluate(() => HonestArcade.GAMES.map((g) => g.id))) {
+    await frame.evaluate((id) => Arcade.app.solo(id), id);
+    for (const dev of ['touch', 'pad', 'keys']) {
+      await frame.click(`.arc-how [data-dev=${dev}]`);
+      assert.ok(await frame.locator('.arc-how li kbd').count() > 0, `${id} ${dev}`);
+    }
+    assert.ok(await frame.locator('.arc-keys kbd').count() > 0, id);
+  }
+  // Only the buttons a game needs
+  const buttons = (id) => frame.evaluate((id) => { Arcade.app.solo(id); return [...document.querySelectorAll('.arc-stage i[data-k]')].map((b) => b.dataset.k).sort().join(' '); }, id);
+  assert.equal(await buttons('flight'), 'a');
+  assert.equal(await buttons('maze'), 'down left right up');
+  assert.equal(await buttons('circus'), 'a left right');
+  assert.equal(await buttons('soccer'), 'a b c d down left right up');
+  // The card comes once; then the game starts at once
+  await frame.evaluate(() => Arcade.app.solo('maze'));
+  await frame.click('[data-arc=begin]');
+  await frame.evaluate(() => Arcade.app.solo('maze'));
+  assert.ok(await frame.evaluate(() => Boolean(Arcade.app.run)));
+  // Football: the words follow the ball; sprint runs faster; the long ball leaves the foot; another player by hand
+  await frame.evaluate(() => { Arcade.app.device('touch'); Arcade.app.solo('soccer', 'bot'); });
+  await frame.waitForFunction(() => Arcade.app.run.play.state[0] === 1);
+  assert.equal(await frame.locator('.arc-ab [data-k=a]').innerText(), 'Pass');
+  const r = await frame.evaluate(() => {
+    const G = HonestArcade.GAMES.find((g) => g.id === 'soccer'), run = (keys, n) => { const m = new HonestArcade.Run(G, { seed: 3, mode: 'local' }); while (m.play.state[0] !== 1) m.step({}); for (let i = 0; i < n; i++) m.step(keys(i)); return m.play.state; };
+    const x = (S) => S[32 + 3 * 8], far = run(() => ({ right: true, d: true }), 30), slow = run(() => ({ right: true }), 30), long = run((i) => ({ c: i === 5 }), 9);
+    const sw = new HonestArcade.Run(G, { seed: 3, mode: 'local' }); while (sw.play.state[0] !== 1) sw.step({}); sw.play.state[14] = 10; const a = sw.play.state[18]; sw.step({}); sw.step({ c: true }); return [x(far) > x(slow) + 3, long[14], long[13] > 0, a !== sw.play.state[18]];
+  });
+  assert.deepEqual(r, [true, 0, true, true]);
+  await frame.evaluate(() => { const S = Arcade.app.run.play.state; S[14] = 10; S[25] = 0; });
+  await frame.waitForFunction(() => document.querySelector('.arc-ab [data-k=a]').textContent === 'Tackle');
+  // Rocket football: one button flips, one turns the car round
+  assert.deepEqual(await frame.evaluate(() => { const m = new HonestArcade.Run(HonestArcade.GAMES.find((g) => g.id === 'rocket'), { seed: 3, mode: 'local' }), S = m.play.state; while (S[0] !== 1) m.step({}); m.step({ d: true }); const face = S[22]; m.step({}); m.step({ c: true }); return [face, S[26] > 0, S[23]]; }), [-1, true, 0]);
   assert.deepEqual(errors, []);
 });
 
