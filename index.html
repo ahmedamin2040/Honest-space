@@ -1296,6 +1296,9 @@
     #cafe-tv .tv-focus { opacity: 0; }
     #cafe-tv:focus { outline: none; }
     #cafe-tv:focus-visible .tv-focus { opacity: 1; }
+    @keyframes arcade-blink { 0%, 55% { opacity: 1; } 55.01%, 100% { opacity: 0; } }
+    .arcade-blink { animation: arcade-blink 1.4s steps(1, end) infinite; }
+    @media (prefers-reduced-motion: reduce) { .arcade-blink { animation: none; } }
     #cafe-tv .tv-glow { opacity: 0.55; transition: opacity 300ms ease; }
     #cafe-tv:hover .tv-glow, #cafe-tv.is-on .tv-glow { opacity: 1; }
     #cafe-tv .tv-led { fill: #b5573c; }
@@ -2268,14 +2271,16 @@
       { id: "window-left", kind: "table-fancy", name: "Rainy window table", x: 485, floorY: 706, scale: 0.8, seats: [{ id: "window-left-left", label: "rattan peacock chair", dx: -74, chairType: "peacock" }, { id: "window-left-right", label: "velvet stool", dx: 74, chairType: "stool" }] },
       { id: "window-gazer", kind: "window-perch", name: "Rain-watcher corner", x: 652, floorY: 690, scale: 0.84, seats: [{ id: "window-gazer-seat", label: "cosy chair between the windows", dx: 0, tagDx: -20 }] },
       { id: "swing", kind: "swing", name: "Hanging cloud swing", x: 425, floorY: 882, scale: 1.02, seats: [{ id: "swing-chair", label: "ceiling swing chair", dx: 0 }] },
-      { id: "bookshelf-pouf", kind: "pouf-table", name: "Bookshelf pouf corner", x: 115, floorY: 742, scale: 0.96, seats: [{ id: "bookshelf-pouf-seat", label: "plush floor pouf", dx: 0 }] },
+      { id: "bookshelf-pouf", kind: "pouf-table", name: "Bookshelf pouf corner", x: 115, floorY: 742, scale: 0.96, seats: [{ id: "bookshelf-pouf-seat", label: "football pouf", dx: 0 }] },
       { id: "recliners", kind: "recliners", name: "Recliner lounge", x: 172, floorY: 880, scale: 0.92, seats: [{ id: "recliner-left", label: "left recliner", dx: -92, chairType: "recliner", tagY: -202, hitTop: -158, besideX: 392 }, { id: "recliner-right", label: "right recliner", dx: 92, chairType: "recliner", tagY: -202, hitTop: -158, besideX: 346 }] },
-      { id: "football", kind: "pouf-table", name: "Football corner", x: 868, floorY: 714, scale: 0.84, table: "round", seats: [{ id: "football-pouf", label: "football pouf", dx: 0, chairType: "football", tagY: -206, hitTop: -204 }] },
       { id: "rug", kind: "table-sofa", name: "Fireside rug table", x: 715, floorY: 878, scale: 1.04, seats: [{ id: "rug-left", label: "emerald velvet sofa", dx: -76, chairType: "sofa" }, { id: "rug-right", label: "classic wooden chair", dx: 76, chairType: "wood" }] },
       { id: "fridge-spot", kind: "standing", name: "In front of Sweets Fridge", x: 1315, floorY: 744, scale: 0.92, seats: [{ id: "fridge-stand", label: "standing by the fridge", dx: 0 }] },
       { id: "barista-spot", kind: "standing", name: "In front of Barista Counter", x: 1435, floorY: 744, scale: 0.92, seats: [{ id: "barista-stand", label: "standing at the counter", dx: 0 }] },
       { id: "lamp", kind: "table-fancy", name: "Warm lamp table", x: 1090, floorY: 874, scale: 1.02, seats: [{ id: "lamp-left", label: "mid-century lounge", dx: -74, chairType: "lounge" }, { id: "lamp-right", label: "swivel reading chair", dx: 74, chairType: "swivel" }] },
     ];
+
+    // The football corner became the arcade; whoever was sitting on the ball goes with it to the bookshelf
+    const seatToday = (id) => (id === "football-pouf" ? "bookshelf-pouf-seat" : id);
 
     const TIMER_PRESETS = [
       { id: "pomodoro", name: "Pomodoro", focusMin: 25, breakMin: 5 },
@@ -2337,6 +2342,7 @@
         return {
           ...structuredClone(DEFAULT_STATE),
           ...parsed,
+          seatId: seatToday(parsed.seatId) ?? null,
           avatar: { ...DEFAULT_AVATAR, ...(parsed.avatar || {}) },
           tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
           sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
@@ -6622,6 +6628,7 @@
     function applyLiveFriendUpdate(g, keepWithoutSeat = false) {
       if (!g || !g.id) return;
       const idx = state.friends.findIndex((f) => f.id === g.id);
+      g = { ...g, seatId: seatToday(g.seatId) };
       if (!g.seatId && !keepWithoutSeat) {
         if (idx !== -1) {
           state.friends = state.friends.filter((f) => f.id !== g.id);
@@ -10704,20 +10711,7 @@
             </g>
           `;
         }
-        if (chairType === "pouf") {
-          return `
-            <g>
-              <ellipse cx="${dx}" cy="-28" rx="44" ry="30" fill="#c4833a" />
-              <path d="M${dx + 44},-28 A44,30 0 0 1 ${dx - 30},-6 Q${dx + 24},-8 ${dx + 34},-47 Q${dx + 43},-40 ${dx + 44},-28 Z" fill="#96591f" opacity="0.6" />
-              <ellipse cx="${dx}" cy="-42" rx="40" ry="17" fill="#ecb869" />
-              <path d="M${dx},-44 L${dx - 34},-34 M${dx},-44 L${dx - 14},-26 M${dx},-44 L${dx + 14},-26 M${dx},-44 L${dx + 34},-34 M${dx},-44 L${dx - 22},-55 M${dx},-44 L${dx + 22},-55" stroke="#c4833a" stroke-width="1.8" stroke-linecap="round" />
-              <path d="M${dx - 34},-33 Q${dx - 42},-20 ${dx - 32},-9 M${dx - 14},-26 Q${dx - 18},-12 ${dx - 13},0 M${dx + 14},-26 Q${dx + 18},-12 ${dx + 13},0" fill="none" stroke="#96591f" stroke-width="1.8" opacity="0.7" />
-              <ellipse cx="${dx}" cy="-44" rx="5" ry="2.600" fill="#96591f" />
-              ${lit(`M${dx - 33},-49 Q${dx - 14},-59 ${dx + 12},-57.500`, 2.4, 0.65)}
-            </g>
-          `;
-        }
-        if (chairType === "football") { // same soft shape as the pouf, sewn like a ball
+        if (chairType === "football") { // a soft floor pouf, sewn like a ball
           return `
             <g>
               <defs><clipPath id="football-shape"><ellipse cx="${dx}" cy="-30" rx="45" ry="30" /></clipPath></defs>
@@ -10874,14 +10868,11 @@
         if (spot.kind === "swing") return wrapFriendClick(`<g transform="translate(0,-98)"><g class="anim-sit">${renderAvatarFigure(occ.avatar, 68)}</g></g>`);
         if (spot.kind === "window-perch") return wrapFriendClick(`<g transform="translate(0,-104)"><g class="anim-sit">${renderAvatarFigure(occ.avatar, 98)}</g></g>`);
         if (spot.kind === "bar-stool") return wrapFriendClick(`<g transform="translate(0,-116)"><g class="anim-sit">${renderAvatarFigure(occ.avatar, 100)}</g></g>`);
-        const seatY = seat.chairType === "pouf" ? -48 : -104;
-        const legLen = seat.chairType === "pouf" ? 50 : 98;
-        return wrapFriendClick(`<g transform="translate(${seat.dx},${seatY})"><g class="anim-sit">${renderAvatarFigure(occ.avatar, legLen)}</g></g>`);
+        return wrapFriendClick(`<g transform="translate(${seat.dx},-104)"><g class="anim-sit">${renderAvatarFigure(occ.avatar, 98)}</g></g>`);
       };
 
       const renderSpotOrderMarkup = (spot, seat, occ) => {
         if (spot.kind === "recliners") return occ ? `<g transform="translate(0, 120)">${renderTableOrder(seat.dx < 0 ? -108 : 94, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true)}</g>` : "";
-        if (spot.kind === "pouf-table" && spot.table === "round") return occ ? `<g transform="translate(0, 76)">${renderTableOrder(-5, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true)}</g>` : "";
         if (spot.kind === "pouf-table") {
           return occ
             ? `<g transform="translate(0, 76)">${renderTableOrder(-5, occ.drinkId, occ.dessertId, occ.drinkStartedAt, occ.dessertStartedAt, true)}</g>`
@@ -10929,6 +10920,53 @@
           </g>`).join("") + waiting.map(({ occ, spot, seat, at }) => `<g transform="${at}">${seatBtnSVG(seat, spot, occ, 0)}</g>`).join("");
       };
 
+      // The arcade machine: its back is on the wall, under the lamp, clear of the sill where the cats and pigeons sit
+      const pixels = (rows, x, y, u, color) => `<path fill="${color}" d="${rows.flatMap((row, j) => [...row].map((c, i) => (c === "#" ? `M${+(x + i * u).toFixed(2)},${+(y + j * u).toFixed(2)}h${u}v${u}h-${u}z` : ""))).join("")}" />`;
+      const arcadeSVG = (x, y) => {
+        const COOKIE = [".####.", "##.###", "#####.", "###.##", ".####."], GHOST = [".####.", "######", "#.##.#", "######", "#.##.#"], CUP = ["..#..#..", ".#..#...", "#######.", "#######.##", "#######..#", "#######.##", ".#####.."];
+        const button = (bx, by, c, hi) => `<ellipse cx="${bx}" cy="${by + 1.6}" rx="5" ry="3.2" fill="${INK}" opacity="0.55" /><ellipse cx="${bx}" cy="${by}" rx="4.6" ry="2.9" fill="${c}" /><ellipse cx="${bx - 1}" cy="${by - 0.9}" rx="2" ry="0.9" fill="${hi}" />`;
+        return `
+          <g id="cafe-arcade" transform="translate(${x},${y})" pointer-events="none">
+            ${ground(2, 0, 58, 8)}
+            <path d="M50,-222 L58,-214 V-4 H50 Z" fill="${INK}" opacity="0.34" />
+            <!-- cabinet -->
+            <rect x="-46" y="-9" width="92" height="10" rx="2" fill="#14131c" />
+            <path d="M-48,-7 V-226 A8,8 0 0 1 -40,-234 H40 A8,8 0 0 1 48,-226 V-7 Z" fill="#33406f" />
+            <path d="M38,-234 H40 A8,8 0 0 1 48,-226 V-7 H38 Z" fill="${INK}" opacity="0.28" />
+            <path d="M-46.500,-8 V-225 A6.500,6.500 0 0 1 -40,-232.500 H40" fill="none" stroke="#f2b45c" stroke-width="2.600" stroke-linecap="round" />
+            <path d="M40,-232.500 A6.500,6.500 0 0 1 46.500,-225 V-8" fill="none" stroke="#b9772f" stroke-width="2.600" stroke-linecap="round" />
+            <!-- lit sign -->
+            <rect x="-42" y="-227" width="84" height="29" rx="4" fill="#7c3b1f" />
+            <rect x="-40" y="-225" width="80" height="25" rx="3" fill="#ffd57e" />
+            <rect x="-40" y="-225" width="80" height="10" rx="3" fill="#ffe8b0" />
+            <text x="0" y="-206.500" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="17" font-weight="800" textLength="68" lengthAdjust="spacingAndGlyphs" fill="#b23a2c">ARCADE</text>
+            <!-- speaker -->
+            <rect x="-42" y="-196" width="84" height="9" fill="#202a4d" /><path d="M-24,-191.500 H24" stroke="#0f1428" stroke-width="3.400" stroke-linecap="round" stroke-dasharray="0.100 6" />
+            <!-- screen -->
+            <rect x="-42" y="-187" width="84" height="67" rx="3" fill="#15131b" />
+            <path d="M-42,-184 a3,3 0 0 1 3,-3 H39 a3,3 0 0 1 3,3 L35,-180 H-35 Z" fill="#000" opacity="0.5" />
+            <rect x="-35" y="-180" width="70" height="54" rx="4" fill="#16264c" />
+            ${[-27, -9, 9].map((gx, i) => pixels(i % 2 ? GHOST : COOKIE, gx + 3, -170, 2, i % 2 ? "#f0787c" : "#f2b45c")).join("")}
+            <g class="arcade-blink">${pixels([".#", ".#", ".#", "", "", ".#", ".#"], -2, -154, 1.6, "#fff4d2")}</g>
+            ${pixels(CUP, -9, -141, 1.7, "#a9e0c2")}
+            <path d="M-31,-175.500 h9 M22,-175.500 h9" stroke="#8fb8ea" stroke-width="2" />
+            <path d="M-31,-127 L-7,-179 H8 L-18,-127 Z" fill="#fff" opacity="0.06" />
+            <!-- controls: the shelf comes towards the player -->
+            <path d="M-48,-120 H48 L53,-100 H-53 Z" fill="#46558f" /><path d="M-48,-120 H48 L48.500,-117.500 H-48.500 Z" fill="${INK}" opacity="0.4" />
+            <rect x="-54" y="-101" width="108" height="10" rx="3" fill="#232d54" /><path d="M-51,-100 H48" stroke="#8b9bd6" stroke-width="1.800" stroke-linecap="round" />
+            <path d="M-49,-91 H49 L48,-83 H-48 Z" fill="${INK}" opacity="0.42" />
+            <ellipse cx="-27" cy="-108" rx="8" ry="3.800" fill="#1b2240" /><path d="M-27,-108 V-121" stroke="#c9ced9" stroke-width="2.800" stroke-linecap="round" /><circle cx="-27" cy="-124" r="5.600" fill="#d9483b" /><circle cx="-28.800" cy="-126" r="1.900" fill="#ffb3a6" />
+            ${button(6, -108, "#f2b45c", "#ffe8b0")}${button(20, -111, "#5fb98c", "#c4f0d8")}${button(34, -108, "#e8697a", "#ffc4cb")}
+            <!-- painted front and the coin door -->
+            <path d="M-48,-52 L48,-84 V-73 L-48,-41 Z" fill="#f2b45c" /><path d="M-48,-41 L48,-73 V-62 L-48,-30 Z" fill="#e0733f" /><path d="M-48,-30 L48,-62 V-51 L-48,-19 Z" fill="#b23a2c" />
+            <path d="M38,-83 H48 V-7 H38 Z" fill="${INK}" opacity="0.24" />
+            <rect x="-19" y="-73" width="40" height="53" rx="3" fill="${INK}" opacity="0.4" /><rect x="-20" y="-75" width="40" height="53" rx="3" fill="#2a2d39" />
+            <path d="M-20,-25 V-72 A3,3 0 0 1 -17,-75 H17" fill="none" stroke="#7d8496" stroke-width="1.400" stroke-linecap="round" />
+            ${[-9, 9].map((cx) => `<rect x="${cx - 6}" y="-68" width="12" height="16" rx="1.500" fill="#7c1f1a" /><rect x="${cx - 5}" y="-67" width="10" height="14" rx="1.500" fill="#ff8a5c" /><path d="M${cx},-64 v8" stroke="#3a0f0c" stroke-width="2" stroke-linecap="round" />`).join("")}
+            <rect x="-11" y="-43" width="22" height="13" rx="2" fill="#0e0f15" /><path d="M-9,-42 H9" stroke="#5c6272" stroke-width="1" />
+          </g>`;
+      };
+
       const renderSpot = (spot) => {
         if (spot.kind === "standing") {
           const seat = spot.seats[0];
@@ -10947,16 +10985,13 @@
           return `
             <g transform="translate(${spot.x},${spot.floorY}) scale(${spot.scale})">
               ${ground(0, 1, 46, 11)}${ground(84, 2, 50, 9)}
-              <!-- Plush Floor Pouf facing the bookshelf -->
-              ${fancyChairSVG(0, seat.chairType || "pouf")}
+              <!-- Football pouf facing the bookshelf -->
+              ${fancyChairSVG(0, "football")}
               <g id="slot-occ-${seat.id}">${renderSpotOccMarkup(spot, seat, occ)}</g>
               <!-- Matching Low Floor Table at Pouf Height -->
               <g transform="translate(82, 0)">
-                ${spot.table === "round" ? `
-                  ${base(0, -2, 20, 5)}${leg(-4, -46, 8, 45, "#42261a", "#8d5d3e")}
-                  ${shade("M-30,-44 H30 L18,-37 H-18 Z", 0.35)}` : `
-                  ${leg(-36, -44, 6, 44, "#42261a", "#8d5d3e")}${leg(30, -44, 6, 44, "#42261a", "#8d5d3e")}
-                  <rect x="-38" y="-43" width="76" height="5" fill="${INK}" opacity="0.45" />`}
+                ${leg(-36, -44, 6, 44, "#42261a", "#8d5d3e")}${leg(30, -44, 6, 44, "#42261a", "#8d5d3e")}
+                <rect x="-38" y="-43" width="76" height="5" fill="${INK}" opacity="0.45" />
                 ${tabletop(-46, -54, 92, 12)}
                 <g id="slot-order-${seat.id}">${renderSpotOrderMarkup(spot, seat, occ)}</g>
               </g>
@@ -11661,6 +11696,7 @@
           ${pendantSVG(1350, 120)}
 
           ${plantSVG(308, 690, 0.8)}
+          ${arcadeSVG(999, 668)}
           <g id="cafe-rat-mount">${renderAmbientRatSVG()}</g>
           <g id="cafe-spots-layer">${TABLE_SPOTS.map((s) => s.kind === "swing" ? renderSpot(s) : `${s.id === "lamp" ? `<g id="cafe-line-layer">${renderLines()}</g>` : ""}<g id="cafe-spot-${s.id}">${renderSpot(s)}</g>`).join("")}</g>
           ${Life.svg().sill}

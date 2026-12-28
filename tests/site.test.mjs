@@ -488,6 +488,26 @@ test('nobody cuts the room into layers: R3d sniffing, and a sunset', async (t) =
   assert.deepEqual(errors, []);
 });
 
+test('the arcade stands by the wall, and whoever sat on the football moved with it', async (t) => {
+  const { page, errors } = await open(t);
+  const frame = await cafe(page);
+  const room = await frame.evaluate(() => {
+    navigate('/cafe'); render();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, seatId: 'football-pouf' }));
+    const mine = loadState().seatId;
+    state.seatId = mine; state.friends = []; render();
+    const box = (id) => document.getElementById(id).getBBox();
+    const arcade = document.getElementById('cafe-arcade').getCTM(), floor = document.getElementById('life-floor-actors').getCTM();
+    return { mine, sat: Boolean(document.querySelector('#slot-occ-bookshelf-pouf-seat .anim-sit')), ids: TABLE_SPOTS.flatMap((s) => s.seats.map((x) => x.id)),
+      left: (arcade.e - floor.e) / floor.a + box('cafe-arcade').x, wall: (arcade.f - floor.f) / floor.d };
+  });
+  assert.equal(room.mine, 'bookshelf-pouf-seat'); assert.equal(room.sat, true);
+  assert.ok(!room.ids.includes('football-pouf'));
+  assert.ok(room.left > 930, `clear of the sill animals: ${room.left}`);
+  assert.ok(room.wall >= 660 && room.wall <= 672, `on the wall: ${room.wall}`);
+  assert.deepEqual(errors, []);
+});
+
 test('deleting an account needs the right password, then leaves nothing behind', async (t) => {
   const { page, errors } = await open(t);
   await signIn(page);
