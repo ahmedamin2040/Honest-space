@@ -1300,6 +1300,129 @@
         },
       });
     } });
+  // ---- Daily Trivia: five questions a day, the same five for everybody. A new day starts at midnight UTC.
+  const BANK_FILE = "trivia.js?v=d2e4e8fc", HERE = document.currentScript?.src; // the end of this address follows the file's contents (a test checks it)
+  const KINDS = ["Geography", "History", "Science", "Film, music & books", "Everything else"], DAY = 864e5, FIRST_DAY = Date.UTC(2026, 11, 28) / DAY, SECONDS = 20;
+  let bank = null;
+  const Quiz = {
+    today: () => Math.floor(Date.now() / DAY),
+    dayName: (d) => new Date(d * DAY).toISOString().slice(0, 10),
+    quizLeft() { const m = Math.ceil((DAY - (Date.now() % DAY)) / 6e4); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; },
+    // One question of each kind. Everybody gets the same questions with the answers in the same order.
+    quizOf(day) {
+      return bank.map((list, k) => {
+        const n = day - FIRST_DAY, [text, right, ...wrong] = list[((n % list.length) + list.length) % list.length], rnd = dice(hash(`${day}:${k}`)), answers = [right, ...wrong];
+        for (let i = 3; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [answers[i], answers[j]] = [answers[j], answers[i]]; }
+        return { text, answers, right: answers.indexOf(right) };
+      });
+    },
+    async quizBank() {
+      if (bank) return bank;
+      await new Promise((ok, no) => { const s = document.createElement("script"); s.src = new URL(BANK_FILE, HERE).href; s.onload = ok; s.onerror = () => { s.remove(); no(new Error("offline")); }; document.head.appendChild(s); });
+      return (bank = window.HonestTriviaBank);
+    },
+
+    // What was played today is kept on this device, for each account by itself: { d: day, p: points of the answered ones, at: when the open question was shown }
+    quizKey: (who) => `honest-arcade:trivia-${who || "guest"}`,
+    quizRead(who) { try { const s = JSON.parse(localStorage.getItem(this.quizKey(who))); return s && s.d === this.today() && Array.isArray(s.p) ? s : null; } catch { return null; } },
+    quizWrite(who, s) { try { localStorage.setItem(this.quizKey(who), JSON.stringify(s)); } catch {} this.quizMemory = { who, s }; },
+    quizMine() {
+      const who = this.api.ranks?.uid?.() || "", mine = this.quizRead(who) || (this.quizMemory?.who === who && this.quizMemory.s.d === this.today() ? this.quizMemory.s : null);
+      if (mine || !who) return mine;
+      const guest = this.quizRead(""); // played first and signed in afterwards: the points come along, once
+      if (!guest || guest.of) return null;
+      this.quizWrite("", { ...guest, of: 1 }); this.quizWrite(who, { d: guest.d, p: guest.p, at: guest.at }); return this.quizRead(who);
+    },
+    quizSave(s) { this.quizWrite(this.api.ranks?.uid?.() || "", s); },
+
+    quizCard() {
+      const s = this.quizMine(), done = s?.p.length === 5;
+      return `<section class="arc-daily"><div aria-hidden="true">?</div><p><b>Daily Trivia</b><span>${done ? `You got ${s.p.reduce((a, b) => a + b, 0)} of 500 today. New questions in <i data-quiz-left>${this.quizLeft()}</i>.` : "Five new questions every day, the same for everybody. Who gets the most points?"}</span></p><button type="button" class="arc-b hot" data-arc="trivia">${done ? "See the ranking" : s ? "Go on" : "Play today's five"}</button></section>`;
+    },
+
+    async trivia() {
+      this.leaveDuel(); this.stop(); this.game = null; this.view = "trivia"; this.quizTab = "today"; this.title("Daily Trivia"); this.box.classList.remove("is-play");
+      this.show("menu", true); this.show("pause", false); this.show("ranks", false);
+      this.body.innerHTML = '<div class="arc-quiz"><p>Loading…</p></div>';
+      const at = this.quizTurn = {}, here = () => this.quizTurn === at && this.view === "trivia" && !this.closed;
+      try { await this.quizBank(); } catch { if (here()) this.quizShow('<p>Could not load the questions. Check your internet.</p><div class="arc-go"><button type="button" class="arc-b hot" data-arc="trivia">Try again</button></div>'); return; }
+      if (!here()) return;
+      if (this.api.ranks?.trivia && this.api.ranks.signedIn()) { await Promise.race([this.quizFetch(), new Promise((r) => setTimeout(r, 4000))]); if (!here()) return; } // perhaps played on another device
+      this.quizNext();
+    },
+    quizShow(html, focus) { this.body.innerHTML = `<div class="arc-quiz">${html}</div>`; const f = focus ? this.body.querySelector(focus) : null; f?.focus({ preventScroll: true }); },
+    quizNext() {
+      clearInterval(this.quizT);
+      const s = this.quizMine();
+      if (!s) {
+        this.quizShow(`<div class="arc-qbox"><h3>Five questions a day</h3><ul><li>One each: ${KINDS.join(" · ")}</li><li>${SECONDS} seconds for each. A right answer is 50 points, and up to 50 more for being quick.</li><li>One try a day. The clock keeps going if you leave a question.</li></ul>${this.api.ranks?.signedIn() ? "" : "<p>You can play now and sign in later today: your points will come along.</p>"}<div class="arc-go"><button type="button" class="arc-b hot" data-arc="quizgo">Start</button></div></div>`, "[data-arc=quizgo]");
+        return;
+      }
+      if (s.p.length >= 5) { this.quizEnd(); return; }
+      if (!s.at) { s.at = Date.now(); this.quizSave(s); }
+      const n = s.p.length, q = this.quizOf(s.d)[n], left = () => Math.min(1, Math.max(0, 1 - (Date.now() - s.at) / 1000 / SECONDS));
+      this.quizNow = { s, q, left };
+      this.quizShow(`<div class="arc-qbox"><div class="arc-qtop"><b>${n + 1} of 5</b><span>${KINDS[n]}</span><time></time></div><div class="arc-qbar"><i></i></div><h3 tabindex="-1">${esc(q.text)}</h3><div class="arc-qs">${q.answers.map((a, i) => `<button type="button" class="arc-b" data-arc="answer" data-n="${i}"><kbd>${i + 1}</kbd><span>${esc(a)}</span></button>`).join("")}</div><p class="arc-qsay" role="status"></p></div>`, "h3");
+      const tick = () => { const f = left(), t = this.body.querySelector(".arc-qtop time"); if (!t) { clearInterval(this.quizT); return; } t.textContent = `${Math.ceil(f * SECONDS)}s`; this.body.querySelector(".arc-qbar i").style.transform = `scaleX(${f})`; if (!f) this.quizAnswer(-1); };
+      this.quizT = setInterval(tick, 100); tick();
+    },
+    quizAnswer(i) {
+      const now = this.quizNow; if (!now) return; this.quizNow = null; clearInterval(this.quizT);
+      const { s, q, left } = now, ok = i === q.right, points = ok ? 50 + Math.round(50 * left()) : 0;
+      s.p.push(points); s.at = 0; this.quizSave(s); this.sound(ok ? "bonus" : "hit");
+      this.body.querySelectorAll(".arc-qs button").forEach((b, k) => { b.disabled = true; if (k === q.right) b.classList.add("is-right"); else if (k === i) b.classList.add("is-wrong"); });
+      this.body.querySelector(".arc-qsay").innerHTML = `<b>${ok ? `Right! +${points}` : i < 0 ? "Time is up." : "Not this time."}</b>${ok ? "" : ` It is: ${esc(q.answers[q.right])}`}`;
+      this.body.querySelector(".arc-qbox").insertAdjacentHTML("beforeend", `<div class="arc-go"><button type="button" class="arc-b hot" data-arc="quiznext">${s.p.length < 5 ? "Next question" : "See my points"}</button></div>`);
+      this.body.querySelector("[data-arc=quiznext]").focus({ preventScroll: true }); this.body.querySelector("[data-arc=quiznext]").scrollIntoView({ block: "nearest" });
+      if (s.p.length === 5) this.quizFetch();
+    },
+
+    // My points go up once; the answer is the ranking
+    async quizFetch() {
+      const board = this.api.ranks; if (!board?.trivia || !board.signedIn()) return;
+      const s = this.quizMine(), who = board.uid(), day = this.today(), { data, error } = await board.trivia(this.dayName(day), s?.p.length === 5 ? s.p : null);
+      if (this.closed || who !== board.uid()) return;
+      this.quizErr = error || ""; if (data) { this.quizBoard = data; const p = data.mine?.points; if (data.day === this.dayName(day) && Array.isArray(p) && p.length === 5) this.quizWrite(who, { d: day, p: p.map(Number) }); }
+      if (this.view === "trivia" && this.body.querySelector(".arc-qend")) this.quizEnd(true);
+    },
+    quizEnd(drawn) {
+      const s = this.quizMine(); if (!s) { this.quizNext(); return; }
+      const total = s.p.reduce((a, b) => a + b, 0), board = this.api.ranks, all = this.quizTab === "all", d = this.quizBoard && this.quizBoard.day === this.dayName(s.d) ? this.quizBoard : null, r = all ? d?.all : d;
+      const cells = (p) => (Array.isArray(p) ? p : []).slice(0, 5).map((x, i) => `<i class="${Number(x) ? "" : "is-no"}" title="${KINDS[i]}">${Number(x) || 0}</i>`).join("");
+      const row = (p) => `<li class="${p.me ? "is-me" : ""}"><b>${Number(p.place)}</b><span>${esc(p.name || "A player")}${p.me ? (p.name === "You" ? "" : "<small>you</small>") : p.username ? `<small>@${esc(p.username)}</small>` : ""}</span>${all ? `<em>${Number(p.days) || 0} ${Number(p.days) === 1 ? "day" : "days"}</em>` : `<em class="arc-qcells">${cells(p.points)}</em>`}<strong>${Number(p.total) || 0}</strong></li>`;
+      const list = !board?.signedIn() ? '<p>Sign in today and your points join the ranking.</p><div class="arc-go"><button type="button" class="arc-b hot" data-arc="signin">Sign in / Create account</button></div>'
+        : r ? `<p>${this.people(Number(r.players) || 0)}${r.mine ? ` · you are number ${Number(r.mine.place)}` : ""}</p><ol>${(r.top || []).map(row).join("")}${r.mine && r.mine.place > 20 ? row({ ...r.mine, me: true, name: "You" }) : ""}</ol>`
+          : `<p>${this.quizErr === "missing" ? "The ranking is not switched on yet. Your points are kept on this device." : this.quizErr || !board.trivia ? "Could not reach the ranking. Open this again in a moment." : "Loading the ranking…"}</p>`;
+      const old = drawn && this.body.querySelector(".arc-quiz")?.scrollTop, on = drawn && document.activeElement?.dataset?.tab;
+      this.quizShow(`<div class="arc-qend"><h3>${total} of 500</h3><div class="arc-qmine">${s.p.map((x, i) => `<div class="${x ? "" : "is-no"}"><b>${x}</b><small>${KINDS[i]}</small></div>`).join("")}</div><p>New questions in <i data-quiz-left>${this.quizLeft()}</i></p></div><div class="arc-rank"><div class="arc-tabs">${[["today", "Today"], ["all", "All days"]].map(([v, n]) => `<button type="button" class="arc-b ${this.quizTab === v ? "hot" : ""}" data-arc="quiztab" data-tab="${v}" aria-pressed="${this.quizTab === v}">${n}</button>`).join("")}</div>${list}</div>`, on ? `[data-tab=${on}]` : "");
+      if (old) this.body.querySelector(".arc-quiz").scrollTop = old;
+    },
+    quizPulse() {
+      this.body.querySelectorAll("[data-quiz-left]").forEach((e) => { const t = this.quizLeft(); if (e.textContent !== t) e.textContent = t; });
+      if (this.view === "trivia" && this.body.querySelector(".arc-qend") && !this.quizMine()) this.quizNext(); // midnight: a new day
+    },
+    quizKey1(e) { // 1 2 3 4 answer; the arrows move
+      const all = [...this.body.querySelectorAll(".arc-qs button:not(:disabled)")]; if (!all.length) return;
+      const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code), move = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.code];
+      if (n && !e.repeat) { e.preventDefault(); this.quizAnswer(Number(n[1]) - 1); }
+      else if (move) { e.preventDefault(); const at = all.indexOf(document.activeElement); all[at < 0 ? 0 : (at + move + all.length) % all.length].focus(); }
+    },
+  };
+  const QUIZ_CSS = `
+  .arc-daily { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: #26305a; border: 1px solid #f2b45c; border-radius: 14px; }
+  .arc-daily > div { flex: none; width: 44px; height: 44px; border-radius: 12px; background: #f2b45c; color: #231710; font: 800 28px/44px ui-monospace, monospace; text-align: center; }
+  .arc-daily p { flex: 1; min-width: 0; margin: 0; display: grid; gap: 2px; font-size: 13px; line-height: 1.4; color: #e3e7f7; } .arc-daily b { font-size: 16px; color: #fffaf0; } .arc-daily i, .arc-qend i { font-style: normal; font-variant-numeric: tabular-nums; }
+  .arc-quiz { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; align-items: center; -webkit-overflow-scrolling: touch; } .arc-quiz > * { width: 100%; max-width: 640px; box-sizing: border-box; } .arc-quiz p { margin: 0; font-size: 14px; color: #e3e7f7; } .arc-quiz .arc-go { display: flex; gap: 8px; }
+  .arc-qbox { margin: auto; flex: none; display: grid; gap: 14px; background: #1b2240; border: 1px solid #46558f; border-radius: 16px; padding: 18px; } .arc-qbox h3 { margin: 0; font-size: clamp(18px, 3.2vw, 24px); line-height: 1.35; font-weight: 800; color: #fffaf0; outline: none; text-wrap: balance; } .arc-qbox ul { margin: 0; padding-inline-start: 18px; display: grid; gap: 6px; font-size: 14px; line-height: 1.45; color: #e3e7f7; list-style: disc; }
+  .arc-qtop { display: flex; gap: 10px; align-items: baseline; font-size: 14px; color: #ffd57e; } .arc-qtop span { flex: 1; color: #a9e0c2; font-weight: 700; } .arc-qtop time { font-variant-numeric: tabular-nums; font-weight: 700; color: #fffaf0; }
+  .arc-qbar { height: 8px; border-radius: 99px; background: #10162c; overflow: hidden; } .arc-qbar i { display: block; height: 100%; background: #f2b45c; transform-origin: left; }
+  .arc-qs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .arc .arc-qs .arc-b { min-height: 58px; display: flex; align-items: center; gap: 10px; text-align: start; white-space: normal; font-size: 15px; line-height: 1.3; padding: 8px 12px; } .arc-qs kbd { flex: none; } .is-touch .arc-qs kbd { display: none; }
+  .arc .arc-qs .is-right { background: #2f7d53; border-color: #a9e0c2; color: #fff; } .arc .arc-qs .is-wrong { background: #8f3535; border-color: #ffb3a8; color: #fff; } .arc-qs .is-right span::after { content: " ✓"; } .arc-qs .is-wrong span::after { content: " ✗"; } .arc .arc-qs :disabled { cursor: default; }
+  .arc-qsay { min-height: 21px; } .arc-qsay b { color: #ffd57e; }
+  .arc-qend { display: grid; gap: 10px; text-align: center; } .arc-qend h3 { margin: 0; font-size: 28px; font-weight: 800; color: #ffd57e; } .arc-qmine { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; } .arc-qmine div { background: #2f5d53; border-radius: 10px; padding: 8px 4px; display: grid; gap: 2px; align-content: start; } .arc-qmine b { font-size: 18px; } .arc-qmine small { font-size: 11px; line-height: 1.25; color: #e3e7f7; } .arc-qmine .is-no { background: #2a3052; }
+  .arc-quiz .arc-rank { padding: 0; overflow: visible; } .arc-quiz .arc-rank li { grid-template-columns: 30px minmax(0, 1fr) auto 42px; } .arc-quiz li em { font-style: normal; font-size: 12.5px; color: #c9d1ee; } .arc-quiz li strong { text-align: end; } .arc-qcells { display: flex; gap: 4px; } .arc-qcells i { font-style: normal; font-variant-numeric: tabular-nums; font-size: 12px; min-width: 28px; padding: 2px 0; text-align: center; border-radius: 6px; background: #2f5d53; color: #fff; } .arc-qcells .is-no { background: #2a3052; color: #c9d1ee; }
+  @media (max-width: 520px) { .arc-daily { flex-wrap: wrap; } .arc-daily > div { display: none; } .arc-daily p { flex: 1 0 100%; } .arc-daily .arc-b { flex: 1; } .arc-quiz { padding: 10px; } .arc-qs { grid-template-columns: 1fr; } .arc .arc-qs .arc-b { min-height: 48px; } .arc-quiz .arc-rank li { grid-template-columns: 22px minmax(0, 1fr) 38px; padding: 6px 10px; } .arc-quiz li em { grid-column: 2 / -1; grid-row: 2; } }
+  `;
 
   // ------------------------------------------------------------------ the machine: menu, screen, buttons and matches
   const CSS = `
@@ -1311,7 +1434,7 @@
   .arc-top b { flex: 1; min-width: 0; font-size: 16px; letter-spacing: 0.02em; color: #ffd57e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .arc button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
   .arc .arc-b { min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid #5c6ca8; background: #3b4880; font-size: 14px; font-weight: 700; white-space: nowrap; }
-  .arc .arc-b:hover { background: #4a5996; } .arc .arc-b.hot { background: #f2b45c; border-color: #f2b45c; color: #231710; } .arc .arc-b.hot:hover { background: #ffc877; }
+  @media (hover: hover) { .arc .arc-b:hover { background: #4a5996; } } .arc .arc-b.hot { background: #f2b45c; border-color: #f2b45c; color: #231710; } .arc .arc-b.hot:hover { background: #ffc877; }
   .arc button:focus-visible { outline: 3px solid #fffaf0; outline-offset: 2px; }
   .arc-menu { overflow-y: auto; padding: 14px; display: grid; gap: 12px; grid-auto-rows: max-content; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); -webkit-overflow-scrolling: touch; }
   .arc-card { display: flex; flex-direction: column; background: #1b2240; border: 1px solid #46558f; border-radius: 14px; overflow: hidden; }
@@ -1399,7 +1522,7 @@
   class Machine {
     constructor(api) {
       this.api = api; this.keys = {}; this.held = new Map(); this.run = null; this.duel = null; this.paused = false;
-      if (!document.getElementById("arcade-css")) { const s = document.createElement("style"); s.id = "arcade-css"; s.textContent = CSS; document.head.appendChild(s); }
+      if (!document.getElementById("arcade-css")) { const s = document.createElement("style"); s.id = "arcade-css"; s.textContent = CSS + QUIZ_CSS; document.head.appendChild(s); }
       green = Boolean(api.load("green", 0));
       this.quiet = api.load("sound", api.muted?.() ? 1 : 2) === 1;
       const el = this.el = document.createElement("div");
@@ -1433,7 +1556,7 @@
     menu() {
       this.leaveDuel(); this.stop(); this.game = null; this.view = "menu"; this.title("Honest Arcade"); this.box.classList.remove("is-play");
       this.show("menu", false); this.show("ranks", true); this.show("pause", false);
-      this.body.innerHTML = `<div class="arc-menu">${GAMES.map((g) => `<section class="arc-card"><canvas width="${W * 2}" height="${H * 2}" data-art="${g.id}" aria-hidden="true"></canvas><div><h3>${g.name}</h3><small>${this.api.best(g.id) ? `Best ${this.api.best(g.id)}` : g.like}</small><p>${g.about}</p><button type="button" class="arc-lead" data-arc="ranks" data-game="${g.id}">${this.leader(g.id)}</button><span><button type="button" class="arc-b hot" data-arc="play" data-game="${g.id}" aria-label="Play ${g.name}">Play</button><button type="button" class="arc-b" data-arc="ask" data-game="${g.id}" aria-label="Challenge a friend in ${g.name}">1v1</button></span></div></section>`).join("")}</div>`;
+      this.body.innerHTML = `<div class="arc-menu">${this.quizCard()}${GAMES.map((g) => `<section class="arc-card"><canvas width="${W * 2}" height="${H * 2}" data-art="${g.id}" aria-hidden="true"></canvas><div><h3>${g.name}</h3><small>${this.api.best(g.id) ? `Best ${this.api.best(g.id)}` : g.like}</small><p>${g.about}</p><button type="button" class="arc-lead" data-arc="ranks" data-game="${g.id}">${this.leader(g.id)}</button><span><button type="button" class="arc-b hot" data-arc="play" data-game="${g.id}" aria-label="Play ${g.name}">Play</button><button type="button" class="arc-b" data-arc="ask" data-game="${g.id}" aria-label="Challenge a friend in ${g.name}">1v1</button></span></div></section>`).join("")}</div>`;
       this.art();
     }
     // The little pictures are the games themselves, a few seconds in
@@ -1457,6 +1580,11 @@
       if (what === "close") this.api.close();
       else if (what === "ranks") this.ranking(id || this.game?.id || GAMES[0].id);
       else if (what === "signin") { this.api.close(); this.api.ranks.signIn(); }
+      else if (what === "trivia") this.trivia();
+      else if (what === "quizgo") { this.quizSave({ d: this.today(), p: [], at: 0 }); this.quizNext(); }
+      else if (what === "answer") this.quizAnswer(Number(b.dataset.n));
+      else if (what === "quiznext") this.quizNext();
+      else if (what === "quiztab") { this.quizTab = b.dataset.tab; this.quizEnd(true); this.quizFetch(); }
       else if (what === "sound") this.setSound(this.quiet);
       else if (what === "menu") this.menu();
       else if (what === "play") this.solo(id);
@@ -1588,7 +1716,7 @@ ${this.touchPad(game)}</div><div class="arc-keys"></div>`;
       if (e.code === "Escape") { if (down) { e.preventDefault(); e.stopPropagation(); if (this.view !== "menu") this.menu(); else this.api.close(); } return; }
       if (e.code === "Tab" && down) { const all = [...this.el.querySelectorAll("button")].filter((b) => b.offsetParent), edge = e.shiftKey ? all[0] : all.at(-1); if (document.activeElement === edge || !this.el.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? all.at(-1) : all[0])?.focus(); } return; }
       if (down && KEYS[e.code] && !this.run && !this.chosen && this.dev === "touch") { this.device("keys"); this.rehow(); } // a tablet with a keyboard
-      if (!this.run) return;
+      if (!this.run) { if (down && this.view === "trivia") this.quizKey1(e); return; }
       if (e.code === "KeyP" && down && !e.repeat) { e.preventDefault(); e.stopPropagation(); this.pause(!this.paused); return; }
       const over = !this.body.querySelector(".arc-over")?.hidden; if (over && down) return; // the buttons on the card work as usual
       const h = HOW[this.game.id], one = (code) => { const k = KEYS[code]; if (code === "KeyB") return ["b", "c", "d"].find((n) => h[n] && this.padFor(this.game, n).includes(1)) || "b"; return k === "d" && !h.d && code.startsWith("Shift") ? "b" : k; };
@@ -1621,7 +1749,7 @@ ${this.touchPad(game)}</div><div class="arc-keys"></div>`;
       this.run.draw(this.ctx); const hand = this.run.play.hand?.() || 0; if (hand === this.hand) return; this.hand = hand; // the buttons say what they do now
       const h = HOW[this.game.id]; this.body.querySelectorAll(".arc-ab [data-k]").forEach((b) => { b.textContent = word(h[b.dataset.k], hand); });
     }
-    stop() { cancelAnimationFrame(this.raf); this.music(false); this.run = null; this.keys = {}; this.held.clear(); this.touch = this.tapped = null; }
+    stop() { clearInterval(this.quizT); this.quizNow = this.quizTurn = null; cancelAnimationFrame(this.raf); this.music(false); this.run = null; this.keys = {}; this.held.clear(); this.touch = this.tapped = null; }
     card(html) { const o = this.body.querySelector(".arc-over"); if (!o) return; o.hidden = !html; this.box.classList.toggle("has-card", Boolean(html)); o.innerHTML = html ? `<div>${html}</div>` : ""; if (html) { this.keys = {}; this.keys2 = {}; this.held.clear(); this.sync(); o.querySelector(".hot")?.focus({ preventScroll: true }); } }
 
     solo(id, mode, quick) {
@@ -1782,7 +1910,7 @@ ${this.touchPad(game)}</div><div class="arc-keys"></div>`;
     }
     pulse() { // once a second, also when the screen is asleep
       const d = this.duel;
-      this.api.beat?.();
+      this.api.beat?.(); this.quizPulse();
       if (!d) return;
       if (!d.gone && Date.now() - d.heard > WAIT_GONE) { d.gone = true; if (d.done) this.result(); }
       if (d.gone && !d.done && (!this.run || this.game.live)) { this.judge(); return; }
@@ -1817,5 +1945,6 @@ ${this.touchPad(game)}</div><div class="arc-keys"></div>`;
     leaveDuel() { const d = this.duel; if (!d) return; if (!d.gone) this.tell(true); this.duel = null; this.api.ended(this.game.id); const v = this.body.querySelector(".arc-vs"); if (v) v.hidden = true; }
   }
 
+  Object.assign(Machine.prototype, Quiz);
   window.HonestArcade = { GAMES, Run, open: (api) => new Machine(api) };
 })();

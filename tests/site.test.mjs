@@ -30,6 +30,7 @@ const FAKE = `(() => {
     from: table, removeChannel() {}, channel: () => { const c = { on: () => c, subscribe: () => c, send() {}, track() {}, untrack() {}, presenceState: () => ({}) }; return c; },
     async rpc(name, args) { calls.push(name);
       if (name === 'hs_study_week') { window.__studied = args; return window.__week ? { data: window.__week(args), error: null } : { data: null, error: { code: 'PGRST202' } }; }
+      if (name === 'hs_trivia') { (window.__trivia ||= []).push(args); return window.__quiz ? { data: window.__quiz(args), error: null } : { data: null, error: { code: 'PGRST202' } }; }
       if (name === 'hs_arcade') { if (!window.__ranks) return { data: null, error: { code: 'PGRST202' } }; window.__sent = args.p_scores; return { data: window.__ranks(args.p_scores), error: null }; }
       if (name === 'hs_delete_account') { if (window.__noDelete) return { data: null, error: { code: 'PGRST202' } }; delete rows[user.id]; return { data: { ok: true }, error: null }; }
       return { data: { friends: [], incoming: [], outgoing: [], me: null }, error: null }; },
@@ -969,6 +970,74 @@ test('football and penalties: whole matches end, and the buttons do what they sa
   assert.deepEqual(await frame.evaluate(() => [...Arcade.app.run.play.state.slice(9, 11)]), [3, 5]);
   await page.keyboard.down('k'); await frame.waitForFunction(() => Arcade.app.run.play.state[12] > 0.4); await page.keyboard.up('k');
   await frame.waitForFunction(() => Arcade.app.run.play.state[8] === 1 && Arcade.app.run.play.state[0] === 1, null, { timeout: 15000 });
+  assert.deepEqual(errors, []);
+});
+
+test('the trivia questions: enough for half a year, none twice, four different answers', () => {
+  const file = readFileSync(new URL('../trivia.js', import.meta.url), 'utf8');
+  const bank = new Function('window', `${file}; return window.HonestTriviaBank;`)({});
+  assert.equal(bank.length, 5);
+  const seen = new Set();
+  bank.forEach((list) => {
+    assert.ok(list.length >= 180, `${list.length} questions`);
+    list.forEach((q) => { assert.equal(q.length, 5, q[0]); assert.equal(new Set(q.slice(1).map((x) => x.trim().toLowerCase())).size, 4, q[0]); assert.ok(q.every((x) => x.trim() === x && x), q[0]); assert.ok(!seen.has(q[0]), `twice: ${q[0]}`); seen.add(q[0]); });
+  });
+  assert.match(readFileSync(new URL('../arcade.js', import.meta.url), 'utf8'), new RegExp(`trivia\\.js\\?v=${createHash('sha256').update(file).digest('hex').slice(0, 8)}"`));
+});
+
+test('daily trivia: five questions, one try, points for speed, and a ranking for each question', async (t) => {
+  const { page, errors } = await open(t);
+  let frame = await cafe(page);
+  await frame.evaluate(() => Arcade.show());
+  await frame.click('[data-arc=trivia]');
+  await frame.click('[data-arc=quizgo]');
+  const right = () => frame.evaluate(() => Arcade.app.quizNow.q.right);
+  // Quick and right with the keyboard, wrong with a click, then too late
+  await page.keyboard.press(String((await right()) + 1));
+  assert.match(await frame.locator('.arc-qsay').innerText(), /Right! \+(9\d|100)/);
+  await page.keyboard.press('Enter');
+  await frame.click(`[data-arc=answer][data-n="${((await right()) + 1) % 4}"]`);
+  assert.match(await frame.locator('.arc-qsay').innerText(), /Not this time\. It is:/);
+  assert.equal(await frame.locator('.arc-qs .is-right').count(), 1);
+  await frame.click('[data-arc=quiznext]');
+  // Leaving a question does not stop its clock
+  await frame.evaluate(() => Arcade.close());
+  await frame.evaluate(() => { const k = 'honest-arcade:trivia-guest', s = JSON.parse(localStorage.getItem(k)); s.at -= 10000; localStorage.setItem(k, JSON.stringify(s)); return Arcade.show(); });
+  await frame.click('[data-arc=trivia]');
+  assert.match(await frame.locator('.arc-qtop').innerText(), /3 of 5[^]*(10|9)s/);
+  await frame.click(`[data-arc=answer][data-n="${await right()}"]`);
+  assert.match(await frame.locator('.arc-qsay').innerText(), /Right! \+7\d/);
+  await frame.click('[data-arc=quiznext]');
+  await frame.evaluate(() => { Arcade.app.quizNow.s.at -= 20000; });
+  await frame.waitForFunction(() => /Time is up/.test(document.querySelector('.arc-qsay').textContent));
+  await frame.click('[data-arc=quiznext]');
+  await frame.click(`[data-arc=answer][data-n="${await right()}"]`);
+  await frame.click('[data-arc=quiznext]');
+  const points = await frame.locator('.arc-qmine b').allInnerTexts();
+  assert.equal(points[1], '0'); assert.equal(points[3], '0');
+  assert.match(await frame.locator('.arc-quiz').innerText(), /Sign in today and your points join/);
+  assert.ok(!(await page.evaluate(() => __calls.includes('hs_trivia'))), 'nothing is sent for a visitor');
+  // No second try
+  await frame.click('.arc-top [data-arc=menu]');
+  assert.match(await frame.locator('.arc-daily').innerText(), /You got \d+ of 500 today/);
+  // Signing in afterwards: the points come along, to the first account only
+  await page.evaluate(async () => { await SupabaseSync.client.auth.signInWithPassword({ email: 'me@test', password: 'secret1' }); });
+  await page.waitForFunction(() => FriendHub.ready());
+  frame = await cafe(page);
+  await page.evaluate(() => { window.__quiz = ({ p_day, p_points }) => ({ day: p_day, players: 2, mine: p_points && { place: 2, points: p_points, total: 240 }, top: [{ place: 1, name: '<img src=x onerror=boom()>', username: 'omar', points: [100, 90, 80, 0, 99], total: 369, me: false }, ...(p_points ? [{ place: 2, name: 'Me', username: 'me', points: p_points, total: 240, me: true }] : [])], all: { players: 9, mine: { place: 4, days: 3, total: 700 }, top: [{ place: 1, name: 'Omar', username: 'omar', days: 6, total: 2100, me: false }] } }); });
+  await frame.evaluate(() => Arcade.show());
+  await frame.click('[data-arc=trivia]');
+  await frame.waitForSelector('.arc-quiz li.is-me');
+  assert.deepEqual(await page.evaluate(() => __trivia.at(-1).p_points), points.map(Number));
+  assert.equal(await page.evaluate(() => __trivia.at(-1).p_day), new Date().toISOString().slice(0, 10));
+  assert.deepEqual(await frame.locator('.arc-quiz li').first().locator('.arc-qcells i').allInnerTexts(), ['100', '90', '80', '0', '99']);
+  assert.equal(await frame.locator('.arc-quiz img').count(), 0, 'a name is only text');
+  await frame.click('[data-tab=all]');
+  assert.match(await frame.locator('.arc-quiz .arc-rank').innerText(), /9 players · you are number 4[^]*6 days\s*2100/);
+  assert.equal(await frame.evaluate(() => JSON.parse(localStorage.getItem('honest-arcade:trivia-guest')).of), 1);
+  // Tomorrow there are five others
+  const texts = await frame.evaluate(() => [0, 1, 180].map((d) => Arcade.app.quizOf(Arcade.app.today() + d).map((q) => q.text)));
+  assert.equal(new Set(texts.flat()).size, 15);
   assert.deepEqual(errors, []);
 });
 

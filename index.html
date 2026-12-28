@@ -14821,7 +14821,7 @@
     });
 
     // ---- The arcade machine. The games live in arcade.js and are fetched the first time somebody opens it.
-    const ARCADE_FILE = "arcade.js?v=d9952e3d"; // the end of this address follows the file's contents (a test checks it)
+    const ARCADE_FILE = "arcade.js?v=6db82fc8"; // the end of this address follows the file's contents (a test checks it)
     const Arcade = {
       open: false, app: null, asked: "", loading: null,
 
@@ -24536,6 +24536,9 @@ window.addEventListener("pagehide", () => {
           return { data };
         } catch { return { error: 'offline' }; }
       },
+      uid: () => SupabaseSync.user?.id || '',
+      // The daily trivia: my points of each of the five questions (only the first try of a day counts), and the ranking
+      trivia: (day, points) => FriendHub.ready() ? SupabaseSync.client.rpc('hs_trivia', { p_day: day, p_points: points }).then(({ data, error }) => error ? { error: error.code === 'PGRST202' || error.code === '42883' ? 'missing' : 'offline' } : { data }, () => ({ error: 'offline' })) : Promise.resolve({ error: 'offline' }),
     };
 
     function removeSavedProfileFriend(fid) {
