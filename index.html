@@ -1296,6 +1296,7 @@
     #cafe-tv .tv-focus { opacity: 0; }
     #cafe-tv:focus { outline: none; }
     #cafe-tv:focus-visible .tv-focus { opacity: 1; }
+    #cafe-arcade { cursor: pointer; outline: none; } #cafe-arcade .arcade-focus { opacity: 0; } #cafe-arcade:focus-visible .arcade-focus { opacity: 1; }
     @keyframes arcade-blink { 0%, 55% { opacity: 1; } 55.01%, 100% { opacity: 0; } }
     .arcade-blink { animation: arcade-blink 1.4s steps(1, end) infinite; }
     @media (prefers-reduced-motion: reduce) { .arcade-blink { animation: none; } }
@@ -5203,6 +5204,7 @@
         case "friend-request": return p.fromId === from;
         case "friend-request-response": return p.toId === from;
         case "game-challenge": case "game-challenge-response": return pid(p.fromId) === from;
+        case "game-state": return !isArcadeGame(msg.game) || pid(msg.state?.by) === from;
         case "timer-sync": return Boolean(msg.timer) && pid(msg.timer.byId) === from;
         default: return true;
       }
@@ -5615,7 +5617,11 @@
       c4: "Connect 4",
       rps: "Rock Paper Scissors",
       guess: "Guess the Number",
+      // The arcade machine: every game there can be played against a friend
+      "arc-cookies": "Cup vs Cookies", "arc-breaker": "Sweet Breaker", "arc-maze": "Crumb Run", "arc-stack": "Book Stack",
+      "arc-boxes": "R3d's Boxes", "arc-flight": "Pigeon Flight", "arc-island": "R3d's Island", "arc-circus": "Mohsen's Circus",
     };
+    const isArcadeGame = (key) => String(key).startsWith("arc-");
 
     const gameChallengeState = {
       pendingInvite: null, // { id, game, fromId, fromName, toId, toName, createdAt }
@@ -5717,6 +5723,7 @@
         createdAt: Date.now(),
       };
       broadcastChallengePacket("game-challenge", invite);
+      if (isArcadeGame(gKey)) Arcade.asked = invite.id;
       showToast(`Challenge sent to ${invite.toName} for ${GAME_TITLES[gKey]}.`);
     }
 
@@ -5735,6 +5742,8 @@
         },
       };
       gameChallengeState.pendingInvite = null;
+      if (isArcadeGame(gKey)) Arcade.play(gKey, match);
+      else {
       gameChallengeState.activeMatches[gKey] = match;
       resetGameStateForKey(gKey, true);
       xoGameState.menuOpen = true;
@@ -5743,6 +5752,7 @@
       chatState.open = true;
       const drawer = document.getElementById("cafe-chat-drawer");
       if (drawer) drawer.classList.remove("hidden");
+      }
       broadcastChallengePacket("game-challenge-response", {
         inviteId: inv.id,
         action: "accept",
@@ -5799,6 +5809,13 @@
       if (!resp || !resp.action || !resp.game) return;
       const gKey = resp.game;
       const gTitle = GAME_TITLES[gKey] || gKey;
+      if (isArcadeGame(gKey)) {
+        if (resp.action === "accept" && Arcade.asked === resp.inviteId && resp.match?.playerIds?.length === 2 && resp.match.playerIds[0] === tabId && resp.match.playerIds[1] === normalizePlayerTabId(resp.fromId)) {
+          Arcade.asked = "";
+          Arcade.play(gKey, { ...resp.match, matchId: resp.inviteId });
+        } else if (resp.action === "decline" && Arcade.asked === resp.inviteId) { Arcade.asked = ""; showToast(`${resp.fromName || "Friend"} declined your ${gTitle} challenge.`); Arcade.app?.declined(resp.fromName || "Friend"); }
+        return;
+      }
       if (resp.action === "accept" && resp.match && Array.isArray(resp.match.playerIds)) {
         gameChallengeState.activeMatches[gKey] = resp.match;
         if (resp.match.playerIds.includes(tabId)) {
@@ -5850,7 +5867,7 @@
         inner.classList.toggle("hidden", !html);
       }
       let floater = document.getElementById("cafe-floating-challenge");
-      if (html && !chatState.open) {
+      if (html && (!chatState.open || Arcade.open)) {
         if (!floater) {
           floater = document.createElement("div");
           floater.id = "cafe-floating-challenge";
@@ -5858,6 +5875,7 @@
           document.body.appendChild(floater);
         }
         floater.innerHTML = html;
+        floater.style.zIndex = Arcade.open ? "130" : ""; // above the machine while somebody plays
         floater.classList.remove("hidden");
       } else if (floater) {
         floater.classList.add("hidden");
@@ -6018,6 +6036,7 @@
 
     function applyRemoteGameState(gameKey, s) {
       if (!s || typeof s !== "object") return;
+      if (isArcadeGame(gameKey)) { Arcade.app?.hear(gameKey.slice(4), s); return; }
       if (gameKey === "c4" && Array.isArray(s.board) && s.board.length === 42) {
         c4GameState.board = s.board.map((v) => (v === "1" || v === "2" ? v : ""));
         c4GameState.turn = s.turn === 2 ? 2 : 1;
@@ -10334,7 +10353,7 @@
     let _pageMenuOpen = false; // a window of the main site is covering the café
     function syncRoomStill() {
       const open = currentRoute === "/cafe" && Boolean(
-        _pageMenuOpen || CafeTV.coversRoom() || friendsModalOpen || baristaState.menuOpen ||
+        _pageMenuOpen || CafeTV.coversRoom() || Arcade.open || friendsModalOpen || baristaState.menuOpen ||
         (!Life.isPreviewing() && (chatState.open || cafeRadioState.isOpen)) || // side panels: a replay stays visible next to them
         achievementRuntime.secretMenuOpen || ocmP1Runtime.mouseHouseOpen || post500Runtime.menuOpenFor || post500Runtime.nestCloseupOpen ||
         document.getElementById("chalkboard-stats-backdrop"));
@@ -10926,7 +10945,7 @@
         const COOKIE = [".####.", "##.###", "#####.", "###.##", ".####."], GHOST = [".####.", "######", "#.##.#", "######", "#.##.#"], CUP = ["..#..#..", ".#..#...", "#######.", "#######.##", "#######..#", "#######.##", ".#####.."];
         const button = (bx, by, c, hi) => `<ellipse cx="${bx}" cy="${by + 1.6}" rx="5" ry="3.2" fill="${INK}" opacity="0.55" /><ellipse cx="${bx}" cy="${by}" rx="4.6" ry="2.9" fill="${c}" /><ellipse cx="${bx - 1}" cy="${by - 0.9}" rx="2" ry="0.9" fill="${hi}" />`;
         return `
-          <g id="cafe-arcade" transform="translate(${x},${y})" pointer-events="none">
+          <g id="cafe-arcade" role="button" tabindex="0" aria-label="Play the arcade machine" transform="translate(${x},${y})">
             ${ground(2, 0, 58, 8)}
             <path d="M50,-222 L58,-214 V-4 H50 Z" fill="${INK}" opacity="0.34" />
             <!-- cabinet -->
@@ -10964,6 +10983,7 @@
             <path d="M-20,-25 V-72 A3,3 0 0 1 -17,-75 H17" fill="none" stroke="#7d8496" stroke-width="1.400" stroke-linecap="round" />
             ${[-9, 9].map((cx) => `<rect x="${cx - 6}" y="-68" width="12" height="16" rx="1.500" fill="#7c1f1a" /><rect x="${cx - 5}" y="-67" width="10" height="14" rx="1.500" fill="#ff8a5c" /><path d="M${cx},-64 v8" stroke="#3a0f0c" stroke-width="2" stroke-linecap="round" />`).join("")}
             <rect x="-11" y="-43" width="22" height="13" rx="2" fill="#0e0f15" /><path d="M-9,-42 H9" stroke="#5c6272" stroke-width="1" />
+            <rect class="arcade-focus" x="-57" y="-241" width="114" height="246" rx="12" fill="none" stroke="#f1e4cb" stroke-width="2.5" />
           </g>`;
       };
 
@@ -14679,6 +14699,67 @@
     });
     document.addEventListener("keydown", (e) => {
       if ((e.key === "Enter" || e.key === " ") && document.activeElement?.id === "cafe-tv") { e.preventDefault(); CafeTV.show(); }
+    });
+
+    // ---- The arcade machine. The games live in arcade.js and are fetched the first time somebody opens it.
+    const ARCADE_FILE = "arcade.js?v=ebd3f5f7"; // the end of this address follows the file's contents (a test checks it)
+    const Arcade = {
+      open: false, app: null, asked: "", loading: null,
+
+      load() {
+        return this.loading ||= new Promise((ok, no) => {
+          const s = document.createElement("script");
+          s.src = new URL(ARCADE_FILE, window.frameElement ? window.parent.location.href : location.href).href;
+          s.onload = () => ok(window.HonestArcade);
+          s.onerror = () => { this.loading = null; s.remove(); no(new Error("offline")); };
+          document.head.appendChild(s);
+        });
+      },
+
+      async show() {
+        if (this.open) return this.app;
+        let kit;
+        try { kit = await this.load(); } catch { showToast("The arcade needs the internet the first time. Try again in a moment."); return null; }
+        if (this.open) return this.app;
+        this.open = true;
+        syncRoomStill();
+        const saved = () => (state.arcade && typeof state.arcade === "object" ? state.arcade : {});
+        const store = (k, v) => { state.arcade = { ...saved(), [k]: v }; saveStateSilent(); };
+        this.app = kit.open({
+          me: () => tabId,
+          best: (id) => Number(saved()[id]) || 0,
+          saveBest: (id, n) => { if (!(n > (Number(saved()[id]) || 0))) return false; store(id, n); return true; },
+          // small choices of this device
+          load: (k, other) => { try { return Number(localStorage.getItem("honest-arcade:" + k)) || other; } catch { return other; } },
+          keep: (k, v) => { try { localStorage.setItem("honest-arcade:" + k, String(v)); } catch {} },
+          audio: () => (audioMixer.muted ? null : audioMixer.ensureCtx()),
+          friends: () => state.friends.map((f) => ({ id: normalizePlayerTabId(f.id), name: f.name || "Friend" })),
+          friendsPage: () => document.getElementById("open-friends-btn")?.click(),
+          challenge: (id, f) => sendGameChallenge("arc-" + id, f.id, f.name),
+          send: (id, s) => broadcastGamePacket("game-state", "arc-" + id, s),
+          ended: (id) => { this.asked = ""; delete gameChallengeState.activeMatches["arc-" + id]; },
+          beat: () => { if (currentRoute !== "/cafe" || (window.frameElement && !window.frameElement.getClientRects().length)) this.app?.pause(true); },
+          close: () => this.close(),
+        });
+        updateGameChallengeBannerDOM();
+        return this.app;
+      },
+
+      async play(gameKey, match) { (await this.show())?.match(gameKey.slice(4), match); },
+
+      close() {
+        if (!this.open) return;
+        const app = this.app;
+        this.open = false; this.app = null; this.asked = "";
+        app.close();
+        syncRoomStill();
+        updateGameChallengeBannerDOM();
+        document.getElementById("cafe-arcade")?.focus({ preventScroll: true });
+      },
+    };
+    document.addEventListener("click", (e) => { if (e.target?.closest?.("#cafe-arcade")) Arcade.show(); });
+    document.addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && document.activeElement?.id === "cafe-arcade") { e.preventDefault(); Arcade.show(); }
     });
 
     function syncAllCafeSessionsToParent() {
@@ -22556,7 +22637,8 @@ window.addEventListener("pagehide", () => {
             v = (kind === 'space' && builtIn && r === undefined) ? undefined : this.resolveConflict(kind, path, l, r, undefined);
           }
           // An empty or old copy of the café can not lower a count, nor remove a day
-          if (top && (top === 'orderDays' || this.isOrderCount(kind, [top]))) {
+          // (the same goes for the best scores of the arcade)
+          if (top && (top === 'orderDays' || top === 'arcade' || this.isOrderCount(kind, [top]))) {
             if (l === undefined || r === undefined) v = l === undefined ? r : l;
             else if (typeof l === 'number' && typeof r === 'number') v = Math.max(Number(v) || 0, l, r);
           }

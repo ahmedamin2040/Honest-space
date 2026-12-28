@@ -3,6 +3,7 @@ import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -540,4 +541,84 @@ test('the privacy page opens, fits a phone and leads back', async (t) => {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.click('text=Back to Honest Space');
   await page.waitForURL(base);
+});
+
+test('the arcade address changes with the games, so nobody is left with an old copy', () => {
+  const file = readFileSync(new URL('../arcade.js', import.meta.url));
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.equal(page.match(/arcade\.js\?v=([0-9a-f]{8})/)[1], createHash('sha256').update(file).digest('hex').slice(0, 8));
+});
+
+test('all eight arcade games open from the machine and can be played', async (t) => {
+  const { page, errors } = await open(t);
+  const frame = await cafe(page);
+  assert.equal(await frame.evaluate(() => Boolean(window.HonestArcade)), false, 'the games are not loaded before somebody asks');
+  await frame.locator('#cafe-arcade').focus();
+  await page.keyboard.press('Enter');
+  await frame.waitForSelector('#arcade [data-arc=play]');
+  await frame.waitForFunction(() => document.body.classList.contains('room-still'));
+  assert.equal(await frame.locator('#arcade [data-arc=play]').count(), 8);
+  const played = await frame.evaluate(() => HonestArcade.GAMES.map((game) => {
+    const ctx = Object.assign(document.createElement('canvas'), { width: 720, height: 540 }).getContext('2d');
+    const go = (seed) => { const run = new HonestArcade.Run(game, { seed }); for (let i = 0; i < 2400 && !run.over; i++) { run.step(run.play.bot()); if (i % 60 === 0) run.draw(ctx); } return run; };
+    const a = go(5), b = go(5);
+    return { id: game.id, title: GAME_TITLES['arc-' + game.id] === game.name, score: a.g.score, same: a.g.score === b.g.score, boxes: (a.play.levels || []).every(([, m]) => m.split('$').length === m.split('.').length && m.split('@').length === 2) };
+  }));
+  for (const g of played) {
+    assert.ok(g.title && g.same && g.boxes, `${g.id}: ${JSON.stringify(g)}`); // the same seed gives both players the same game
+    if (g.id !== 'boxes') assert.ok(g.score > 0, `${g.id} gives points`);
+  }
+  // On a phone every card shows its whole Play button
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.ok(await frame.evaluate(() => [...document.querySelectorAll('.arc-card')].every((c) => c.querySelector('[data-arc=ask]').getBoundingClientRect().bottom <= c.getBoundingClientRect().bottom)));
+  await page.setViewportSize({ width: 1366, height: 768 });
+  // A real go with the keyboard; the best score is kept and the machine gives the focus back
+  await frame.click('[data-arc=play][data-game=island]');
+  await page.keyboard.down('ArrowRight');
+  await frame.waitForFunction(() => Arcade.app.run.play.at().x > 60);
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.press('p');
+  assert.equal(await frame.locator('.arc-over h3').textContent(), 'Paused');
+  await page.keyboard.press('p');
+  await frame.evaluate(() => { Arcade.app.run.g.score = 700; Arcade.app.run.over = true; });
+  await frame.waitForFunction(() => document.querySelector('.arc-over h3')?.textContent === 'New best!');
+  assert.equal(await frame.evaluate(() => state.arcade.island), 700);
+  // Two devices played apart: the higher score stays, they are never added up
+  assert.deepEqual(await page.evaluate(() => SyncMerge.merge('cafe', SyncMerge.fingerprints('cafe', { arcade: { island: 100 } }), { arcade: { island: 700, maze: 40 } }, { arcade: { island: 400, stack: 9 } }).arcade), { island: 700, maze: 40, stack: 9 });
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  assert.deepEqual(await frame.evaluate(() => [Arcade.open, document.querySelector('#arcade'), document.activeElement.id]), [false, null, 'cafe-arcade']);
+  assert.deepEqual(errors, []);
+});
+
+test('two friends play one arcade game against each other', async (t) => {
+  const { page, errors } = await open(t);
+  const a = await cafe(page);
+  const other = await page.context().newPage();
+  other.on('pageerror', (e) => errors.push(e.message));
+  await other.goto(page.url());
+  await other.waitForFunction(() => { try { return Boolean(Store.data && SupabaseSync.client); } catch { return false; } });
+  const b = await cafe(other);
+  const [idA, idB] = [await a.evaluate(() => tabId), await b.evaluate(() => tabId)];
+  const meet = (frame, id, name) => frame.evaluate(([id, name]) => { p2pRoom.code = 'ROOM1'; state.friends = [{ id, name, status: 'present' }]; }, [id, name]);
+  await meet(a, idB, 'Omar'); await meet(b, idA, 'Mona');
+  await a.evaluate(() => Arcade.show());
+  await a.click('[data-arc=ask][data-game=cookies]');
+  await a.click('[data-arc=send]');
+  await b.click('#cafe-floating-challenge [data-challenge-action=accept]');
+  for (const f of [a, b]) await f.waitForFunction(() => Arcade.app?.run && Arcade.app.duel?.startAt);
+  assert.deepEqual(await a.evaluate(() => Arcade.app.run.play && HonestArcade.GAMES.length && [Arcade.app.duel.foeName, Arcade.app.duel.id]), ['Omar', await b.evaluate(() => Arcade.app.duel.id)]);
+  // A stranger cannot write the other side's points
+  await a.evaluate(() => Arcade.app.hear('cookies', { m: Arcade.app.duel.id, by: 'stranger', r: 1, sc: 9999999, out: true }));
+  await a.evaluate(() => { Arcade.app.run.g.score = 300; Arcade.app.run.over = true; });
+  await b.waitForFunction(() => /300\s*Mona/.test(document.querySelector('.arc-vs').innerText));
+  await b.evaluate(() => { Arcade.app.run.g.score = 120; Arcade.app.run.over = true; });
+  await a.waitForFunction(() => document.querySelector('.arc-over h3')?.textContent === 'You won!');
+  await b.waitForFunction(() => document.querySelector('.arc-over h3')?.textContent === 'Mona won');
+  // Another round needs both; leaving ends it
+  await a.click('[data-arc=rematch]'); await b.click('[data-arc=rematch]');
+  for (const f of [a, b]) await f.waitForFunction(() => Arcade.app.run && Arcade.app.duel.round === 2);
+  await b.evaluate(() => Arcade.close());
+  await a.waitForFunction(() => /left/.test(document.querySelector('.arc-vs').innerText));
+  assert.deepEqual(errors, []);
 });
