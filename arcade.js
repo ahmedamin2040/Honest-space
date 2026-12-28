@@ -1350,6 +1350,7 @@
   .arc kbd { display: inline-block; font: 700 12px/1 Inter, system-ui, sans-serif; color: #231710; background: #f1e4cb; border-radius: 6px; padding: 5px 7px; box-shadow: 0 2px 0 #a8997c; white-space: nowrap; } .arc kbd.k-a { background: #c23a2e; color: #fffaf0; box-shadow: none; border-radius: 99px; } .arc kbd.k-b { background: #b45f16; color: #fffaf0; box-shadow: none; border-radius: 99px; } .arc kbd.k-c { background: #2f6fb0; color: #fffaf0; box-shadow: none; border-radius: 99px; } .arc kbd.k-d { background: #35805a; color: #fffaf0; box-shadow: none; border-radius: 99px; }
   .arc kbd.k-blue { background: #bfe0fb; box-shadow: 0 2px 0 #6c9cc4; } .arc kbd.k-orange { background: #fbd0a6; box-shadow: 0 2px 0 #c58d58; }
   .arc-over .arc-how { background: #26305a; border-radius: 12px; padding: 10px; display: grid; gap: 8px; } .arc-how div { display: flex; justify-content: center; gap: 5px; } .arc .arc-how .arc-b { min-height: 40px; min-width: 0; padding: 0 10px; font-size: 12.5px; } .arc .arc-how .arc-b[aria-pressed=true] { background: #f1e4cb; color: #231710; }
+  .arc-how > b { font-size: 14px; color: #ffd57e; } .arc-over > div > .arc-go { position: sticky; bottom: -16px; background: #1b2240; padding: 8px 0 16px; margin-bottom: -16px; }
   .arc-how ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .arc-how li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; text-align: start; font-size: 13.5px; color: #fffaf0; } .arc-how li.is-who { color: #ffd57e; font-weight: 700; } .arc-how li span { display: flex; gap: 4px; }
   @media (min-aspect-ratio: 135/100) and (min-width: 600px) {
     .is-touch .arc-stage { grid-template: "vs vs vs" auto "pad screen ab" minmax(0, 1fr) / auto minmax(0, 1fr) auto; } .is-touch .arc-pad, .is-touch .arc-ab { align-self: end; margin-bottom: 4%; }
@@ -1403,8 +1404,7 @@
         <div class="arc-top"><button type="button" class="arc-b" data-arc="menu" aria-label="Games" hidden>‹<span class="arc-word"> Games</span></button><b></b><button type="button" class="arc-b" data-arc="pause" hidden>Pause</button><button type="button" class="arc-b" data-arc="ranks">Ranking</button><button type="button" class="arc-b arc-snd" data-arc="sound" aria-label="Sound" aria-pressed="${!this.quiet}">♪<span class="arc-word"> Sound</span></button><button type="button" class="arc-b" data-arc="green" aria-label="Green screen" aria-pressed="${green}">Green</button><button type="button" class="arc-b" data-arc="close" aria-label="Leave the arcade">✕</button></div>
         <div class="arc-body" style="display:contents"></div></div>`;
       this.box = el.firstElementChild; this.body = el.querySelector(".arc-body");
-      this.device(matchMedia("(pointer: coarse)").matches ? "touch" : "keys");
-      el.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") this.device("touch"); }, true);
+      this.device(["touch", "keys", "pad"][api.load("with", 0) - 1] || (matchMedia("(pointer: coarse)").matches ? "touch" : "keys"));
       el.addEventListener("click", (e) => { e.stopPropagation(); const b = e.target.closest("[data-arc]"); if (b) this.press(b.dataset.arc, b); });
       el.addEventListener("contextmenu", (e) => { if (e.target.closest(".arc-stage")) e.preventDefault(); });
       this.onKey = (e) => this.key(e);
@@ -1456,9 +1456,9 @@
       else if (what === "sound") this.setSound(this.quiet);
       else if (what === "menu") this.menu();
       else if (what === "play") this.solo(id);
-      else if (what === "again") this.solo(this.game.id, this.mode);
-      else if (what === "how") { const at = b.closest(".arc-how"), tip = at.nextElementSibling, dev = b.dataset.dev; if (tip?.tagName === "P") tip.remove(); at.outerHTML = this.how(this.game, dev); this.body.querySelector(`.arc-how [data-dev=${dev}]`)?.focus({ preventScroll: true }); }
-      else if (what === "begin") { this.api.keep("how-" + this.game.id, 1); this.show("pause", true); this.start({}); }
+      else if (what === "again") this.solo(this.game.id, this.mode, true);
+      else if (what === "how") this.choose(b.dataset.dev);
+      else if (what === "begin") { this.show("pause", true); this.start({}); }
       else if (what === "mode") this.solo(this.game.id, b.dataset.mode);
       else if (what === "pause") this.pause(!this.paused);
       else if (what === "green") { green = !green; this.api.keep("green", green ? 1 : 0); b.setAttribute("aria-pressed", String(green)); if (this.run) this.paint(); else this.art(); }
@@ -1486,14 +1486,14 @@ ${this.touchPad(game)}</div><div class="arc-keys"></div>`;
         if (from === "arc-ab") return { zone: from, k: document.elementFromPoint(e.clientX, e.clientY)?.dataset?.k || (this.held.get(e.pointerId)?.k ?? null) };
         return from === "tap" ? { zone: from, k: "a" } : null;
       };
-      const down = (e) => { if (e.target.closest("button")) return; const w = which(e); if (!w) return; e.preventDefault(); if (w.k === "d" && HOW[game.id].latch) this.latch = !this.latch; this.held.set(e.pointerId, w); this.sync(); };
+      const down = (e) => { if (e.target.closest("button")) return; const w = which(e); if (!w) return; e.preventDefault(); if (this.dev !== "touch") return; if (w.k === "d" && HOW[game.id].latch) this.latch = !this.latch; this.held.set(e.pointerId, w); this.sync(); };
       const move = (e) => { if (!this.held.has(e.pointerId)) return; this.held.set(e.pointerId, which(e) || { zone: this.held.get(e.pointerId).zone, k: null }); this.sync(); };
       const up = (e) => { if (this.held.delete(e.pointerId)) this.sync(); };
       st.addEventListener("pointerdown", down); st.addEventListener("pointermove", move); for (const t of ["pointerup", "pointercancel"]) { st.addEventListener(t, up); }
       st.addEventListener("pointerdown", (e) => { try { st.setPointerCapture(e.pointerId); } catch {} if (e.target.closest("button")) try { st.releasePointerCapture(e.pointerId); } catch {} });
     }
     // ---- what to press: words on the touch buttons, a line under the screen, and a card
-    device(d) { // the last thing touched: touch, keys or pad
+    device(d) { // touch, keys or pad: what the person chose. Only that plays, and only that is shown.
       if (this.dev === d) return; this.dev = d; this.box.classList.toggle("is-touch", d === "touch"); this.strip();
     }
     touchPad(game) {
@@ -1511,19 +1511,23 @@ ${this.touchPad(game)}</div><div class="arc-keys"></div>`;
     chips(keys) { return keys.map((k) => (k.startsWith("<") ? k : `<kbd>${k}</kbd>`)).join(""); }
     strip() {
       const el = this.body?.querySelector(".arc-keys"); if (!el || !this.game) return;
-      const line = (who) => this.keysOf(this.game, this.dev === "touch" ? "keys" : this.dev, who).map(([what, keys]) => `<span>${this.chips(keys.slice(0, 1))} ${what}</span>`).join("");
-      el.innerHTML = this.mode === "local" && this.dev !== "pad" ? `<div><b>Blue</b>${line(0)}</div><div><b>Orange</b>${line(1)}</div>` : `${line()}${this.duel ? "" : `<span>${this.chips([this.dev === "pad" ? "Start" : "P"])} Pause</span>`}`;
+      const list = (dev, who) => this.keysOf(this.game, dev, who).map(([what, keys]) => `<span>${this.chips(keys.slice(0, 1))} ${what}</span>`).join(""), pads = this.awake?.size || 0;
+      el.innerHTML = this.mode === "local" ? `<div><b>Blue</b>${pads > 1 ? list("pad") : list("keys", 0)}</div><div><b>Orange</b>${pads ? list("pad") : list("keys", 1)}</div>` : `${list(this.dev)}${this.duel ? "" : `<span>${this.chips([this.dev === "pad" ? "Start" : "P"])} Pause</span>`}`;
     }
-    how(game, dev = this.dev, bare) {
+    choose(dev) { this.chosen = true; this.api.keep("with", ["touch", "keys", "pad"].indexOf(dev) + 1); this.held.clear(); this.keys = {}; this.touch = this.tapped = null; this.device(dev); this.rehow(); this.body.querySelector(`.arc-how [data-dev=${dev}]`)?.focus({ preventScroll: true }); }
+    rehow() { const at = this.body?.querySelector(".arc-how"); if (at) { const tip = at.nextElementSibling; if (tip?.classList.contains("arc-tip")) tip.remove(); at.outerHTML = this.how(this.game); } }
+    how(game) {
+      const dev = this.dev;
       const h = HOW[game.id], row = ([what, keys]) => `<li>${what}<span>${this.chips(keys)}</span></li>`;
       let list = this.keysOf(game, dev).map(row).join("");
-      if (game.live && dev === "keys" && !bare) { // both people side by side
+      if (dev === "pad" && !this.awake?.size) list = `<li class="is-who">Connect the controller and press any button on it.</li>${list}`;
+      if (game.live && dev === "keys") { // both people side by side
         const two = [0, 1].map((w) => this.keysOf(game, dev, w)), chip = (w, k) => `<kbd class="k-${w ? "orange" : "blue"}">${k}</kbd>`;
         list += `<li class="is-who">Two on one keyboard<span>${chip(0, "Blue")}${chip(1, "Orange")}</span></li>${two[0].map(([what, keys], n) => `<li>${what}<span>${chip(0, keys[0])}${chip(1, two[1][n][1][0])}</span></li>`).join("")}`;
       }
-      if (game.live && dev === "touch" && !bare) list += "<li>Two on one tablet: connect a keyboard, or two controllers.</li>";
-      if (game.live && dev === "pad" && !bare) list += "<li>Two controllers: the first is Blue, the second Orange.</li>";
-      return `<div class="arc-how">${bare ? "" : `<div>${[["touch", "Touch"], ["keys", "Keyboard"], ["pad", "Controller"]].map(([d, n]) => `<button type="button" class="arc-b" data-arc="how" data-dev="${d}" aria-pressed="${d === dev}">${n}</button>`).join("")}</div>`}<ul>${list}</ul></div>${h.tip && !bare ? `<p>${h.tip}</p>` : ""}`;
+      if (game.live && dev === "touch") list += "<li>Two on one tablet: connect a keyboard, or two controllers.</li>";
+      if (game.live && dev === "pad") list += "<li>Two controllers: the first is Blue, the second Orange.</li>";
+      return `<div class="arc-how"><b>Play with</b><div>${[["touch", "Touch"], ["keys", "Keyboard"], ["pad", "Controller"]].map(([d, n]) => `<button type="button" class="arc-b" data-arc="how" data-dev="${d}" aria-pressed="${d === dev}">${n}</button>`).join("")}</div><ul>${list}</ul></div>${h.tip ? `<p class="arc-tip">${h.tip}</p>` : ""}`;
     }
     sync() {
       const on = new Set([...this.held.values()].flatMap((h) => (h.k ? h.k.split(" ") : []))); if (this.game && HOW[this.game.id].latch) { if (this.latch) on.add("d"); else on.delete("d"); } // one tap on Sprint keeps it on
@@ -1535,14 +1539,16 @@ ${this.touchPad(game)}</div><div class="arc-keys"></div>`;
     pads() {
       let list = [];
       for (const n of [navigator, (() => { try { return window.parent.navigator; } catch { return null; } })()]) { try { list = [...(n?.getGamepads?.() || [])].filter((p) => p && p.connected && p.buttons.length > 1); } catch {} if (list.length) break; }
-      if (list[0]?.id) this.padName = list[0].id; const map = this.game && HOW[this.game.id].pad;
+      // Only a controller somebody has pressed counts: some mice, keyboards and drivers look like one and lean to a side
+      this.padsAt ||= {}; this.awake ||= new Set();
+      list = list.filter((p) => { const now = p.buttons.map((b) => (b.pressed ? 1 : 0)).join(""), was = this.padsAt[p.index || 0]; this.padsAt[p.index || 0] = now; if (was !== undefined && was !== now && !this.awake.has(p.index || 0)) { this.awake.add(p.index || 0); this.padName = p.id || ""; if (!this.chosen && !this.run) this.device("pad"); this.strip(); this.rehow(); } return this.awake.has(p.index || 0); });
+      const map = this.game && HOW[this.game.id].pad;
       return list.map((p) => { const on = (i) => Boolean(p.buttons[i]?.pressed || p.buttons[i]?.value > 0.4), x = p.axes[0] || 0, y = p.axes[1] || 0; return { left: on(14) || x < -0.4, right: on(15) || x > 0.4, up: on(12) || y < -0.5, down: on(13) || y > 0.5, a: on(0), ...Object.fromEntries(["b", "c", "d"].map((k) => [k, (map ? map[k] || [] : k === "b" ? [1, 2, 7] : []).some(on)])), start: on(9), back: on(1) }; });
     }
     padMenu() { // outside a game the controller moves between the buttons
       const pads = this.pads(), was = this.padWas || {}, now = {};
       if (pads.length) this.padSeen = true; else if (!this.padSeen) return;
       for (const k of ["left", "right", "up", "down", "a", "back", "start"]) now[k] = pads.some((p) => p[k]);
-      if (Object.values(now).some(Boolean)) this.device("pad");
       this.padWas = now; const hit = (k) => now[k] && !was[k];
       if (document.hidden) return;
       if (hit("start") && this.run && !this.duel) { this.pause(!this.paused); return; }
@@ -1556,11 +1562,11 @@ ${this.touchPad(game)}</div><div class="arc-keys"></div>`;
       for (const b of all) { const [u, v] = c(b), ahead = (side ? u - x : v - y) * sign, off = Math.abs(side ? v - y : u - x), far = ahead + off * 2.5; if (ahead > 4 && far < near) { near = far; best = b; } }
       best?.focus();
     }
-    input() { const pads = this.pads(), mine = this.mode === "local" ? (pads.length > 1 ? pads.slice(0, 1) : []) : pads; const out = {}; for (const k of ALL) out[k] = Boolean(this.keys[k] || this.touch?.has(k) || this.tapped?.has(k) || mine.some((p) => p[k])); this.tapped = null; return out; }
+    input() { const pads = this.pads(), mine = this.mode === "local" ? (pads.length > 1 ? pads.slice(0, 1) : []) : this.dev === "pad" ? pads : []; const out = {}; for (const k of ALL) out[k] = Boolean(this.keys[k] || this.touch?.has(k) || this.tapped?.has(k) || mine.some((p) => p[k])); this.tapped = null; return out; }
     input2() { const pads = this.pads(), p = pads[1] || pads[0], out = {}; for (const k of ALL) out[k] = Boolean(this.keys2?.[k] || p?.[k]); return out; }
     key(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const down = e.type === "keydown"; if (down) this.device("keys");
+      const down = e.type === "keydown";
       if (e.code === "Escape") { if (down) { e.preventDefault(); e.stopPropagation(); if (this.view !== "menu") this.menu(); else this.api.close(); } return; }
       if (e.code === "Tab" && down) { const all = [...this.el.querySelectorAll("button")].filter((b) => b.offsetParent), edge = e.shiftKey ? all[0] : all.at(-1); if (document.activeElement === edge || !this.el.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? all.at(-1) : all[0])?.focus(); } return; }
       if (!this.run) return;
@@ -1568,7 +1574,7 @@ ${this.touchPad(game)}</div><div class="arc-keys"></div>`;
       let k = KEYS[e.code]; if (k === "d" && !HOW[this.game.id].d && e.code.startsWith("Shift")) k = "b"; // Shift sprints where there is a sprint
       const over = !this.body.querySelector(".arc-over")?.hidden;
       if (this.mode === "local" && PAIR[e.code] && !(over && down)) { const [who, b] = PAIR[e.code]; e.preventDefault(); e.stopPropagation(); (who ? this.keys2 : this.keys)[b] = down; return; }
-      if (!k || (over && down) || this.mode === "local") return; // the buttons on the card work as usual
+      if (!k || (over && down) || this.mode === "local" || this.dev !== "keys") return; // the buttons on the card work as usual
       e.preventDefault(); e.stopPropagation(); this.keys[k] = down;
       if (down) (this.tapped ||= new Set()).add(k);
     }
@@ -1600,12 +1606,12 @@ ${this.touchPad(game)}</div><div class="arc-keys"></div>`;
     stop() { cancelAnimationFrame(this.raf); this.music(false); this.run = null; this.keys = {}; this.held.clear(); this.touch = this.tapped = null; }
     card(html) { const o = this.body.querySelector(".arc-over"); if (!o) return; o.hidden = !html; this.box.classList.toggle("has-card", Boolean(html)); o.innerHTML = html ? `<div>${html}</div>` : ""; if (html) { this.keys = {}; this.keys2 = {}; this.held.clear(); this.sync(); o.querySelector(".hot")?.focus({ preventScroll: true }); } }
 
-    solo(id, mode) {
-      const game = GAMES.find((g) => g.id === id); this.leaveDuel(); this.stage(game); this.mode = mode || "";
-      if (mode || (!game.live && this.api.load("how-" + id, 0))) { this.start({ mode }); return; }
+    solo(id, mode, quick) {
+      const game = GAMES.find((g) => g.id === id); this.leaveDuel(); this.stage(game); this.mode = mode || ""; if (mode === "local" && this.dev === "touch") this.device("keys");
+      if (mode || quick) { this.start({ mode }); return; }
       this.show("pause", false); new Run(game, { seed: 97 }).draw(this.ctx);
-      if (!game.live) { this.card(`<h3>How to play</h3>${this.how(game)}<div class="arc-go"><button type="button" class="arc-b hot" data-arc="begin">Start</button></div>`); return; } // only the first time
-      this.card(`<h3>${game.name}</h3><div class="arc-go"><button type="button" class="arc-b hot" data-arc="mode" data-mode="bot">Play the bot</button><button type="button" class="arc-b" data-arc="mode" data-mode="local">Two on this device</button><button type="button" class="arc-b" data-arc="ask" data-game="${id}">Friend online</button></div>${this.how(game)}`);
+      if (!game.live) { this.card(`<h3>${game.name}</h3>${this.how(game)}<div class="arc-go"><button type="button" class="arc-b hot" data-arc="begin">Start</button></div>`); return; }
+      this.card(`<h3>${game.name}</h3>${this.how(game)}<div class="arc-go"><button type="button" class="arc-b hot" data-arc="mode" data-mode="bot">Play the bot</button><button type="button" class="arc-b" data-arc="mode" data-mode="local">Two on this device</button><button type="button" class="arc-b" data-arc="ask" data-game="${id}">Friend online</button></div>`);
     }
     pause(on) {
       if (!this.run || this.duel || this.run.over || this.paused === on) return; // a match does not wait
@@ -1752,7 +1758,7 @@ ${this.touchPad(game)}</div><div class="arc-keys"></div>`;
       const n = d.round, tick = () => {
         if (this.duel !== d || d.round !== n || d.done) return;
         const left = Math.ceil((d.startAt - Date.now()) / 1000);
-        if (left > 0) { this.card(`<h3>You vs ${esc(d.foeName)}</h3><div class="arc-count">${left}</div>${this.how(this.game, this.dev, true)}`); setTimeout(tick, 200); } else this.start({ duel: true, seed: hash(`${d.id}:${n}`), ...(this.game.live ? { mode: "net", side: d.host ? 0 : 1, names: d.host ? ["You", d.foeName] : [d.foeName, "You"] } : {}) });
+        if (left > 0) { const c = this.body.querySelector(".arc-count"); if (c) c.textContent = left; else this.card(`<h3>You vs ${esc(d.foeName)}</h3><div class="arc-count">${left}</div>${this.how(this.game)}`); setTimeout(tick, 200); } else this.start({ duel: true, seed: hash(`${d.id}:${n}`), ...(this.game.live ? { mode: "net", side: d.host ? 0 : 1, names: d.host ? ["You", d.foeName] : [d.foeName, "You"] } : {}) });
       };
       tick();
     }
