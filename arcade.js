@@ -654,11 +654,12 @@
         if (mode === "bot") foe = bot.input(S);
         else if (mode === "local") foe = bits(other || {});
         else if (me === 0) { // host: use the friend's buttons one by one, in their order
-          while (net.queue.length > 14) { net.foe = net.queue.shift(); net.done += 1; }
-          if (net.queue.length) { net.foe = net.queue.shift(); net.done += 1; }
+          let late = 0; // after a hiccup of the line: catch up, but never lose a press
+          while (net.queue.length > 14) { late |= net.queue.shift() & 240; net.done += 1; }
+          if (net.queue.length) { net.foe = net.queue.shift() | late; net.done += 1; }
           foe = net.foe;
           // Fair play on a slow line: my own buttons wait a moment (up to a twentieth of a second), and the guest hears of them early
-          net.own.push(mine); const hold = Math.min(3, Math.round(net.trip / 6)); if (net.own.length > hold) net.mine = net.own.shift(); if (net.own.length > hold) net.mine = net.own.shift(); mine = net.mine;
+          net.own.push(mine); const hold = Math.min(3, Math.round(net.trip / 6)); let skip = 0; if (net.own.length > hold + 1) skip = net.own.shift() & 240; if (net.own.length > hold) net.mine = net.own.shift() | skip; mine = net.mine;
         } else { net.tick += 1; net.sent.push(mine); if (net.sent.length > 90) net.sent.shift(); if (net.next.length) net.foe = net.next.shift(); foe = net.foe; net.quiet += STEP; }
         if (mode === "net" && me) { S[Q.EV] = 0; if (net.quiet < 1.5 && S[Q.PHASE] !== 3) { const was = Float64Array.from(S); Q.step(S, foe, mine, STEP); if (S[Q.PHASE] === 3) S.set(was); } if (S[Q.PHASE] === 3) S[Q.EV] = 0; for (let k = 0; k < off.length; k++) off[k] *= 0.86; } else Q.step(S, mine, foe, STEP);
         if (S[Q.EV]) o.listen(S[Q.EV], S, m);
@@ -666,7 +667,7 @@
         if (S[Q.PHASE] === 3 && !ended) { ended = true; finish(); }
       },
       // What this side tells the other, about twenty times a second
-      out() { if (!me) { net.at[++net.last % 64] = m.frame; return { t: net.last, ok: net.done, s: Q.pack(S), b: net.mine, q: net.own.map(letter).join("") }; } return { t: net.tick, a: net.seen, k: net.sent.slice(-40).map(letter).join("") }; },
+      out() { if (!me) { net.at[++net.last % 64] = m.frame; return { t: net.last, ok: net.done, s: Q.pack(S), b: net.mine, q: net.own.map(letter).join("") }; } return { t: net.tick, a: net.seen, k: net.sent.slice(-60).map(letter).join("") }; },
       hear(h) {
         if (!h || typeof h !== "object") return;
         const t = Math.floor(Number(h.t)); if (!Number.isFinite(t)) return;
@@ -1368,9 +1369,11 @@
   const hz = (n) => 440 * 2 ** ((n - 69) / 12);
 
   const SOUNDS = { shoot: [[720, 0.07, -420]], hit: [[240, 0.09, -120]], tick: [[520, 0.035, 0]], jump: [[300, 0.12, 260]], flap: [[420, 0.07, 160]], bonus: [[660, 0.07, 0], [880, 0.09, 0]], win: [[523, 0.09, 0], [659, 0.09, 0], [784, 0.16, 0]], lose: [[330, 0.13, -90], [220, 0.22, -110]] };
-  const KEYS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", KeyA: "left", KeyD: "right", KeyW: "up", KeyS: "down", Space: "a", KeyZ: "a", KeyJ: "a", Enter: "a", KeyX: "b", KeyK: "b", KeyC: "c", KeyL: "c", KeyV: "d", KeyI: "d", ShiftLeft: "d", ShiftRight: "d" };
-  // Two people at one keyboard: [who, button]
-  const PAIR = { KeyA: [0, "left"], KeyD: [0, "right"], KeyW: [0, "up"], KeyS: [0, "down"], KeyF: [0, "a"], KeyG: [0, "b"], KeyR: [0, "c"], KeyT: [0, "d"], ArrowLeft: [1, "left"], ArrowRight: [1, "right"], ArrowUp: [1, "up"], ArrowDown: [1, "down"], KeyK: [1, "a"], KeyL: [1, "b"], KeyI: [1, "c"], KeyO: [1, "d"] };
+  // One person: the arrows with Z X C V. A and B also do what A and B do on a controller.
+  const KEYS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", KeyZ: "a", Space: "a", Enter: "a", KeyA: "a", KeyX: "b", KeyB: "b", KeyC: "c", KeyV: "d", ShiftLeft: "d", ShiftRight: "d" };
+  // Two people at one keyboard
+  const ARROWS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", KeyK: "a", KeyL: "b", KeyI: "c", KeyO: "d" };
+  const WASD = { KeyA: "left", KeyD: "right", KeyW: "up", KeyS: "down", KeyF: "a", KeyG: "b", KeyR: "c", KeyT: "d" };
   const ALL = ["left", "right", "up", "down", "a", "b", "c", "d"];
   // What every game is played with. move: lr or all; two words for a button: with and without the ball (shooting, in goal).
   // pad: the numbers of the controller's buttons; without it A = 0, B = 1, 2 or 7.
@@ -1392,6 +1395,7 @@
   const WAIT_GONE = 14000;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+  let with_ = ""; // what was chosen, until the page is opened again
   class Machine {
     constructor(api) {
       this.api = api; this.keys = {}; this.held = new Map(); this.run = null; this.duel = null; this.paused = false;
@@ -1404,7 +1408,7 @@
         <div class="arc-top"><button type="button" class="arc-b" data-arc="menu" aria-label="Games" hidden>‹<span class="arc-word"> Games</span></button><b></b><button type="button" class="arc-b" data-arc="pause" hidden>Pause</button><button type="button" class="arc-b" data-arc="ranks">Ranking</button><button type="button" class="arc-b arc-snd" data-arc="sound" aria-label="Sound" aria-pressed="${!this.quiet}">♪<span class="arc-word"> Sound</span></button><button type="button" class="arc-b" data-arc="green" aria-label="Green screen" aria-pressed="${green}">Green</button><button type="button" class="arc-b" data-arc="close" aria-label="Leave the arcade">✕</button></div>
         <div class="arc-body" style="display:contents"></div></div>`;
       this.box = el.firstElementChild; this.body = el.querySelector(".arc-body");
-      this.device(["touch", "keys", "pad"][api.load("with", 0) - 1] || (matchMedia("(pointer: coarse)").matches ? "touch" : "keys"));
+      this.device(with_ || (matchMedia("(pointer: coarse)").matches ? "touch" : "keys")); this.chosen = Boolean(with_); this.seats = ["arrows", "wasd"];
       el.addEventListener("click", (e) => { e.stopPropagation(); const b = e.target.closest("[data-arc]"); if (b) this.press(b.dataset.arc, b); });
       el.addEventListener("contextmenu", (e) => { if (e.target.closest(".arc-stage")) e.preventDefault(); });
       this.onKey = (e) => this.key(e);
@@ -1458,6 +1462,9 @@
       else if (what === "play") this.solo(id);
       else if (what === "again") this.solo(this.game.id, this.mode, true);
       else if (what === "how") this.choose(b.dataset.dev);
+      else if (what === "sit") this.sit(Number(b.dataset.who), b.dataset.seat);
+      else if (what === "learn") { this.learn = ["a", "b", "c", "d"].filter((k) => HOW[this.game.id][k]); this.learnWas = null; this.rehow(); }
+      else if (what === "begin" && this.mode === "local") this.solo(this.game.id, "local", true);
       else if (what === "begin") { this.show("pause", true); this.start({}); }
       else if (what === "mode") this.solo(this.game.id, b.dataset.mode);
       else if (what === "pause") this.pause(!this.paused);
@@ -1493,41 +1500,41 @@ ${this.touchPad(game)}</div><div class="arc-keys"></div>`;
       st.addEventListener("pointerdown", (e) => { try { st.setPointerCapture(e.pointerId); } catch {} if (e.target.closest("button")) try { st.releasePointerCapture(e.pointerId); } catch {} });
     }
     // ---- what to press: words on the touch buttons, a line under the screen, and a card
-    device(d) { // touch, keys or pad: what the person chose. Only that plays, and only that is shown.
+    device(d) { // touch, keys or pad: what the person chose, and what the screen shows. It never changes during a game.
       if (this.dev === d) return; this.dev = d; this.box.classList.toggle("is-touch", d === "touch"); this.strip();
     }
     touchPad(game) {
       const h = HOW[game.id], set = ["c", "b", "d", "a"].filter((k) => h[k]);
       return `${h.move ? `<div class="arc-pad${h.move === "lr" ? " is-lr" : ""}" aria-hidden="true">${(h.move === "lr" ? [["left", "◀"], ["right", "▶"]] : [["up", "▲"], ["left", "◀"], ["right", "▶"], ["down", "▼"]]).map(([k, c]) => `<i data-k="${k}">${c}</i>`).join("")}</div>` : ""}${set.length ? `<div class="arc-ab is-${set.length}" aria-hidden="true">${set.map((k) => `<i data-k="${k}">${word(h[k], 0)}</i>`).join("")}</div>` : ""}`;
     }
-    keysOf(game, dev, who) { // [what it does, what to press]
-      const h = HOW[game.id], sony = /sony|054c|dual|playstation/i.test(this.padName || ""), xbox = this.padName && !sony, name = (n) => { const x = ["A", "B", "X", "Y", "LB", "RB", "LT", "RT"][n], p = ["✕", "○", "□", "△", "L1", "R1", "L2", "R2"][n]; return sony ? p : xbox ? x : `${x} / ${p}`; };
-      const list = [], put = (what, ...keys) => list.push([what, keys]);
-      if (dev === "keys" && who !== undefined) { if (h.move) put(h.go, who ? "↑ ← ↓ →" : "W A S D"); ["a", "b", "c", "d"].forEach((k, i) => h[k] && put(words(h[k]), (who ? "KLIO" : "FGRT")[i])); return list; }
-      if (h.move) put(h.go, ...(dev === "keys" ? (h.move === "lr" ? ["← →", "A D"] : ["↑ ← ↓ →", "W A S D"]) : dev === "pad" ? ["Left stick"] : [h.move === "lr" ? "◀ ▶" : "◀ ▲ ▼ ▶"]));
-      for (const k of ["a", "b", "c", "d"]) if (h[k]) put(words(h[k]), ...(dev === "keys" ? { a: ["Z", "Space"], b: h.d ? ["X"] : ["X", "Shift"], c: ["C"], d: ["V", "Shift"] }[k] : dev === "pad" ? [...(k === "a" ? [0] : h.pad?.[k] || [1, 7])].map(name) : h.tap ? ["Tap anywhere"] : [`<kbd class="k-${k}">${word(h[k], 0)}</kbd>`]));
+    keysOf(game, dev) { // [what it does, what to press]
+      const h = HOW[game.id], sony = /sony|054c|dual|playstation/i.test(this.padName || ""), xbox = this.padName && !sony, name = (n) => { if (this.odd) return `Button ${n + 1}`; const x = ["A", "B", "X", "Y", "LB", "RB", "LT", "RT"][n], p = ["✕", "○", "□", "△", "L1", "R1", "L2", "R2"][n]; return sony ? p : xbox ? x : `${x} / ${p}`; };
+      const list = [], put = (what, ...keys) => list.push([what, keys]), four = ["a", "b", "c", "d"];
+      if (dev === "two" || dev === "wasd") { if (h.move) put(h.go, dev === "two" ? "↑ ← ↓ →" : "W A S D"); four.forEach((k, i) => h[k] && put(words(h[k]), (dev === "two" ? "KLIO" : "FGRT")[i])); return list; }
+      if (h.move) put(h.go, dev === "keys" ? (h.move === "lr" ? "← →" : "↑ ← ↓ →") : dev === "pad" ? "Left stick" : h.move === "lr" ? "◀ ▶" : "◀ ▲ ▼ ▶");
+      for (const k of four) if (h[k]) put(words(h[k]), ...(dev === "keys" ? { a: ["Z", "Space"], b: h.d ? ["X"] : ["X", "Shift"], c: ["C"], d: ["V", "Shift"] }[k] : dev === "pad" ? this.padFor(game, k).map(name) : h.tap ? ["Tap anywhere"] : [`<kbd class="k-${k}">${word(h[k], 0)}</kbd>`]));
       return list;
     }
+    padFor(game, k) { const own = this.api.load(`pad-${game.id}-${k}`, 0); return own ? [own - 1] : k === "a" ? [0] : HOW[game.id].pad ? HOW[game.id].pad[k] || [] : k === "b" ? [1, 2, 7] : []; } // own: set by hand
+    seat(i) { const v = this.seats[i]; return v === "arrows" ? (this.seats[1 - i] === "wasd" ? "two" : "keys") : v; }
     chips(keys) { return keys.map((k) => (k.startsWith("<") ? k : `<kbd>${k}</kbd>`)).join(""); }
     strip() {
       const el = this.body?.querySelector(".arc-keys"); if (!el || !this.game) return;
-      const list = (dev, who) => this.keysOf(this.game, dev, who).map(([what, keys]) => `<span>${this.chips(keys.slice(0, 1))} ${what}</span>`).join(""), pads = this.awake?.size || 0;
-      el.innerHTML = this.mode === "local" ? `<div><b>Blue</b>${pads > 1 ? list("pad") : list("keys", 0)}</div><div><b>Orange</b>${pads ? list("pad") : list("keys", 1)}</div>` : `${list(this.dev)}${this.duel ? "" : `<span>${this.chips([this.dev === "pad" ? "Start" : "P"])} Pause</span>`}`;
+      const list = (dev) => this.keysOf(this.game, dev).map(([what, keys]) => `<span>${this.chips(keys.slice(0, 1))} ${what}</span>`).join("");
+      el.innerHTML = this.mode === "local" ? ["Blue", "Orange"].map((n, i) => `<div><b>${n}</b>${list(this.seat(i))}</div>`).join("") : `${list(this.dev)}${this.duel ? "" : `<span>${this.chips([this.dev === "pad" ? "Start" : "P"])} Pause</span>`}`;
     }
-    choose(dev) { this.chosen = true; this.api.keep("with", ["touch", "keys", "pad"].indexOf(dev) + 1); this.held.clear(); this.keys = {}; this.touch = this.tapped = null; this.device(dev); this.rehow(); this.body.querySelector(`.arc-how [data-dev=${dev}]`)?.focus({ preventScroll: true }); }
+    choose(dev) { this.chosen = true; with_ = dev; this.learn = null; this.held.clear(); this.keys = {}; this.touch = this.tapped = null; this.device(dev); this.rehow(); this.body.querySelector(`.arc-how [data-dev=${dev}]`)?.focus({ preventScroll: true }); }
     rehow() { const at = this.body?.querySelector(".arc-how"); if (at) { const tip = at.nextElementSibling; if (tip?.classList.contains("arc-tip")) tip.remove(); at.outerHTML = this.how(this.game); } }
+    sit(i, v) { const other = 1 - i, was = this.seats[i]; this.seats[i] = v; if (this.seats[other] === v && !(v === "pad" && (this.awake?.size || 0) > 1)) this.seats[other] = was; this.keys = {}; this.keys2 = {}; this.strip(); this.rehow(); this.body.querySelector(`.arc-how [data-who="${i}"][data-seat=${v}]`)?.focus({ preventScroll: true }); }
     how(game) {
-      const dev = this.dev;
-      const h = HOW[game.id], row = ([what, keys]) => `<li>${what}<span>${this.chips(keys)}</span></li>`;
-      let list = this.keysOf(game, dev).map(row).join("");
-      if (dev === "pad" && !this.awake?.size) list = `<li class="is-who">Connect the controller and press any button on it.</li>${list}`;
-      if (game.live && dev === "keys") { // both people side by side
-        const two = [0, 1].map((w) => this.keysOf(game, dev, w)), chip = (w, k) => `<kbd class="k-${w ? "orange" : "blue"}">${k}</kbd>`;
-        list += `<li class="is-who">Two on one keyboard<span>${chip(0, "Blue")}${chip(1, "Orange")}</span></li>${two[0].map(([what, keys], n) => `<li>${what}<span>${chip(0, keys[0])}${chip(1, two[1][n][1][0])}</span></li>`).join("")}`;
+      const dev = this.dev, h = HOW[game.id], row = ([what, keys]) => `<li>${what}<span>${this.chips(keys)}</span></li>`, tip = h.tip ? `<p class="arc-tip">${h.tip}</p>` : "", tab = (on, data, n) => `<button type="button" class="arc-b" ${data} aria-pressed="${on}">${n}</button>`;
+      if (this.mode === "local") { // each of the two chooses
+        const lists = [0, 1].map((i) => this.keysOf(game, this.seat(i))), chip = (i, k) => `<kbd class="k-${i ? "orange" : "blue"}">${k}</kbd>`, need = this.seats.filter((v) => v === "pad").length > (this.awake?.size || 0);
+        return `<div class="arc-how">${["Blue", "Orange"].map((n, i) => `<div class="arc-seat"><b>${n}</b>${[["arrows", "Arrows"], ["wasd", "W A S D"], ["pad", "Controller"]].map(([v, t]) => tab(this.seats[i] === v, `data-arc="sit" data-who="${i}" data-seat="${v}"`, t)).join("")}</div>`).join("")}<ul>${need ? '<li class="is-who">Connect the controller and press any button on it.</li>' : ""}${lists[0].map(([what, keys], n) => `<li>${what}<span>${chip(0, keys[0])}${chip(1, lists[1][n][1][0])}</span></li>`).join("")}</ul></div>${tip}`;
       }
-      if (game.live && dev === "touch") list += "<li>Two on one tablet: connect a keyboard, or two controllers.</li>";
-      if (game.live && dev === "pad") list += "<li>Two controllers: the first is Blue, the second Orange.</li>";
-      return `<div class="arc-how"><b>Play with</b><div>${[["touch", "Touch"], ["keys", "Keyboard"], ["pad", "Controller"]].map(([d, n]) => `<button type="button" class="arc-b" data-arc="how" data-dev="${d}" aria-pressed="${d === dev}">${n}</button>`).join("")}</div><ul>${list}</ul></div>${h.tip ? `<p class="arc-tip">${h.tip}</p>` : ""}`;
+      let list = this.keysOf(game, dev).map(row).join("");
+      if (dev === "pad") list = this.learn ? `<li class="is-who">Press the button for: ${words(h[this.learn[0]])}</li>` : `${this.awake?.size ? "" : '<li class="is-who">Connect the controller and press any button on it.</li>'}${list}<li>These are the buttons of the controller, not letters of the keyboard.</li><li>A button does something else?<button type="button" class="arc-b" data-arc="learn">Set the buttons</button></li>`;
+      return `<div class="arc-how"><b>Play with</b><div>${[["touch", "Touch"], ["keys", "Keyboard"], ["pad", "Controller"]].map(([d, n]) => tab(d === dev, `data-arc="how" data-dev="${d}"`, n)).join("")}</div><ul>${list}</ul></div>${tip}`;
     }
     sync() {
       const on = new Set([...this.held.values()].flatMap((h) => (h.k ? h.k.split(" ") : []))); if (this.game && HOW[this.game.id].latch) { if (this.latch) on.add("d"); else on.delete("d"); } // one tap on Sprint keeps it on
@@ -1541,47 +1548,58 @@ ${this.touchPad(game)}</div><div class="arc-keys"></div>`;
       for (const n of [navigator, (() => { try { return window.parent.navigator; } catch { return null; } })()]) { try { list = [...(n?.getGamepads?.() || [])].filter((p) => p && p.connected && p.buttons.length > 1); } catch {} if (list.length) break; }
       // Only a controller somebody has pressed counts: some mice, keyboards and drivers look like one and lean to a side
       this.padsAt ||= {}; this.awake ||= new Set();
-      list = list.filter((p) => { const now = p.buttons.map((b) => (b.pressed ? 1 : 0)).join(""), was = this.padsAt[p.index || 0]; this.padsAt[p.index || 0] = now; if (was !== undefined && was !== now && !this.awake.has(p.index || 0)) { this.awake.add(p.index || 0); this.padName = p.id || ""; if (!this.chosen && !this.run) this.device("pad"); this.strip(); this.rehow(); } return this.awake.has(p.index || 0); });
-      const map = this.game && HOW[this.game.id].pad;
-      return list.map((p) => { const on = (i) => Boolean(p.buttons[i]?.pressed || p.buttons[i]?.value > 0.4), x = p.axes[0] || 0, y = p.axes[1] || 0; return { left: on(14) || x < -0.4, right: on(15) || x > 0.4, up: on(12) || y < -0.5, down: on(13) || y > 0.5, a: on(0), ...Object.fromEntries(["b", "c", "d"].map((k) => [k, (map ? map[k] || [] : k === "b" ? [1, 2, 7] : []).some(on)])), start: on(9), back: on(1) }; });
+      list = list.filter((p) => { const now = p.buttons.map((b) => (b.pressed ? 1 : 0)).join(""), was = this.padsAt[p.index || 0]; this.padsAt[p.index || 0] = now; if (was !== undefined && was !== now && !this.awake.has(p.index || 0)) { this.awake.add(p.index || 0); this.padName = p.id || ""; this.odd = p.mapping !== undefined && p.mapping !== "standard"; if (this.seats[1] !== "pad" && !this.sat) { this.sat = true; this.seats = ["arrows", "pad"]; } if (!this.run || this.paused) { this.strip(); this.rehow(); } } return this.awake.has(p.index || 0); });
+      const map = Object.fromEntries(["a", "b", "c", "d"].map((k) => [k, this.game && HOW[this.game.id][k] ? this.padFor(this.game, k) : k === "a" ? [0] : []]));
+      this.padsNow = list.flatMap((p) => p.buttons.map((b, i) => (b.pressed && (i < 12 || i > 15) ? i : -1)).filter((i) => i >= 0));
+      return list.map((p) => { const on = (i) => Boolean(p.buttons[i]?.pressed || p.buttons[i]?.value > 0.4), x = p.axes[0] || 0, y = p.axes[1] || 0; return { left: on(14) || x < -0.4, right: on(15) || x > 0.4, up: on(12) || y < -0.5, down: on(13) || y > 0.5, ...Object.fromEntries(["a", "b", "c", "d"].map((k) => [k, map[k].some(on)])), ok: on(0), start: on(9), back: on(1) }; });
     }
     padMenu() { // outside a game the controller moves between the buttons
       const pads = this.pads(), was = this.padWas || {}, now = {};
       if (pads.length) this.padSeen = true; else if (!this.padSeen) return;
-      for (const k of ["left", "right", "up", "down", "a", "back", "start"]) now[k] = pads.some((p) => p[k]);
+      for (const k of ["left", "right", "up", "down", "ok", "back", "start"]) now[k] = pads.some((p) => p[k]);
       this.padWas = now; const hit = (k) => now[k] && !was[k];
       if (document.hidden) return;
+      if (this.learn) { // "press the button for ...": the next new press is the one
+        const down = this.padsNow || [], fresh = this.learnWas && down.find((n) => !this.learnWas.includes(n)); this.learnWas = down;
+        if (fresh !== undefined && fresh !== null && fresh !== false) { this.api.keep(`pad-${this.game.id}-${this.learn.shift()}`, fresh + 1); if (!this.learn.length) this.learn = null; this.strip(); this.rehow(); } return;
+      }
       if (hit("start") && this.run && !this.duel) { this.pause(!this.paused); return; }
       const card = this.body.querySelector(".arc-over"), playing = this.run && card?.hidden; if (playing) return;
       const all = [...(card && !card.hidden ? card : this.el).querySelectorAll("button")].filter((b) => b.offsetParent), at = all.includes(document.activeElement) ? document.activeElement : null;
-      if (hit("a")) { if (at) at.click(); else all.find((b) => b.classList.contains("hot"))?.focus(); return; }
-      if (hit("back")) { if (this.view !== "menu") this.menu(); return; }
+      if (hit("ok")) { if (at) at.click(); else all.find((b) => b.classList.contains("hot"))?.focus(); return; }
+      if (hit("back")) { if (this.view !== "menu" && (!card || card.hidden)) this.menu(); return; } // on a card B is only a button to try
       const k = ["left", "right", "up", "down"].find(hit); if (!k) return;
       if (!at) { (all.find((b) => b.classList.contains("hot")) || all[0])?.focus(); return; }
       const c = (b) => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [x, y] = c(at), side = k === "left" || k === "right", sign = k === "left" || k === "up" ? -1 : 1; let best = null, near = 1e9;
       for (const b of all) { const [u, v] = c(b), ahead = (side ? u - x : v - y) * sign, off = Math.abs(side ? v - y : u - x), far = ahead + off * 2.5; if (ahead > 4 && far < near) { near = far; best = b; } }
       best?.focus();
     }
-    input() { const pads = this.pads(), mine = this.mode === "local" ? (pads.length > 1 ? pads.slice(0, 1) : []) : this.dev === "pad" ? pads : []; const out = {}; for (const k of ALL) out[k] = Boolean(this.keys[k] || this.touch?.has(k) || this.tapped?.has(k) || mine.some((p) => p[k])); this.tapped = null; return out; }
-    input2() { const pads = this.pads(), p = pads[1] || pads[0], out = {}; for (const k of ALL) out[k] = Boolean(this.keys2?.[k] || p?.[k]); return out; }
+    input() { // the only person, or Blue
+      const pads = this.pads(), two = this.mode === "local", p = two ? (this.seats[0] === "pad" ? pads.slice(0, 1) : []) : this.dev === "pad" ? pads : [], out = {};
+      for (const k of ALL) out[k] = Boolean(this.keys[k] || this.touch?.has(k) || this.tapped?.has(k) || p.some((q) => q[k])); this.tapped = null; return out;
+    }
+    input2() { // Orange
+      const pads = this.pads(), p = this.seats[1] === "pad" ? pads[this.seats[0] === "pad" ? 1 : 0] : null, out = {};
+      for (const k of ALL) out[k] = Boolean(this.keys2?.[k] || this.tapped2?.has(k) || p?.[k]); this.tapped2 = null; return out;
+    }
     key(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const down = e.type === "keydown";
       if (e.code === "Escape") { if (down) { e.preventDefault(); e.stopPropagation(); if (this.view !== "menu") this.menu(); else this.api.close(); } return; }
       if (e.code === "Tab" && down) { const all = [...this.el.querySelectorAll("button")].filter((b) => b.offsetParent), edge = e.shiftKey ? all[0] : all.at(-1); if (document.activeElement === edge || !this.el.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? all.at(-1) : all[0])?.focus(); } return; }
+      if (down && KEYS[e.code] && !this.run && !this.chosen && this.dev === "touch") { this.device("keys"); this.rehow(); } // a tablet with a keyboard
       if (!this.run) return;
       if (e.code === "KeyP" && down && !e.repeat) { e.preventDefault(); e.stopPropagation(); this.pause(!this.paused); return; }
-      let k = KEYS[e.code]; if (k === "d" && !HOW[this.game.id].d && e.code.startsWith("Shift")) k = "b"; // Shift sprints where there is a sprint
-      const over = !this.body.querySelector(".arc-over")?.hidden;
-      if (this.mode === "local" && PAIR[e.code] && !(over && down)) { const [who, b] = PAIR[e.code]; e.preventDefault(); e.stopPropagation(); (who ? this.keys2 : this.keys)[b] = down; return; }
-      if (!k || (over && down) || this.mode === "local" || this.dev !== "keys") return; // the buttons on the card work as usual
-      e.preventDefault(); e.stopPropagation(); this.keys[k] = down;
-      if (down) (this.tapped ||= new Set()).add(k);
+      const over = !this.body.querySelector(".arc-over")?.hidden; if (over && down) return; // the buttons on the card work as usual
+      const h = HOW[this.game.id], one = (code) => { const k = KEYS[code]; if (code === "KeyB") return ["b", "c", "d"].find((n) => h[n] && this.padFor(this.game, n).includes(1)) || "b"; return k === "d" && !h.d && code.startsWith("Shift") ? "b" : k; };
+      const put = (who, k) => { if (!k) return false; (who ? this.keys2 : this.keys)[k] = down; if (down && !e.repeat) (who ? (this.tapped2 ||= new Set()) : (this.tapped ||= new Set())).add(k); return true; };
+      const seat = (i) => put(i, { keys: one, two: (c) => ARROWS[c], wasd: (c) => WASD[c] }[this.seat(i)]?.(e.code));
+      if (this.mode === "local" ? [seat(0), seat(1)].some(Boolean) : put(0, one(e.code))) { e.preventDefault(); e.stopPropagation(); } // the keyboard always plays
     }
 
     start(o) {
       const game = this.game;
-      this.keys = {}; this.keys2 = {}; this.held.clear(); this.touch = this.tapped = null; this.paused = false; this.latch = false; this.strip(); this.el.querySelector(".arc-top [data-arc=pause]").textContent = "Pause"; this.card(null);
+      this.keys = {}; this.keys2 = {}; this.held.clear(); this.touch = this.tapped = this.tapped2 = null; this.paused = false; this.latch = false; this.strip(); this.el.querySelector(".arc-top [data-arc=pause]").textContent = "Pause"; this.card(null);
       this.run = new Run(game, { ...o, sfx: (n) => this.sound(n), from: this.api.load("boxesAt", 0), fromScore: this.api.load("boxesScore", 0), keep: (k, v) => this.api.keep(k, v) });
       cancelAnimationFrame(this.raf);
       this.music(true);
@@ -1607,10 +1625,10 @@ ${this.touchPad(game)}</div><div class="arc-keys"></div>`;
     card(html) { const o = this.body.querySelector(".arc-over"); if (!o) return; o.hidden = !html; this.box.classList.toggle("has-card", Boolean(html)); o.innerHTML = html ? `<div>${html}</div>` : ""; if (html) { this.keys = {}; this.keys2 = {}; this.held.clear(); this.sync(); o.querySelector(".hot")?.focus({ preventScroll: true }); } }
 
     solo(id, mode, quick) {
-      const game = GAMES.find((g) => g.id === id); this.leaveDuel(); this.stage(game); this.mode = mode || ""; if (mode === "local" && this.dev === "touch") this.device("keys");
-      if (mode || quick) { this.start({ mode }); return; }
+      const game = GAMES.find((g) => g.id === id); this.leaveDuel(); this.stage(game); this.mode = mode || ""; if (mode === "local" && this.dev === "touch") this.box.classList.remove("is-touch"); else this.box.classList.toggle("is-touch", this.dev === "touch"); this.strip();
+      if ((mode && mode !== "local") || quick) { this.start({ mode }); return; }
       this.show("pause", false); new Run(game, { seed: 97 }).draw(this.ctx);
-      if (!game.live) { this.card(`<h3>${game.name}</h3>${this.how(game)}<div class="arc-go"><button type="button" class="arc-b hot" data-arc="begin">Start</button></div>`); return; }
+      if (!game.live || mode) { this.card(`<h3>${game.name}</h3>${this.how(game)}<div class="arc-go"><button type="button" class="arc-b hot" data-arc="begin">Start</button></div>`); return; }
       this.card(`<h3>${game.name}</h3>${this.how(game)}<div class="arc-go"><button type="button" class="arc-b hot" data-arc="mode" data-mode="bot">Play the bot</button><button type="button" class="arc-b" data-arc="mode" data-mode="local">Two on this device</button><button type="button" class="arc-b" data-arc="ask" data-game="${id}">Friend online</button></div>`);
     }
     pause(on) {
