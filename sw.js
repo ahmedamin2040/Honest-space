@@ -78,6 +78,8 @@ self.addEventListener('fetch', (event) => {
   }
   // Anything else (Supabase, Spotify, live rooms…) goes straight to the network
   if (url.origin !== self.location.origin && !CACHEABLE_HOSTS.has(url.hostname)) return;
+  // Vercel's own files (Web Analytics) are never stored here
+  if (url.pathname.startsWith('/_vercel/')) return;
   event.respondWith(openAsset(event, request));
 });
 
